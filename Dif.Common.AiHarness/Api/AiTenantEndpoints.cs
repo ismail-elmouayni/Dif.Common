@@ -41,6 +41,8 @@ public static class AiTenantEndpoints
     {
         var tenant = app.MapGroup(AiEndpointSupport.TenantPrefix(routes)).RequireAuthorization();
         routes.ConfigureTenantEndpoints?.Invoke(tenant);
+        // The package's own membership rule, after the host's filters: a non-member is refused with 403 whatever the host configured.
+        tenant.AddEndpointFilter<AiTenantMembershipFilter>();
         MapStatusAndPolicy(tenant, routes);
         MapConversations(tenant, routes);
         MapActions(tenant, routes);

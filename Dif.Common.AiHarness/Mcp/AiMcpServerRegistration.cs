@@ -34,6 +34,8 @@ public static class AiMcpAuthRegistration
         var mcp = RegisteredMcpOptions(services) ?? configuration.GetSection("Ai:Mcp").Get<AiMcpOptions>() ?? new AiMcpOptions();
         var auth = new AiMcpAuthOptions();
         configure(auth);
+        // The options are registered even when the server is disabled: the token isolation of the host routes reads them (UseAiMcpSecurity).
+        services.AddSingleton(auth);
         if (!mcp.Enabled)
         {
             return services;
@@ -44,7 +46,6 @@ public static class AiMcpAuthRegistration
             throw new InvalidOperationException("AddAiMcpAuth requires TokenValidationScheme: the host scheme that validates MCP access tokens.");
         }
 
-        services.AddSingleton(auth);
         var baseUrl = mcp.PublicBaseUrl.TrimEnd('/');
         var resource = McpProtocol.ResourceOf(baseUrl);
         // Bearer is the default authenticate and sign-in scheme (it validates through the host scheme); the challenge of an unauthenticated MCP request is

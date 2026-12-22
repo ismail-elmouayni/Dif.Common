@@ -4,6 +4,7 @@ using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
 using Dif.Common.AiHarness.Application.Mcp;
 using Dif.Common.AiHarness.Application.Ports;
+using Dif.Common.AiHarness.Contracts;
 using Dif.Common.AiHarness.Contracts.Mcp;
 using Dif.Common.AiHarness.Domain.Enums;
 using Dif.Common.AiHarness.Simulation;
@@ -21,7 +22,7 @@ namespace Dif.Common.AiHarness.Tests.Integration;
 /// Boots the TestHost on an in-memory test server. One fixture per test class; every scenario uses its own user and tenant, so classes never see
 /// each other's rows. The fixture owns the host fakes, the simulated provider and the scenario builder; test classes only arrange and act.
 /// </summary>
-public sealed class AiTestHostFixture : WebApplicationFactory<Program>
+public class AiTestHostFixture : WebApplicationFactory<Program>
 {
     public const string McpAudience = "http://localhost/mcp";
 
@@ -126,6 +127,30 @@ public sealed class AiTestHostScenario(AiTestHostFixture fixture)
         await ResponseChecks.SucceededAsync(policy);
         return this;
     }
+
+    /// <summary>Starts a conversation on the Anthropic provider (the membership of the tenant is checked first).</summary>
+    public Task<HttpResponseMessage> StartConversationAsync() =>
+        Client().PostAsJsonAsync(ApiRoutes.Conversations(TenantId), new { provider = "Anthropic" });
+
+    /// <summary>Sends a message to a conversation of the tenant. The conversation may not exist: the membership is checked before the handler.</summary>
+    public Task<HttpResponseMessage> SendMessageAsync(Guid conversationId) =>
+        Client().PostAsJsonAsync(ApiRoutes.Messages(TenantId, conversationId), new { text = "Hello" });
+
+    /// <summary>The actions waiting for a human confirmation in the tenant.</summary>
+    public Task<HttpResponseMessage> PendingActionsAsync() => Client().GetAsync($"/tenants/{TenantId:D}/ai/actions/pending");
+
+    /// <summary>A decision on an action of the tenant. The action may not exist: the membership is checked before the handler.</summary>
+    public Task<HttpResponseMessage> DecideActionAsync(Guid actionId) =>
+        Client().PostAsJsonAsync($"/tenants/{TenantId:D}/ai/actions/{actionId:D}/decision", new DecideAiActionRequest(Approve: true, AttestAccuracy: true));
+
+    /// <summary>The AI status of the tenant.</summary>
+    public Task<HttpResponseMessage> StatusAsync() => Client().GetAsync($"/tenants/{TenantId:D}/ai/status");
+
+    /// <summary>Saves a key with no bearer token: the request is anonymous and must be refused before any handler.</summary>
+    public Task<HttpResponseMessage> SaveAnthropicKeyWithoutBearerAsync() =>
+        fixture.CreateClient().PutAsJsonAsync(
+            "/ai/connections/Anthropic",
+            new { apiKey = ApiKey, modelId = "claude-sonnet-5-5", monthlyTokenBudget = (int?)null, acceptDataSharing = true });
 
     /// <summary>Starts a conversation on the Anthropic provider, then sends one user message in it.</summary>
     public async Task<HttpResponseMessage> SendChatMessageAsync(string text)

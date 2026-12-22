@@ -17,11 +17,15 @@ namespace Dif.Common.AiHarness.Api;
 /// A request without a valid MCP token is answered with the challenge (401). The connection is then loaded by the identifier the token carries, and it
 /// must belong to the token's subject: the user and the tenant come from that row, never from the request. An inactive connection is refused at every
 /// method except <c>tools/call</c>, so that the executor returns the structured refusal. A member who has left the tenant, or a disabled user, revokes
-/// the connection (MemberRemoved) and the call gets the <c>company_access_lost</c> refusal code.
+/// the connection (MemberRemoved) and the call gets the <c>company_access_lost</c> refusal code. A body longer than the argument limit plus the JSON-RPC
+/// envelope is refused with 413 before it is parsed.
 /// </summary>
-public sealed class AiMcpRequestContextMiddleware(RequestDelegate next, AiMcpOptions options)
+public sealed class AiMcpRequestContextMiddleware(RequestDelegate next, AiMcpOptions options, AiLimitsOptions limits)
 {
     private const string _toolsCall = "tools/call";
+
+    /// <summary>The JSON-RPC envelope (method, id, protocol fields) allowed on top of the tool arguments.</summary>
+    private const int _envelopeAllowanceBytes = 16 * 1024;
 
     public async Task InvokeAsync(HttpContext http)
     {
@@ -53,6 +57,12 @@ public sealed class AiMcpRequestContextMiddleware(RequestDelegate next, AiMcpOpt
         if (connection is null || await host.ResolveUserIdAsync(http.RequestAborted) != connection.UserId)
         {
             Unauthorized(http);
+            return;
+        }
+
+        if (!await BufferBodyAsync(http, limits.MaxArgumentBytes + _envelopeAllowanceBytes))
+        {
+            http.Response.StatusCode = StatusCodes.Status413PayloadTooLarge;
             return;
         }
 
@@ -122,6 +132,39 @@ public sealed class AiMcpRequestContextMiddleware(RequestDelegate next, AiMcpOpt
         return true;
     }
 
+    /// <summary>
+    /// Buffers a POST body up to <paramref name="limit"/> bytes and puts the buffer back as the request body for the next middleware. False when the body
+    /// is longer (declared or read); nothing beyond the limit is kept.
+    /// </summary>
+    private static async Task<bool> BufferBodyAsync(HttpContext http, int limit)
+    {
+        if (!HttpMethods.IsPost(http.Request.Method))
+        {
+            return true;
+        }
+
+        if (http.Request.ContentLength is long declared && declared > limit)
+        {
+            return false;
+        }
+
+        using var buffer = new MemoryStream();
+        var chunk = new byte[8 * 1024];
+        int read;
+        while ((read = await http.Request.Body.ReadAsync(chunk, http.RequestAborted)) > 0)
+        {
+            if (buffer.Length + read > limit)
+            {
+                return false;
+            }
+
+            buffer.Write(chunk, 0, read);
+        }
+
+        http.Request.Body = new MemoryStream(buffer.ToArray());
+        return true;
+    }
+
     /// <summary>The method of the JSON-RPC request, read from a buffered body; null for a stream, a batch or any other request.</summary>
     private static async Task<string?> JsonRpcMethodAsync(HttpContext http)
     {
@@ -179,18 +222,20 @@ public sealed class AiMcpTokenIsolationMiddleware(RequestDelegate next, AiMcpAut
         || auth.IsolationExemptPathPrefixes.Any(prefix => path.StartsWithSegments(prefix, StringComparison.OrdinalIgnoreCase));
 }
 
-/// <summary>Middleware registration of the external MCP server; both are inert when the server is disabled.</summary>
+/// <summary>Middleware registration of the external MCP server: the request context is inert when the server is disabled, the token isolation is not.</summary>
 public static class AiMcpMiddlewareExtensions
 {
-    /// <summary>Runs after <c>UseAuthentication</c>: the transport guard and the identity of MCP requests, then the token isolation for every other route.</summary>
+    /// <summary>
+    /// Runs after <c>UseAuthentication</c>: the transport guard and the identity of MCP requests (only when the server is enabled), then the token
+    /// isolation for every other route, installed whether or not the server is enabled: an MCP token is refused everywhere outside the MCP endpoint.
+    /// </summary>
     public static IApplicationBuilder UseAiMcpSecurity(this IApplicationBuilder app, bool enabled)
     {
-        if (!enabled)
+        if (enabled)
         {
-            return app;
+            app.UseMiddleware<AiMcpRequestContextMiddleware>();
         }
 
-        app.UseMiddleware<AiMcpRequestContextMiddleware>();
         app.UseMiddleware<AiMcpTokenIsolationMiddleware>();
         return app;
     }

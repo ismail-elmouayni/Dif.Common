@@ -13,7 +13,7 @@ public sealed class AiMcpAuthOptions
 
     /// <summary>
     /// The path prefixes the token isolation leaves alone: the host's authorization-server endpoints, which accept MCP tokens for the consent and the
-    /// revocation. Defaults to the protocol paths of the host (<c>/connect</c>) and the discovery documents.
+    /// revocation. Empty by default: the host lists its own authorization-server paths (Compta: <c>/connect</c>).
     /// </summary>
-    public List<string> IsolationExemptPathPrefixes { get; set; } = ["/connect", "/.well-known"];
+    public List<string> IsolationExemptPathPrefixes { get; set; } = [];
 }

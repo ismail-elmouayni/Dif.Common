@@ -403,4 +403,10 @@
   <data name="Api.UnknownValue" xml:space="preserve">
     <value>Valeur inconnue : {0}.</value>
   </data>
+  <data name="Consent.Role.Administrator" xml:space="preserve">
+    <value>Administrateur</value>
+  </data>
+  <data name="Consent.Role.Member" xml:space="preserve">
+    <value>Membre</value>
+  </data>
 </root>

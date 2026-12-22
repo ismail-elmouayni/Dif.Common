@@ -46,7 +46,6 @@ builder.Services.AddAiHarness(builder.Configuration, options =>
     options.Capabilities.Add(DummyCapabilities.RenameItem);
     options.Capabilities.Add(DummyCapabilities.ExportItems);
     options.Capabilities.Add(DummyCapabilities.ListUnavailable);
-    options.Routes.ConfigureTenantEndpoints = group => group.AddEndpointFilter<TenantRouteFilter>();
 });
 ```
 <!-- endsnippet -->
@@ -262,16 +261,17 @@ The package ships French (default, neutral culture) and English.
 
 ## Gotchas
 
-- **Tenant route filter.** Tenant routes take the tenant from the route only. Attach the membership check with `options.Routes.ConfigureTenantEndpoints`, as in the registration snippet: the filter calls `IAiHostContext.EstablishTenantAsync` and answers 404 for a non-member. Do not rely on the route alone.
+- **Tenant membership is enforced by the package.** Every tenant route calls `IAiHostContext.EstablishTenantAsync` for the route's tenant before the handler runs, and answers 403 for a caller who is not an active member (start a conversation, send a message, pending actions, decision, status, ...). A host that already established the same tenant in its own filter (`options.Routes.ConfigureTenantEndpoints`) is not asked again in that request. `EstablishTenantAsync` must check the membership on the host side: the route alone is never trusted.
 - **Validation-level rules must be confirmed.** `Validate` and `Transmit` are always confirmed. A stored rule that says `Allowed` for these levels is capped to `RequireConfirmation`. `options.Policy.AlwaysConfirm(...)` can add confirmed levels; no rule can make them automatic. A capability at these levels needs its snapshot and verify functions.
 - **Simulated provider.** `UseSimulatedProviders` and `Ai:Provider:UseFake` run a scripted provider for tests and development. The startup check refuses to start in Production with it.
 - **Untrusted data source.** Tool results are wrapped in an envelope that carries a `source` name. Set `UntrustedDataSource` to your product name.
 - **Server name.** `Ai:Mcp:ServerName` is the `serverInfo.name` that MCP clients receive. Set it to the name your users recognize.
 - **Tenant access lost.** When a member loses access to the tenant of an MCP connection, the call is refused and an audit entry with `TenantAccessLostAuditAction` is written. Keep the default or use your own action name.
 - **Mandatory ports.** The startup check lists the missing ports. Register every store and the host context before the first request. The order of the calls does not matter (see Registration), but a port registered with `TryAdd*` is ignored when the package default is present.
-- **Per-operation conventions.** `options.Routes.ConfigureOperation("SendAiMessage", endpoint => endpoint.RequireAuthorization("ChatPolicy").WithRequestTimeout(TimeSpan.FromMinutes(2)))` adds a convention to one tenant operation, by its endpoint name (`GetAiPolicy`, `SendAiMessage`, `DecideAiAction`, ...). Several calls for the same name apply in order. Keep the membership check in `ConfigureTenantEndpoints`: an operation convention does not replace it.
+- **Per-operation conventions.** `options.Routes.ConfigureOperation("SendAiMessage", endpoint => endpoint.RequireAuthorization("ChatPolicy").WithRequestTimeout(TimeSpan.FromMinutes(2)))` adds a convention to one tenant operation, by its endpoint name (`GetAiPolicy`, `SendAiMessage`, `DecideAiAction`, ...). Several calls for the same name apply in order. The membership rule is the package's (see Tenant membership above): an operation convention does not replace it.
 - **Unavailable defaults fail closed.** Until a host registers membership, the directory, the reviewer and the MCP ports, members are refused and the consent cannot be granted. This is intended.
 - **Token guard.** Call `IAiMcpTokenGuard.CheckGrantAsync` on every token exchange and refresh (see OAuth and MCP, point 3).
+- **HTTP rate limiting is a host duty.** The package does not limit the requests per IP: no code reads a per-IP permit setting. The host applies its own limiter (ASP.NET Core `AddRateLimiter` and `RequireRateLimiting`) to the MCP endpoint, the consent page and the registration endpoint. The per-connection and per-user call limits (`Ai:Mcp:Limits`) are enforced by the package.
 - **Consent page assets.** `AiMcpOptions.Consent` (`Style`, `HeadScript`, `BodyScript`) are the only inline style and scripts of the consent and error pages. The Content-Security-Policy allows each non-empty asset by its SHA-256 hash, and nothing else (no `unsafe-inline`, no `form-action`). Set them from the host's theme; an empty asset is not emitted.
 - **MCP call metrics.** `IAiMcpCallObserver` receives one measurement per `tools/call`: the kind of the tool (read, write, other) and the closed outcome (success, validation, not found, forbidden, unexpected). It never carries the tool name or an argument. The default observer records nothing; register your own to feed your meters.
 - **Retention telemetry.** Each retention run opens one root activity on `options.Retention.ActivitySource`, named `options.Retention.ActivityName`, with an error status when it fails. With no source, no activity is opened.
@@ -279,4 +279,6 @@ The package ships French (default, neutral culture) and English.
 ## Upgrade notes
 
 - The package and each of its projects are version `1.0.0`. A breaking change to a port or to a wire contract raises the major version, and the host updates its implementations with it.
+- **Frozen wire values.** These values are kept for backward compatibility with the clients that already run, and they never change: the who-can-grant value `CompanyOwner`, the refusal codes `company_access_lost` and `company_not_established` (the constants of `McpRefusalCodes`). A new code gets a new value.
+- **Deliberate wire renames.** Compared with the first Compta.AI contract, the tenant route value is `tenantId` (and `tenantName` in the tenant lists) instead of `companyId` and `companyName`; the refusal and error text field is `message`; the paging defaults are page 1 and 20 items (50 for the messages of a conversation). Clients that read the old names must follow these.
 - After each upgrade, run the storage contract tests from `Dif.Common.AiHarness.Testing` against your stores, and the MCP host contract tests against your identity setup.

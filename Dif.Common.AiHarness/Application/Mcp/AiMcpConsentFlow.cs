@@ -1,5 +1,6 @@
 using Dif.Common.AiHarness.Application.Ports;
 using Dif.Common.AiHarness.Application.Ports.Storage;
+using Dif.Common.AiHarness.Application.Texts;
 using Dif.Common.AiHarness.Contracts;
 using Dif.Common.AiHarness.Contracts.Mcp;
 using Dif.Common.AiHarness.Domain.Mcp;
@@ -32,7 +33,7 @@ public sealed class AiMcpConsentFlow(
 
         var accessible = await tenants.ListAccessibleTenantsAsync(identitySubject, cancellationToken);
         var choices = accessible
-            .Select(tenant => new McpConsentTenant(tenant.TenantId, tenant.Name, tenant.CanAdministrate ? "Administrator" : "Member"))
+            .Select(tenant => new McpConsentTenant(tenant.TenantId, tenant.Name, tenant.CanAdministrate ? AiServerTexts.Get("Consent.Role.Administrator") : AiServerTexts.Get("Consent.Role.Member")))
             .ToList();
         return new McpConsentView(client.ClientId, client.DisplayName, choices, scopes);
     }

@@ -51,16 +51,16 @@ public sealed class McpToolRefusalFactory(IAiScreenUrls screens)
                 McpRefusalCodes.AssistantDisabled, capability, "assistant_enabled", McpWhoCanGrant.TenantOwner, policyLink,
                 Text("Mcp.Refusal.AssistantDisabled")),
             "awaiting_confirmation" when pendingActionId is { } actionId => Confirmation(capability, tenantId, actionId),
-            "connection_revoked" or "connection_not_found" or "connection_expired" or "connection_inactive" => Build(
+            McpRefusalCodes.ConnectionRevoked or "connection_not_found" or "connection_expired" or "connection_inactive" => Build(
                 McpRefusalCodes.ConnectionRevoked, capability, "connection", McpWhoCanGrant.UserInClient, accountLink,
                 Text("Mcp.Refusal.ConnectionRevoked")),
             "forbidden" or "impersonation" => Build(
                 McpRefusalCodes.MemberRightMissing, capability, "member_right", McpWhoCanGrant.TenantAdministrator, membersLink,
                 Text("Mcp.Refusal.MemberRightMissing")),
-            "tenant_access_lost" or "company_access_lost" => Build(
+            "tenant_access_lost" or McpRefusalCodes.TenantAccessLost => Build(
                 McpRefusalCodes.TenantAccessLost, capability, "tenant_membership", McpWhoCanGrant.TenantOwner, accountLink,
                 Text("Mcp.Refusal.TenantAccessLost")),
-            "rate_limited" => new McpToolRefusal(
+            McpRefusalCodes.RateLimited => new McpToolRefusal(
                 McpRefusalCodes.RateLimited,
                 capability,
                 "call_rate",
@@ -68,15 +68,15 @@ public sealed class McpToolRefusalFactory(IAiScreenUrls screens)
                 string.Empty,
                 Text("Mcp.Refusal.RateLimited", retryAfterSeconds ?? 60),
                 RetryAfterSeconds: retryAfterSeconds ?? 60),
-            "result_too_large" => Build(
+            McpRefusalCodes.ResultTooLarge => Build(
                 McpRefusalCodes.ResultTooLarge, capability, string.Empty, McpWhoCanGrant.UserInClient, string.Empty,
                 Text("Mcp.Refusal.ResultTooLarge")),
-            "invalid_arguments" => Build(
+            McpRefusalCodes.InvalidArguments => Build(
                 McpRefusalCodes.InvalidArguments, capability, string.Empty, McpWhoCanGrant.UserInClient, string.Empty,
                 string.IsNullOrWhiteSpace(argumentErrors)
                     ? Text("Mcp.Refusal.InvalidArguments")
                     : Text("Mcp.Refusal.InvalidArgumentsDetail", argumentErrors)),
-            "unknown_capability" => Build(
+            McpRefusalCodes.UnknownCapability => Build(
                 McpRefusalCodes.UnknownCapability, capability, string.Empty, McpWhoCanGrant.UserInClient, string.Empty,
                 Text("Mcp.Refusal.UnknownCapability")),
             _ => Build(

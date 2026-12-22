@@ -32,7 +32,6 @@ builder.Services.AddAiHarness(builder.Configuration, options =>
     options.Capabilities.Add(DummyCapabilities.RenameItem);
     options.Capabilities.Add(DummyCapabilities.ExportItems);
     options.Capabilities.Add(DummyCapabilities.ListUnavailable);
-    options.Routes.ConfigureTenantEndpoints = group => group.AddEndpointFilter<TenantRouteFilter>();
 });
 #endregion
 

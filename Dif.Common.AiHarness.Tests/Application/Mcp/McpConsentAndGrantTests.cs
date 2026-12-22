@@ -1,3 +1,4 @@
+using Dif.Common.AiHarness.Application.Texts;
 using Dif.Common.AiHarness.Contracts;
 using Dif.Common.AiHarness.Domain.Mcp;
 using Dif.Common.ResultExtensions.Errors;
@@ -25,7 +26,7 @@ public class McpConsentAndGrantTests
             () => Assert.True(result.IsSuccess),
             () => Assert.Equal(_mcpFixtureClientName, result.Value.ClientName),
             () => Assert.Equal(2, result.Value.Tenants.Count),
-            () => Assert.All(result.Value.Tenants, tenant => Assert.Equal("Member", tenant.Role)));
+            () => Assert.All(result.Value.Tenants, tenant => Assert.Equal(AiServerTexts.Get("Consent.Role.Member"), tenant.Role)));
     }
 
     [Fact]

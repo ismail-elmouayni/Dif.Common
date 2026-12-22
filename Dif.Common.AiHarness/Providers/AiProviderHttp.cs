@@ -178,7 +178,7 @@ internal static class AiProviderHttp
                 var secret = value.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase) ? value["Bearer ".Length..] : value;
                 if (secret.Length > 0)
                 {
-                    text = text.Replace(secret, "[clé masquée]", StringComparison.Ordinal);
+                    text = text.Replace(secret, "[masked]", StringComparison.Ordinal);
                 }
             }
         }

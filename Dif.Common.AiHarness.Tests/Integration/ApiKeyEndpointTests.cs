@@ -92,9 +92,7 @@ public sealed class ApiKeyEndpointTests(AiTestHostFixture fixture) : IClassFixtu
     [Fact]
     public async Task SaveApiKey_WhenNoBearerToken_ShouldBeRefused_AC4_8()
     {
-        var response = await fixture.CreateClient().PutAsJsonAsync(
-            "/ai/connections/Anthropic",
-            new { apiKey = AiTestHostScenario.ApiKey, modelId = "claude-sonnet-5-5", monthlyTokenBudget = (int?)null, acceptDataSharing = true });
+        var response = await fixture.Scenario().SaveAnthropicKeyWithoutBearerAsync();
 
         Assert.True(response.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden);
     }

@@ -125,7 +125,7 @@ public sealed class CallMcpToolCommandHandler(
                 "AiMcpConnection",
                 identity.ConnectionId.ToString(),
                 JsonSerializer.Serialize(new { tool = command.ToolName, client = identity.ClientName, decision = "refused" }, AiJson.Options));
-            return Result.Ok(McpToolOutcome.Refused(refusals.Create("company_access_lost", command.ToolName, null, null, identity.TenantId)));
+            return Result.Ok(McpToolOutcome.Refused(refusals.Create(McpRefusalCodes.TenantAccessLost, command.ToolName, null, null, identity.TenantId)));
         }
 
         var now = clock.GetUtcNow();
@@ -156,8 +156,8 @@ public sealed class CallMcpToolCommandHandler(
             var retryAfter = rateLimiter.TryAcquire(identity.ConnectionId, identity.UserId);
             if (retryAfter is { } delay)
             {
-                result = await executor.RefuseAsync(invocation, "rate_limited", "The call limit of this connection is reached.");
-                outcome = McpToolOutcome.Refused(Refusal("rate_limited", result, identity.TenantId, retryAfterSeconds: (int)Math.Ceiling(delay.TotalSeconds)));
+                result = await executor.RefuseAsync(invocation, McpRefusalCodes.RateLimited, "The call limit of this connection is reached.");
+                outcome = McpToolOutcome.Refused(Refusal(McpRefusalCodes.RateLimited, result, identity.TenantId, retryAfterSeconds: (int)Math.Ceiling(delay.TotalSeconds)));
             }
             else
             {
@@ -188,7 +188,7 @@ public sealed class CallMcpToolCommandHandler(
 
         if (connection.RevokedAt is not null)
         {
-            return connection.RevokedReason == AiMcpRevocationReason.MemberRemoved ? "company_access_lost" : "connection_revoked";
+            return connection.RevokedReason == AiMcpRevocationReason.MemberRemoved ? McpRefusalCodes.TenantAccessLost : McpRefusalCodes.ConnectionRevoked;
         }
 
         return connection.IsActive(now) ? null : "connection_expired";
@@ -200,7 +200,7 @@ public sealed class CallMcpToolCommandHandler(
         {
             case AiNames.ToolStatuses.Completed:
                 return Encoding.UTF8.GetByteCount(result.ResultJson) > options.Limits.MaxResultBytes
-                    ? McpToolOutcome.Refused(Refusal("result_too_large", result, identity.TenantId))
+                    ? McpToolOutcome.Refused(Refusal(McpRefusalCodes.ResultTooLarge, result, identity.TenantId))
                     : McpToolOutcome.Success(result.ResultJson);
             case AiNames.ToolStatuses.AwaitingConfirmation:
                 return McpToolOutcome.Refused(Refusal("awaiting_confirmation", result, identity.TenantId, pendingActionId: result.Action?.Id));
@@ -221,7 +221,7 @@ public sealed class CallMcpToolCommandHandler(
         int? retryAfterSeconds = null,
         string? argumentErrors = null)
     {
-        var capabilityName = result.Action?.Capability ?? "unknown_capability";
+        var capabilityName = result.Action?.Capability ?? McpRefusalCodes.UnknownCapability;
         var known = registry.TryGet(capabilityName, out var capability);
         return refusals.Create(
             reason,

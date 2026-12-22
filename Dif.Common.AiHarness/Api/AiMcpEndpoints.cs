@@ -44,7 +44,7 @@ public static class AiMcpEndpoints
         }))
             .AllowAnonymous()
             .ExcludeFromDescription();
-        app.MapPost(mcp.RegistrationPath, async Task<IResult> (RegistrationRequest request, IMediator mediator, CancellationToken cancellationToken) =>
+        app.MapPost(mcp.RegistrationPath, async Task<IResult> (RegistrationRequest request, IMediator mediator, TimeProvider clock, CancellationToken cancellationToken) =>
             {
                 var result = await mediator.SendAsync<RegisterMcpClientCommand, RegisteredMcpClient>(
                     new RegisterMcpClientCommand(request.ClientName ?? string.Empty, request.RedirectUris ?? []),
@@ -60,7 +60,7 @@ public static class AiMcpEndpoints
                     new
                     {
                         client_id = result.Value.ClientId,
-                        client_id_issued_at = DateTimeOffset.UtcNow.ToUnixTimeSeconds(),
+                        client_id_issued_at = clock.GetUtcNow().ToUnixTimeSeconds(),
                         client_name = result.Value.DisplayName,
                         // The validated, trimmed and de-duplicated URIs that were stored, not the raw request (RFC 7591).
                         redirect_uris = result.Value.RedirectUris,
