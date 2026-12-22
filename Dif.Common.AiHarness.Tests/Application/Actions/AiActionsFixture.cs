@@ -43,14 +43,30 @@ public sealed class ScriptedActionReviewer : IAiReviewer
 {
     public string Fingerprint { get; set; } = "fp-1";
 
+    /// <summary>When false, the inputs cannot be read: the review binds no fingerprint and the fingerprint read is unavailable.</summary>
+    public bool InputsReadable { get; set; } = true;
+
+    /// <summary>When false, the host has no inputs to compare at all (the not-applicable reading).</summary>
+    public bool Applicable { get; set; } = true;
+
     public Task<AiReviewReport?> ReviewAsync(AiReviewRequest request, CancellationToken cancellationToken) =>
         Task.FromResult<AiReviewReport?>(new AiReviewReport(
             [new AiReviewItemDto("amount_mismatch", AiNames.Severities.Warning, "The amount differs from the bank line.", AiNames.FindingSources.ServerCheck)],
             [new AiReviewCheckDto("bank_match", AiNames.CheckStates.Finding)],
-            Fingerprint));
+            InputsReadable ? Fingerprint : null));
 
-    public Task<string?> FingerprintAsync(AiReviewRequest request, CancellationToken cancellationToken) =>
-        Task.FromResult<string?>(Fingerprint);
+    public Task<AiFingerprintReading> FingerprintAsync(AiReviewRequest request, CancellationToken cancellationToken) =>
+        Task.FromResult(Reading());
+
+    private AiFingerprintReading Reading()
+    {
+        if (!Applicable)
+        {
+            return new AiFingerprintReading.NotApplicable();
+        }
+
+        return InputsReadable ? new AiFingerprintReading.Fingerprint(Fingerprint) : new AiFingerprintReading.Unavailable();
+    }
 }
 
 public sealed class AiActionsScenario
@@ -84,6 +100,8 @@ public sealed class AiActionsScenario
     private bool _expireBeforeDecision;
     private bool _changeDataBeforeDecision;
     private bool _changeFingerprintBeforeDecision;
+    private bool? _readableAtDecision;
+    private bool? _applicableAtDecision;
     private bool _throwOnExecute;
     private bool _transmit;
     private int _version = 1;
@@ -152,6 +170,27 @@ public sealed class AiActionsScenario
         return this;
     }
 
+    /// <summary>The inputs cannot be read, both when the confirmation is created (if called before it) and at decision time.</summary>
+    public AiActionsScenario WithUnreadableInputs()
+    {
+        _reviewer.InputsReadable = false;
+        return this;
+    }
+
+    /// <summary>Whether the inputs can be read at decision time; applied after the confirmation exists, so creation and decision can differ.</summary>
+    public AiActionsScenario WithInputsReadableAtDecision(bool readable)
+    {
+        _readableAtDecision = readable;
+        return this;
+    }
+
+    /// <summary>The host has nothing to compare at decision time (the not-applicable reading).</summary>
+    public AiActionsScenario WithNotApplicableAtDecision()
+    {
+        _applicableAtDecision = false;
+        return this;
+    }
+
     public AiActionsScenario WithTransmitLevel()
     {
         _transmit = true;
@@ -207,6 +246,16 @@ public sealed class AiActionsScenario
         if (_changeFingerprintBeforeDecision)
         {
             _reviewer.Fingerprint = "fp-2";
+        }
+
+        if (_readableAtDecision is { } readable)
+        {
+            _reviewer.InputsReadable = readable;
+        }
+
+        if (_applicableAtDecision is { } applicable)
+        {
+            _reviewer.Applicable = applicable;
         }
 
         return await Decide().HandleAsync(new DecideAiActionCommand(_tenantId, ActionId, approve, attest), CancellationToken.None);

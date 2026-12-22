@@ -134,10 +134,13 @@ public sealed partial class AiToolExecutor
         var stateJson = AiCanonicalJson.Canonicalize(snapshot.State);
         var request = new AiReviewRequest(call.TenantId, action.UserId, capability.Name, action.ArgumentsJson, modelFindings);
         var review = capability.ChecksReview ? await reviewer.ReviewAsync(request, call.CancellationToken) : null;
-        var inputsFingerprint = capability.ChecksReview && await reviewer.FingerprintAsync(request, call.CancellationToken) is { } fingerprint
-            ? $"\n{fingerprint}"
-            : string.Empty;
-        var targetHash = AiContentHash.Sha256Hex($"{action.ArgsHash}\n{stateJson}{inputsFingerprint}");
+        var bound = capability.ChecksReview
+            ? await reviewer.FingerprintAsync(request, call.CancellationToken)
+            : new AiFingerprintReading.NotApplicable();
+        // Only a readable fingerprint is bound. Inputs that could not be read bind nothing, so a later read cannot refuse this confirmation.
+        var boundFingerprint = bound is AiFingerprintReading.Fingerprint readable ? readable.Value : null;
+        var inputsPart = boundFingerprint is null ? string.Empty : $"\n{boundFingerprint}";
+        var targetHash = AiContentHash.Sha256Hex($"{action.ArgsHash}\n{stateJson}{inputsPart}");
         var targetRefId = snapshot.TargetIds.Count > 0 ? (Guid?)snapshot.TargetIds[0] : null;
         var summaryJson = JsonSerializer.Serialize(
             new
@@ -147,7 +150,8 @@ public sealed partial class AiToolExecutor
             },
             AiJson.Options);
 
-        var reviewJson = review is null ? null : JsonSerializer.Serialize(review, AiJson.Options);
+        // The stored report carries the fingerprint the confirmation bound: the decision compares against it and only against it.
+        var reviewJson = review is null ? null : JsonSerializer.Serialize(review with { Fingerprint = boundFingerprint }, AiJson.Options);
         action.RequestConfirmation(targetHash, summaryJson, now.AddMinutes(limits.ConfirmationTtlMinutes), reviewJson, targetRefId);
         Audit(action);
         const string message = "Human confirmation required in the interface.";

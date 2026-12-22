@@ -37,13 +37,22 @@ public sealed record AiCapabilityCall(
     }
 
     /// <summary>Dispatches a paged list query and returns it with the list envelope.</summary>
-    public async Task<Result<object>> DispatchPagedAsync<TRequest, TItem>(TRequest request)
+    public Task<Result<object>> DispatchPagedAsync<TRequest, TItem>(TRequest request)
+        where TRequest : IUseCase =>
+        DispatchPagedAsync<TRequest, AiPagedResponse<TItem>, TItem>(request, page => page);
+
+    /// <summary>
+    /// Dispatches a paged list query whose response is any page shape (a host's own paged record): <paramref name="toPage"/> projects it onto the
+    /// harness page, so the handler keeps its response type and the envelope stays the same for every list tool.
+    /// </summary>
+    public async Task<Result<object>> DispatchPagedAsync<TRequest, TPage, TItem>(TRequest request, Func<TPage, AiPagedResponse<TItem>> toPage)
         where TRequest : IUseCase
     {
-        var result = await Mediator.SendAsync<TRequest, AiPagedResponse<TItem>>(request, CancellationToken);
+        ArgumentNullException.ThrowIfNull(toPage);
+        var result = await Mediator.SendAsync<TRequest, TPage>(request, CancellationToken);
         return result.IsFailed
             ? Result.Fail<object>(result.Errors)
-            : Result.Ok<object>(AiResultShaping.ForPaged(result.Value));
+            : Result.Ok<object>(AiResultShaping.ForPaged(toPage(result.Value)));
     }
 
     /// <summary>Dispatches a query that returns a whole list, with the same envelope so every list tool has the same fields.</summary>

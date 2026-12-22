@@ -235,6 +235,9 @@
   <data name="Action.AttestationRequired" xml:space="preserve">
     <value>The accuracy attestation is required before transmission.</value>
   </data>
+  <data name="Action.InputsUnavailable" xml:space="preserve">
+    <value>The action's data could not be re-read. Try the decision again.</value>
+  </data>
   <data name="Action.ArgumentsNoLongerValid" xml:space="preserve">
     <value>The stored arguments are no longer valid.</value>
   </data>

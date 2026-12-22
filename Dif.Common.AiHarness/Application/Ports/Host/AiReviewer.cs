@@ -6,23 +6,45 @@ namespace Dif.Common.AiHarness.Application.Ports;
 /// <summary>What the host review needs to know about a proposed action: the tenant and user, the capability and its canonical arguments.</summary>
 public sealed record AiReviewRequest(Guid TenantId, Guid UserId, string Capability, string ArgumentsJson, JsonNode? ModelFindings);
 
-/// <summary>A review report of a proposed action: its findings, its checks, and the fingerprint the decision re-checks.</summary>
+/// <summary>
+/// A review report of a proposed action: its findings and its checks. <see cref="Fingerprint"/> is the fingerprint of the inputs the review read, or
+/// null when the host could not read them (nothing is bound then). The package writes the fingerprint the confirmation bound over this value.
+/// </summary>
 public sealed record AiReviewReport(
     IReadOnlyList<AiReviewItemDto> Items,
     IReadOnlyList<AiReviewCheckDto> Checks,
-    string Fingerprint);
+    string? Fingerprint);
+
+/// <summary>
+/// The answer of <see cref="IAiReviewer.FingerprintAsync"/>. It keeps three cases apart: a host with nothing to compare, the fingerprint of the inputs,
+/// and inputs that could not be read right now (a temporary failure, which is not a change of the data and must never refuse an action).
+/// </summary>
+public abstract record AiFingerprintReading
+{
+    /// <summary>The host has no inputs to bind for this action: nothing is bound and nothing is compared.</summary>
+    public sealed record NotApplicable : AiFingerprintReading;
+
+    /// <summary>The inputs were read; <paramref name="Value"/> is their fingerprint.</summary>
+    public sealed record Fingerprint(string Value) : AiFingerprintReading;
+
+    /// <summary>The inputs could not be read. The decision is retried later; the action is neither refused nor executed.</summary>
+    public sealed record Unavailable : AiFingerprintReading;
+}
 
 /// <summary>
 /// Optional host review of a proposed action (for example a consistency check on the target object). The package stores the report as JSON on the
-/// action, exposes it in the DTOs, and re-checks <see cref="FingerprintAsync"/> at decision time.
+/// action, exposes it in the DTOs, and re-checks <see cref="FingerprintAsync"/> at decision time when the confirmation bound a fingerprint.
 /// </summary>
 public interface IAiReviewer
 {
     /// <summary>Builds the report at confirmation time; null when the host has nothing to report.</summary>
     Task<AiReviewReport?> ReviewAsync(AiReviewRequest request, CancellationToken cancellationToken);
 
-    /// <summary>A cheap fingerprint of the state the review saw; a change since confirmation refuses the action.</summary>
-    Task<string?> FingerprintAsync(AiReviewRequest request, CancellationToken cancellationToken);
+    /// <summary>
+    /// The fingerprint of the state the review saw. A different fingerprint at decision time refuses the action as <c>data_changed</c>;
+    /// <see cref="AiFingerprintReading.Unavailable"/> makes the decision retryable instead.
+    /// </summary>
+    Task<AiFingerprintReading> FingerprintAsync(AiReviewRequest request, CancellationToken cancellationToken);
 }
 
 /// <summary>Fail-closed default: no review is produced and no fingerprint is compared.</summary>
@@ -31,6 +53,6 @@ public sealed class UnavailableAiReviewer : IAiReviewer
     public Task<AiReviewReport?> ReviewAsync(AiReviewRequest request, CancellationToken cancellationToken) =>
         Task.FromResult<AiReviewReport?>(null);
 
-    public Task<string?> FingerprintAsync(AiReviewRequest request, CancellationToken cancellationToken) =>
-        Task.FromResult<string?>(null);
+    public Task<AiFingerprintReading> FingerprintAsync(AiReviewRequest request, CancellationToken cancellationToken) =>
+        Task.FromResult<AiFingerprintReading>(new AiFingerprintReading.NotApplicable());
 }

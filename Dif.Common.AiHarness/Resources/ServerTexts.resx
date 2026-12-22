@@ -235,6 +235,9 @@
   <data name="Action.AttestationRequired" xml:space="preserve">
     <value>L'attestation d'exactitude est requise avant transmission.</value>
   </data>
+  <data name="Action.InputsUnavailable" xml:space="preserve">
+    <value>Les données de l'action n'ont pas pu être relues. Réessayez la décision.</value>
+  </data>
   <data name="Action.ArgumentsNoLongerValid" xml:space="preserve">
     <value>Les arguments enregistrés ne sont plus valides.</value>
   </data>

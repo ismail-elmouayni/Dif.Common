@@ -1,4 +1,6 @@
+using Dif.Common.AiHarness.Application.Actions;
 using Dif.Common.AiHarness.Contracts;
+using Dif.Common.AiHarness.Domain.Enums;
 using Dif.Common.ResultExtensions.Errors;
 
 namespace Dif.Common.AiHarness.Tests.Application.Actions;
@@ -178,6 +180,85 @@ public class AiActionDecisionTests
         // Assert
         Assert.Multiple(
             () => Assert.True(result.IsFailed),
+            () => Assert.Equal(0, scenario.Executions));
+    }
+
+    [Fact]
+    public async Task DecideAsync_WhenInputsUnreadableAtDecision_ShouldReturnRetryableUnavailableAndKeepAwaiting()
+    {
+        // Arrange
+        var scenario = _fixture.Actions().WithInputsReadableAtDecision(false);
+
+        // Act
+        var result = await scenario.DecideAsync(approve: true);
+
+        // Assert
+        Assert.Multiple(
+            () => Assert.True(result.IsFailed),
+            () => Assert.Equal(AiActionAccess.UnavailableErrorType, result.Errors[0].Metadata["ErrorType"]),
+            () => Assert.Equal(AiActionStatus.AwaitingConfirmation, scenario.Action!.Status),
+            () => Assert.Null(scenario.Action!.ReasonCode),
+            () => Assert.Equal(0, scenario.Executions));
+    }
+
+    [Fact]
+    public async Task DecideAsync_WhenInputsReadableAgainAfterUnavailable_ShouldExecuteOnce()
+    {
+        // Arrange
+        var scenario = _fixture.Actions().WithInputsReadableAtDecision(false);
+        await scenario.DecideAsync(approve: true);
+
+        // Act
+        var result = await scenario.WithInputsReadableAtDecision(true).DecideAsync(approve: true);
+
+        // Assert
+        Assert.Multiple(
+            () => Assert.True(result.IsSuccess),
+            () => Assert.Equal(AiNames.ActionStatuses.Succeeded, result.Value.Status),
+            () => Assert.Equal(1, scenario.Executions));
+    }
+
+    [Fact]
+    public async Task DecideAsync_WhenInputsUnreadableAtConfirmationAndReadableLater_ShouldNotRefuseAsDataChanged()
+    {
+        // Arrange
+        var scenario = _fixture.Actions().WithUnreadableInputs().WithInputsReadableAtDecision(true);
+
+        // Act
+        var result = await scenario.DecideAsync(approve: true);
+
+        // Assert
+        Assert.Multiple(
+            () => Assert.True(result.IsSuccess),
+            () => Assert.Equal(AiNames.ActionStatuses.Succeeded, result.Value.Status),
+            () => Assert.Equal(1, scenario.Executions));
+    }
+
+    [Fact]
+    public async Task DecideAsync_WhenInputsUnreadableAtConfirmation_ShouldStoreNoBoundFingerprint()
+    {
+        // Arrange
+        var scenario = _fixture.Actions().WithUnreadableInputs();
+
+        // Act
+        await scenario.DecideAsync(approve: false);
+
+        // Assert
+        Assert.DoesNotContain("fp-1", scenario.Action!.ReviewJson!, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task DecideAsync_WhenFingerprintBoundAndNotApplicableAtDecision_ShouldRefuseAsDataChanged()
+    {
+        // Arrange
+        var scenario = _fixture.Actions().WithNotApplicableAtDecision();
+
+        // Act
+        var result = await scenario.DecideAsync(approve: true);
+
+        // Assert
+        Assert.Multiple(
+            () => Assert.Equal("data_changed", result.Value.ReasonCode),
             () => Assert.Equal(0, scenario.Executions));
     }
 }

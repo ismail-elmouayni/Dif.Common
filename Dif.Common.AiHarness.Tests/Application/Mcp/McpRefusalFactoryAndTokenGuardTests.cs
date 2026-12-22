@@ -87,15 +87,15 @@ public class McpRefusalFactoryAndTokenGuardTests
         // Arrange
         var scenario = _fixture.Mcp();
         scenario.Prepare();
-        var guard = new AiMcpTokenGuard(scenario.Connections, scenario.Membership, scenario.Clock);
 
         // Act
-        var allowed = await guard.CheckGrantAsync(scenario.ConnectionId, McpFixture.Subject, CancellationToken.None);
+        var allowed = await scenario.CheckGrantAsync();
 
         // Assert
         Assert.Multiple(
             () => Assert.True(allowed),
-            () => Assert.NotNull(scenario.Connection!.LastUsedAt));
+            () => Assert.NotNull(scenario.Connection!.LastUsedAt),
+            () => Assert.Equal(1, scenario.UnitOfWorkSaves));
     }
 
     [Fact]
@@ -104,15 +104,15 @@ public class McpRefusalFactoryAndTokenGuardTests
         // Arrange
         var scenario = _fixture.Mcp().WithoutMembership();
         scenario.Prepare();
-        var guard = new AiMcpTokenGuard(scenario.Connections, scenario.Membership, scenario.Clock);
 
         // Act
-        var allowed = await guard.CheckGrantAsync(scenario.ConnectionId, McpFixture.Subject, CancellationToken.None);
+        var allowed = await scenario.CheckGrantAsync();
 
         // Assert
         Assert.Multiple(
             () => Assert.False(allowed),
-            () => Assert.Equal(AiMcpRevocationReason.MemberRemoved, scenario.Connection!.RevokedReason));
+            () => Assert.Equal(AiMcpRevocationReason.MemberRemoved, scenario.Connection!.RevokedReason),
+            () => Assert.Equal(1, scenario.UnitOfWorkSaves));
     }
 
     [Fact]
@@ -121,13 +121,14 @@ public class McpRefusalFactoryAndTokenGuardTests
         // Arrange
         var scenario = _fixture.Mcp().WithRevokedConnection();
         scenario.Prepare();
-        var guard = new AiMcpTokenGuard(scenario.Connections, scenario.Membership, scenario.Clock);
 
         // Act
-        var allowed = await guard.CheckGrantAsync(scenario.ConnectionId, McpFixture.Subject, CancellationToken.None);
+        var allowed = await scenario.CheckGrantAsync();
 
         // Assert
-        Assert.False(allowed);
+        Assert.Multiple(
+            () => Assert.False(allowed),
+            () => Assert.Equal(0, scenario.UnitOfWorkSaves));
     }
 
     [Fact]
@@ -136,10 +137,9 @@ public class McpRefusalFactoryAndTokenGuardTests
         // Arrange
         var scenario = _fixture.Mcp();
         scenario.Prepare();
-        var guard = new AiMcpTokenGuard(scenario.Connections, scenario.Membership, scenario.Clock);
 
         // Act
-        var allowed = await guard.CheckGrantAsync(Guid.NewGuid(), McpFixture.Subject, CancellationToken.None);
+        var allowed = await scenario.CheckGrantAsync(Guid.NewGuid());
 
         // Assert
         Assert.False(allowed);

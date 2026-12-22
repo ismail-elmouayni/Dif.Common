@@ -1,4 +1,5 @@
 using System.Globalization;
+using Dif.Common.AiHarness.Application.Actions;
 using Dif.Common.AiHarness.Application.Options;
 using Dif.Common.AiHarness.Application.Texts;
 using Dif.Common.UseCaseHandling.AspNet;
@@ -42,13 +43,31 @@ internal static class AiEndpointSupport
     public static IResult InvalidValue(string name, string value) =>
         Results.ValidationProblem(new Dictionary<string, string[]> { [name] = [string.Format(CultureInfo.InvariantCulture, AiServerTexts.Get("Api.UnknownValue"), value)] }, statusCode: StatusCodes.Status400BadRequest);
 
-    /// <summary>A failure of kind <c>Forbidden</c> is a 403; every other failure keeps the mapping of <c>UseCaseHandling</c>.</summary>
+    /// <summary>
+    /// A failure of kind <c>Forbidden</c> is a 403 and a temporary failure (<c>AiUnavailable</c>) a retryable 503; every other failure keeps the mapping
+    /// of <c>UseCaseHandling</c>.
+    /// </summary>
     public static IResult ToAiResult<T>(this Result<T> result) =>
-        IsForbidden(result) ? Results.StatusCode(StatusCodes.Status403Forbidden) : result.ToHttpResult();
+        ToAiFailure(result) ?? result.ToHttpResult();
 
     public static IResult ToAiResult(this Result result) =>
-        IsForbidden(result) ? Results.StatusCode(StatusCodes.Status403Forbidden) : result.ToHttpResult();
+        ToAiFailure(result) ?? result.ToHttpResult();
 
-    private static bool IsForbidden(IResultBase result) =>
-        result.IsFailed && result.Errors.Any(error => error.Metadata.TryGetValue(_errorTypeKey, out var type) && type?.ToString() == _forbiddenErrorType);
+    private static IResult? ToAiFailure(IResultBase result)
+    {
+        if (result.IsSuccess)
+        {
+            return null;
+        }
+
+        if (HasErrorType(result, _forbiddenErrorType))
+        {
+            return Results.StatusCode(StatusCodes.Status403Forbidden);
+        }
+
+        return HasErrorType(result, AiActionAccess.UnavailableErrorType) ? Results.StatusCode(StatusCodes.Status503ServiceUnavailable) : null;
+    }
+
+    private static bool HasErrorType(IResultBase result, string errorType) =>
+        result.IsFailed && result.Errors.Any(error => error.Metadata.TryGetValue(_errorTypeKey, out var type) && type?.ToString() == errorType);
 }

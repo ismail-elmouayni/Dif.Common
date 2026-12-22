@@ -129,7 +129,7 @@ public sealed partial class AiToolExecutor(
         // The external channel validates, pages and caps its results with its own profile (its options); chat keeps the declared schema and the limits.
         var external = providers.AuthModeOf(invocation.Provider) == AiProviderAuthMode.ExternalClient;
         var mcpLimits = (mcpOptions ?? new AiMcpOptions()).Limits;
-        var paging = external ? new AiPagingProfile(mcpLimits.ToolPageSize, mcpLimits.ToolMaxPageSize) : null;
+        var paging = external ? AiPagingProfile.ExternalMcp(mcpLimits) : null;
         var resultMaxChars = external ? mcpLimits.ToolResultMaxChars : limits.ToolResultMaxChars;
         var schema = known ? paging?.AdaptSchema(capability!.InputSchema) ?? capability!.InputSchema : null;
         var violation = await CheckLimitsAsync(invocation, verdict, schema, arguments, canonicalArguments, cancellationToken);

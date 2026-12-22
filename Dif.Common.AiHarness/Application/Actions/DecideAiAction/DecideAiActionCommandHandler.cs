@@ -111,11 +111,24 @@ public sealed class DecideAiActionCommandHandler(
             targets = taken.Value.TargetIds;
         }
 
-        // The same formula the confirmation used: the arguments hash, the canonical state and, for a reviewed capability, the reviewer's fingerprint.
-        var fingerprint = capability.ChecksReview
-            ? await reviewer.FingerprintAsync(new AiReviewRequest(command.TenantId, action.UserId, capability.Name, action.ArgumentsJson, null), cancellationToken)
-            : null;
-        var currentHash = AiContentHash.Sha256Hex($"{action.ArgsHash}\n{stateJson}{(fingerprint is null ? string.Empty : $"\n{fingerprint}")}");
+        // The formula the confirmation used: the arguments hash and the canonical state, plus the reviewer's fingerprint only when the confirmation bound
+        // one. A confirmation that bound none (no review, or inputs unreadable then) is compared on the state alone and the reviewer is not asked.
+        var inputsBound = capability.ChecksReview && AiActionMapping.BoundFingerprint(action.ReviewJson) is not null;
+        string? currentFingerprint = null;
+        if (inputsBound)
+        {
+            var reading = await reviewer.FingerprintAsync(new AiReviewRequest(command.TenantId, action.UserId, capability.Name, action.ArgumentsJson, null), cancellationToken);
+            if (reading is AiFingerprintReading.Unavailable)
+            {
+                // A failed read is not a change of the data: nothing is refused or executed, and the human can decide again (spec 37, AC-5.b).
+                return Result.Fail<AiActionResponse>(AiActionAccess.Unavailable(AiServerTexts.Get("Action.InputsUnavailable")));
+            }
+
+            currentFingerprint = reading is AiFingerprintReading.Fingerprint readable ? readable.Value : null;
+        }
+
+        var stateInput = $"{action.ArgsHash}\n{stateJson}";
+        var currentHash = AiContentHash.Sha256Hex(currentFingerprint is null ? stateInput : $"{stateInput}\n{currentFingerprint}");
         if (currentHash != action.TargetStateHash)
         {
             return await RefuseAsync(action, "data_changed");

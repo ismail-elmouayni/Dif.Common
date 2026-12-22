@@ -65,7 +65,7 @@ public sealed class McpScenario
     private readonly InMemoryAiConnectionStore _keyed = new();
     private readonly InMemoryAiConversationStore _conversations = new();
     private readonly InMemoryAiActionStore _actions = new();
-    private readonly CountingUnitOfWork _unitOfWork = new();
+    private readonly InMemoryAiUnitOfWork _unitOfWork = new();
     private readonly FixedMcpRateLimiter _limiter = new();
     private readonly AiPolicyRuleSet _ruleSet = AiPolicyRuleSet.Default;
     private readonly AiMcpOptions _options = new() { Enabled = true, PublicBaseUrl = "https://mcp.example.test", WebBaseUrl = "https://app.example.test" };
@@ -112,11 +112,19 @@ public sealed class McpScenario
 
     public int Executions => _executions.Count;
 
-    public int UnitOfWorkSaves => _unitOfWork.Saves;
+    public int UnitOfWorkSaves => _unitOfWork.SaveCount;
 
     public AiMcpConnection? Connection => _connection;
 
     public FakeTimeProvider Clock => _clock;
+
+    /// <summary>Runs the token guard of the external connection for the identity subject (the token endpoint's check).</summary>
+    public async Task<bool> CheckGrantAsync(Guid? connectionId = null, string subject = McpFixture.Subject)
+    {
+        Build();
+        var guard = new AiMcpTokenGuard(_connections, _membership, _unitOfWork, _clock);
+        return await guard.CheckGrantAsync(connectionId ?? _connectionId, subject, CancellationToken.None);
+    }
 
     public McpScenario WithoutConnection()
     {

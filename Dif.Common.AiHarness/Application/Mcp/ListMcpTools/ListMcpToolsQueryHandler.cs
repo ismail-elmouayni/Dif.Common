@@ -54,7 +54,7 @@ public sealed class ListMcpToolsQueryHandler(
     /// <summary>The schema of the external channel carries the page-size profile of the MCP limits, the one the executor validates with.</summary>
     private McpToolDescriptor Describe(AiCapability capability)
     {
-        var paging = new AiPagingProfile(options.Limits.ToolPageSize, options.Limits.ToolMaxPageSize);
+        var paging = AiPagingProfile.ExternalMcp(options.Limits);
         return new McpToolDescriptor(capability.Name, paging.AdaptText(capability.Description), paging.AdaptSchema(capability.InputSchema), capability.Level);
     }
 }

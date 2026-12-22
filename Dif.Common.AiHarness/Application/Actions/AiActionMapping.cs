@@ -85,6 +85,9 @@ public static class AiActionMapping
 
     private static AiReviewReport? ReadReview(string? json) => Parse<AiReviewReport>(json);
 
+    /// <summary>The fingerprint a confirmation bound, read from its stored review; null when it bound none (no review, or inputs not readable then).</summary>
+    internal static string? BoundFingerprint(string? reviewJson) => ReadReview(reviewJson)?.Fingerprint;
+
     private static T? Parse<T>(string? json) where T : class
     {
         if (string.IsNullOrWhiteSpace(json))

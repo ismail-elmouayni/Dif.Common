@@ -1,4 +1,5 @@
 using System.Text.Json.Nodes;
+using Dif.Common.AiHarness.Application.Options;
 
 namespace Dif.Common.AiHarness.Application.Capabilities;
 
@@ -11,6 +12,13 @@ public sealed record AiPagingProfile(int DefaultPageSize, int MaxPageSize)
 {
     /// <summary>The chat profile, whose cap is the one declared in the shared capability schemas and texts.</summary>
     public static readonly AiPagingProfile Chat = new(10, 25);
+
+    /// <summary>The external MCP profile, read from <c>Ai:Mcp:Limits:ToolPageSize</c> and <c>Ai:Mcp:Limits:ToolMaxPageSize</c>.</summary>
+    public static AiPagingProfile ExternalMcp(McpLimitsOptions limits)
+    {
+        ArgumentNullException.ThrowIfNull(limits);
+        return new AiPagingProfile(limits.ToolPageSize, limits.ToolMaxPageSize);
+    }
 
     /// <summary>The capability text with the declared page cap replaced by this profile's cap (the external description text adaptation).</summary>
     public string AdaptText(string text)
