@@ -33,10 +33,27 @@ public sealed class AiMcpOptions
 
     public List<McpPreregisteredClientOptions> PreregisteredClients { get; set; } = [];
 
-    /// <summary>Optional CSS of the consent page, and the brand name shown on it.</summary>
-    public string? ConsentCssUrl { get; set; }
-
+    /// <summary>The brand name shown on the consent and error pages (default "AI").</summary>
     public string? ConsentBrandName { get; set; }
+
+    /// <summary>
+    /// The inline assets of the consent and error pages: the host's theme and page behavior. The pages carry no other style or script, and each inline
+    /// element is allowed by its SHA-256 hash in the Content-Security-Policy.
+    /// </summary>
+    public AiConsentAssets Consent { get; } = new();
+}
+
+/// <summary>The inline assets of the consent pages. An empty asset is not emitted, and its hash is not allowed.</summary>
+public sealed class AiConsentAssets
+{
+    /// <summary>The inline stylesheet (the host's theme, fonts and page rules).</summary>
+    public string Style { get; set; } = string.Empty;
+
+    /// <summary>The inline script of the head, before the page is drawn (the theme choice, so that there is no flash).</summary>
+    public string HeadScript { get; set; } = string.Empty;
+
+    /// <summary>The inline script at the end of the page (the page behavior, such as the transfer dialog).</summary>
+    public string BodyScript { get; set; } = string.Empty;
 }
 
 /// <summary>Limits of tool calls and results.</summary>

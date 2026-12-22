@@ -202,9 +202,27 @@ The OAuth consent page is rendered by the package on the server, not by these co
 - Surfaces and text: `--aih-surface`, `--aih-surface-muted`, `--aih-surface-hover`, `--aih-text`, `--aih-text-muted`, `--aih-border`.
 - Accent and focus: `--aih-accent`, `--aih-accent-text`, `--aih-accent-subtle`, `--aih-focus`.
 - Status: `--aih-success`, `--aih-warning`, `--aih-danger`, `--aih-info` and their `-subtle` variants.
-- Shape and rhythm: `--aih-radius-sm`, `--aih-radius-md`, `--aih-radius-pill`, `--aih-space-1` to `--aih-space-5`, `--aih-font`, `--aih-font-mono`, `--aih-shadow`.
+- Shape and rhythm: `--aih-radius-sm`, `--aih-radius-md`, `--aih-radius-pill`, `--aih-space-1` to `--aih-space-5`, `--aih-font`, `--aih-font-mono`, `--aih-shadow`, `--aih-target` (minimal touch target), `--aih-panel-width`.
 
-The dark scheme follows `prefers-color-scheme`. A page sets `data-theme="light"` or `data-theme="dark"` on the root to force one. Keyboard focus is always visible, and the components carry ARIA labels.
+The defaults are the Compta.AI design-system values (light and dark). A host that uses the same values needs no mapping at all; a host with its own palette overrides the tokens.
+
+- **Unlayered rule.** The package defaults and the component classes are unlayered, and their defaults carry zero specificity (`:where(:root)`). Put the host overrides in an unlayered stylesheet, or on `:root` (any unlayered rule wins). A rule inside a cascade layer loses to the package styles.
+- **Dark scheme.** It follows `prefers-color-scheme`. A page sets `data-theme="light"` or `data-theme="dark"` on the root to force one (the package rules read the attribute and the host's theme script sets it before the first paint).
+- **Panel width.** `--aih-panel-width` (default `320px`) is the width of the chat panel: below 1024 px the panel is `min(var(--aih-panel-width), 100%)` and full width below 768 px; from 1024 px it is sticky at the viewport height. When the host lays the panel in its own grid, size the column with the same token (for example `grid-template-columns: minmax(0, 1fr) var(--aih-panel-width)`), or the panel overlaps the content.
+- Keyboard focus is always visible (`--aih-focus`), and the components carry ARIA labels.
+
+### Render mode and host integration
+
+The screens are interactive components (event handlers and the small scripts of `aih-chat.js` and `aih-focus.js`). A page that shows them needs an interactive render mode (Blazor Server or WebAssembly, for example `@rendermode InteractiveServer` on the page or `AddInteractiveServerRenderMode()` in the host). A page rendered only statically shows the markup, but its buttons do nothing.
+
+The host adapts the look with render fragments: `AiHarnessWebOptions.PageHeader` (`RenderFragment<AiPageHeaderModel>`, with the title, subtitle and actions) and `AiHarnessWebOptions.Card` (`RenderFragment<AiCardModel>`, with the title and the content). When the host sets them, the screens render their sections through the host's template; when it does not, the package markup is used. Write the template as a `RenderFragment` in the host's registration:
+
+```csharp
+builder.Services.AddAiHarnessWeb(options =>
+{
+    options.PageHeader = model => builder => { /* the host's header, with model.Title, model.Subtitle and model.Actions */ };
+});
+```
 
 ### Localization
 
@@ -214,6 +232,7 @@ The package ships French (default, neutral culture) and English.
 - Server texts (refusals, consent page, local status, the default culture for MCP messages): `Dif.Common.AiHarness/Resources/ServerTexts.resx` and `ServerTexts.en.resx`.
 - The lookup order is the host resources first, then the package resources for the current culture, then French. A host replaces a text by giving the same key in its own resource. `AiHarnessClientOptions.Texts.AddResources(resourceManager)` registers a host resource for the screens, and `AiHarnessOptions.Texts.AddResources(resourceManager)` does the same for the server.
 - To add a language, add `AiTexts.<culture>.resx` (and `ServerTexts.<culture>.resx`) in the host, register its `ResourceManager`, and keep every key. No package change is needed.
+- The host culture files keep every key of the package resources. A key missing from a host culture falls back to the package text of that culture, then to French.
 - `AiHarnessOptions.DefaultCulture` (default `fr`) is the culture of server texts when the user's culture is unknown.
 
 ## Prompt overrides
@@ -253,6 +272,9 @@ The package ships French (default, neutral culture) and English.
 - **Per-operation conventions.** `options.Routes.ConfigureOperation("SendAiMessage", endpoint => endpoint.RequireAuthorization("ChatPolicy").WithRequestTimeout(TimeSpan.FromMinutes(2)))` adds a convention to one tenant operation, by its endpoint name (`GetAiPolicy`, `SendAiMessage`, `DecideAiAction`, ...). Several calls for the same name apply in order. Keep the membership check in `ConfigureTenantEndpoints`: an operation convention does not replace it.
 - **Unavailable defaults fail closed.** Until a host registers membership, the directory, the reviewer and the MCP ports, members are refused and the consent cannot be granted. This is intended.
 - **Token guard.** Call `IAiMcpTokenGuard.CheckGrantAsync` on every token exchange and refresh (see OAuth and MCP, point 3).
+- **Consent page assets.** `AiMcpOptions.Consent` (`Style`, `HeadScript`, `BodyScript`) are the only inline style and scripts of the consent and error pages. The Content-Security-Policy allows each non-empty asset by its SHA-256 hash, and nothing else (no `unsafe-inline`, no `form-action`). Set them from the host's theme; an empty asset is not emitted.
+- **MCP call metrics.** `IAiMcpCallObserver` receives one measurement per `tools/call`: the kind of the tool (read, write, other) and the closed outcome (success, validation, not found, forbidden, unexpected). It never carries the tool name or an argument. The default observer records nothing; register your own to feed your meters.
+- **Retention telemetry.** Each retention run opens one root activity on `options.Retention.ActivitySource`, named `options.Retention.ActivityName`, with an error status when it fails. With no source, no activity is opened.
 
 ## Upgrade notes
 

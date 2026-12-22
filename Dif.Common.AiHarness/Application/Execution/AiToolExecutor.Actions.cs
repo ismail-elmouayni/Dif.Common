@@ -113,7 +113,8 @@ public sealed partial class AiToolExecutor
         AiCapability capability,
         AiCapabilityCall call,
         DateTimeOffset now,
-        JsonNode? modelFindings)
+        JsonNode? modelFindings,
+        int? modelFindingsBytes)
     {
         AiTargetSnapshot snapshot;
         if (capability.SnapshotAsync is null)
@@ -132,7 +133,7 @@ public sealed partial class AiToolExecutor
         }
 
         var stateJson = AiCanonicalJson.Canonicalize(snapshot.State);
-        var request = new AiReviewRequest(call.TenantId, action.UserId, capability.Name, action.ArgumentsJson, modelFindings);
+        var request = new AiReviewRequest(call.TenantId, action.UserId, capability.Name, action.ArgumentsJson, modelFindings, modelFindingsBytes);
         var review = capability.ChecksReview ? await reviewer.ReviewAsync(request, call.CancellationToken) : null;
         var bound = capability.ChecksReview
             ? await reviewer.FingerprintAsync(request, call.CancellationToken)
@@ -141,7 +142,7 @@ public sealed partial class AiToolExecutor
         var boundFingerprint = bound is AiFingerprintReading.Fingerprint readable ? readable.Value : null;
         var inputsPart = boundFingerprint is null ? string.Empty : $"\n{boundFingerprint}";
         var targetHash = AiContentHash.Sha256Hex($"{action.ArgsHash}\n{stateJson}{inputsPart}");
-        var targetRefId = snapshot.TargetIds.Count > 0 ? (Guid?)snapshot.TargetIds[0] : null;
+        var targetRefId = capability.StoreTargetRefId && snapshot.TargetIds.Count > 0 ? (Guid?)snapshot.TargetIds[0] : null;
         var summaryJson = JsonSerializer.Serialize(
             new
             {
@@ -155,10 +156,11 @@ public sealed partial class AiToolExecutor
         action.RequestConfirmation(targetHash, summaryJson, now.AddMinutes(limits.ConfirmationTtlMinutes), reviewJson, targetRefId);
         Audit(action);
         const string message = "Human confirmation required in the interface.";
-        return new AiToolResult(
-            "awaiting_confirmation",
-            Json(new { status = "awaiting_confirmation", actionId = action.Id, message }),
-            action);
+        var omitted = review?.OmittedFindings ?? 0;
+        var payload = omitted > 0
+            ? Json(new { status = "awaiting_confirmation", actionId = action.Id, message, findingsOmitted = omitted })
+            : Json(new { status = "awaiting_confirmation", actionId = action.Id, message });
+        return new AiToolResult("awaiting_confirmation", payload, action);
     }
 
     /// <summary>Refuses with a harness-written message: the reason is a stable code and the text is ours.</summary>

@@ -8,7 +8,7 @@
             <button type="button" class="aih-button aih-button--secondary aih-button--sm" @onclick="() => _vm.Back()">@Texts["common.previous"]</button>
         }
 
-        <AiConfirmationCard TenantId="TenantId" ActionId="opened" OnDecided="OnDecided" />
+        <AiConfirmationCard TenantId="TenantId" ActionId="opened" OnDecided="DecidedAsync" />
         <p class="aih-text">
             <a href="@Host.ConfirmationUrl(TenantId, opened)">@Texts["pending.openPage"]</a>
         </p>
@@ -70,7 +70,17 @@
     [Parameter]
     public EventCallback OnDecided { get; set; }
 
+    [Inject]
+    private AiChatSession Session { get; set; } = default!;
+
     protected override void OnInitialized() => _vm = new AiPendingActionsViewModel(Client, Texts);
+
+    /// <summary>After a decision the header count is read again (the session notifies its owner), then the host is told to reload its list.</summary>
+    private async Task DecidedAsync()
+    {
+        Session.NotifyPendingChanged();
+        await OnDecided.InvokeAsync();
+    }
 
     protected override void OnParametersSet()
     {

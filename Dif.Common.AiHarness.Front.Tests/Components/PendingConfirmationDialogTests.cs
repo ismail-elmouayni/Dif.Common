@@ -1,3 +1,4 @@
+using System.Net;
 using Bunit;
 using Dif.Common.AiHarness.Contracts;
 using Dif.Common.AiHarness.Front.Tests.ViewModels.Support;
@@ -54,5 +55,25 @@ public sealed class PendingConfirmationDialogTests : IDisposable
         Assert.Multiple(
             () => Assert.Empty(dialog.FindAll("li[data-action-id]")),
             () => Assert.Single(dialog.FindAll("[role='status']")));
+    }
+
+    [Fact]
+    public void PendingConfirmationDialog_WhenDecided_ShouldNotifyTheSharedSessionOfThePendingChange_AC7_1()
+    {
+        _fixture.WithTenant(AiTestData.Tenant);
+        _fixture.Http.Answer("GET", AiTestData.TenantPath($"/actions/{AiTestData.ActionId:D}"), HttpStatusCode.OK, AiTestData.Action());
+        _fixture.Http.Answer("POST", AiTestData.TenantPath($"/actions/{AiTestData.ActionId:D}/decision"), HttpStatusCode.OK, AiTestData.Action(status: "Succeeded"));
+        var only = new PendingAiActionDto(AiTestData.ActionId, "rename_item", null, AiTestData.Now, null, [], []);
+        var notified = 0;
+        _fixture.Session.PendingChanged += () => notified++;
+        var dialog = _fixture.RenderComponent<PendingConfirmationDialog>(parameters => parameters
+            .Add(p => p.TenantId, AiTestData.Tenant)
+            .Add(p => p.Actions, [only])
+            .Add(p => p.ReturnFocusId, "aih-pending-open"));
+        dialog.WaitForAssertion(() => Assert.NotEmpty(dialog.FindAll("[data-testid='aih-confirm-approve']")));
+
+        dialog.Find("[data-testid='aih-confirm-approve']").Click();
+
+        dialog.WaitForAssertion(() => Assert.Equal(1, notified));
     }
 }

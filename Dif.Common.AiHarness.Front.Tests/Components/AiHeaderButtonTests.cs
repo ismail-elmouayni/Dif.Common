@@ -43,6 +43,21 @@ public sealed class AiHeaderButtonTests : IDisposable
     }
 
     [Fact]
+    public void AiHeaderButton_WhenAConfirmationIsDecided_ShouldReadThePendingCountAgain_AC7_1()
+    {
+        _fixture.WithTenant(AiTestData.Tenant);
+        _fixture.Http.Answer("GET", "/ai/connections", HttpStatusCode.OK, new[] { AiTestData.Connection(active: true) });
+        _fixture.Http.Answer("GET", AiTestData.TenantPath("/actions/pending"), HttpStatusCode.OK, new PendingAiActionsResponse(2, []));
+        _fixture.Http.Answer("GET", AiTestData.TenantPath("/actions/pending"), HttpStatusCode.OK, new PendingAiActionsResponse(0, []));
+        var header = _fixture.RenderComponent<AiHeaderButton>();
+        header.WaitForAssertion(() => Assert.Equal(2, _fixture.Session.PendingCount));
+
+        _fixture.Session.NotifyPendingChanged();
+
+        header.WaitForAssertion(() => Assert.Equal(0, _fixture.Session.PendingCount));
+    }
+
+    [Fact]
     public void AiHeaderButton_WhenClicked_ShouldToggleTheSharedSession()
     {
         _fixture.WithTenant(AiTestData.Tenant);

@@ -82,7 +82,7 @@ public static class AiTenantEndpoints
                 AiEndpointSupport.SendAsync<ResumeAiCommand, AiPolicyResponse>(mediator, new ResumeAiCommand(AiEndpointSupport.TenantOf(http, routes)), ct))
             .WithOperation(routes, "ResumeAi").WithTags("Ai").WithSummary("Resume the AI of the tenant");
 
-        tenant.MapGet("/actions", (HttpContext http, Guid? userId, string? status, string? accessMode, bool withFindings, int page, int pageSize, IMediator mediator, CancellationToken ct) =>
+        tenant.MapGet("/actions", (HttpContext http, Guid? userId, string? status, string? accessMode, IMediator mediator, CancellationToken ct, bool withFindings = false, int page = 1, int pageSize = 20) =>
                 AiEndpointSupport.SendAsync<ListAiActionsQuery, AiPagedResponse<AiActionAuditResponse>>(
                     mediator,
                     new ListAiActionsQuery(AiEndpointSupport.TenantOf(http, routes), userId, status, accessMode, withFindings, page <= 0 ? 1 : page, pageSize <= 0 ? 20 : pageSize),
@@ -92,7 +92,7 @@ public static class AiTenantEndpoints
 
     private static void MapConversations(RouteGroupBuilder tenant, AiRouteOptions routes)
     {
-        tenant.MapGet("/conversations", (HttpContext http, int page, int pageSize, IMediator mediator, CancellationToken ct) =>
+        tenant.MapGet("/conversations", (HttpContext http, IMediator mediator, CancellationToken ct, int page = 1, int pageSize = 20) =>
                 AiEndpointSupport.SendAsync<ListAiConversationsQuery, AiPagedResponse<AiConversationResponse>>(
                     mediator, new ListAiConversationsQuery(AiEndpointSupport.TenantOf(http, routes), page <= 0 ? 1 : page, pageSize <= 0 ? 20 : pageSize), ct))
             .WithOperation(routes, "ListAiConversations").WithTags("Ai").WithSummary("The caller's conversations of the tenant, paged");
@@ -111,7 +111,7 @@ public static class AiTenantEndpoints
                 AiEndpointSupport.SendAsync(mediator, new DeleteAiConversationCommand(AiEndpointSupport.TenantOf(http, routes), conversationId), ct))
             .WithOperation(routes, "DeleteAiConversation").WithTags("Ai").WithSummary("Delete a conversation and its messages");
 
-        tenant.MapGet("/conversations/{conversationId:guid}/messages", (HttpContext http, Guid conversationId, DateTimeOffset? after, int page, int pageSize, IMediator mediator, CancellationToken ct) =>
+        tenant.MapGet("/conversations/{conversationId:guid}/messages", (HttpContext http, Guid conversationId, DateTimeOffset? after, IMediator mediator, CancellationToken ct, int page = 1, int pageSize = 50) =>
                 AiEndpointSupport.SendAsync<ListAiMessagesQuery, AiPagedResponse<AiMessageResponse>>(
                     mediator, new ListAiMessagesQuery(AiEndpointSupport.TenantOf(http, routes), conversationId, after, page <= 0 ? 1 : page, pageSize <= 0 ? 50 : pageSize), ct))
             .WithOperation(routes, "ListAiMessages").WithTags("Ai").WithSummary("The messages of a conversation, paged; 'after' (ISO 8601) keeps only the messages created later than that instant");
@@ -121,9 +121,11 @@ public static class AiTenantEndpoints
                     mediator, new SendAiMessageCommand(AiEndpointSupport.TenantOf(http, routes), conversationId, request.Text), ct))
             .WithOperation(routes, "SendAiMessage").WithTags("Ai").WithSummary("Send a message: one turn with the tool-call loop");
 
+        // The stop is accepted, not done: the running turn stops after its current step, so a success is 202 Accepted (as Compta.AI answered).
         tenant.MapPost("/conversations/{conversationId:guid}/stop", (HttpContext http, Guid conversationId, IMediator mediator, CancellationToken ct) =>
-                AiEndpointSupport.SendAsync(mediator, new StopAiTurnCommand(AiEndpointSupport.TenantOf(http, routes), conversationId), ct))
-            .WithOperation(routes, "StopAiTurn").WithTags("Ai").WithSummary("Ask the running turn of a conversation to stop");
+                AiEndpointSupport.AcceptedAsync(mediator, new StopAiTurnCommand(AiEndpointSupport.TenantOf(http, routes), conversationId), ct))
+            .WithOperation(routes, "StopAiTurn").WithTags("Ai").WithSummary("Ask the running turn of a conversation to stop")
+            .Produces(StatusCodes.Status202Accepted);
     }
 
     private static void MapActions(RouteGroupBuilder tenant, AiRouteOptions routes)
@@ -155,9 +157,9 @@ public static class AiTenantEndpoints
 
     private static void MapTenantMcp(RouteGroupBuilder tenant, AiRouteOptions routes)
     {
-        tenant.MapGet("/mcp/connections", (HttpContext http, int page, int pageSize, IMediator mediator, CancellationToken ct) =>
+        tenant.MapGet("/mcp/connections", (HttpContext http, IMediator mediator, CancellationToken ct, int page = 1, int pageSize = 20) =>
                 AiEndpointSupport.SendAsync<ListMcpConnectionsQuery, AiPagedResponse<McpConnectionResponse>>(
-                    mediator, new ListMcpConnectionsQuery(AiEndpointSupport.TenantOf(http, routes), page <= 0 ? 1 : page, pageSize <= 0 ? 50 : pageSize), ct))
+                    mediator, new ListMcpConnectionsQuery(AiEndpointSupport.TenantOf(http, routes), page <= 0 ? 1 : page, pageSize <= 0 ? 20 : pageSize), ct))
             .WithOperation(routes, "ListCompanyMcpConnections").WithTags("Ai").WithSummary("The external MCP connections of the tenant, paged. Never a token.");
     }
 }

@@ -38,7 +38,8 @@ public sealed class CallMcpToolCommandHandler(
     AiMcpOptions options,
     IUnitOfWork unitOfWork,
     TimeProvider clock,
-    ILogger<CallMcpToolCommandHandler> logger) : ICommandHandler<CallMcpToolCommand, McpToolOutcome>
+    ILogger<CallMcpToolCommandHandler> logger,
+    IAiMcpCallObserver observer) : ICommandHandler<CallMcpToolCommand, McpToolOutcome>
 {
     private static readonly Action<ILogger, string, Guid, string, double, Exception?> _callLogged = LoggerMessage.Define<string, Guid, string, double>(
         LogLevel.Information,
@@ -50,10 +51,65 @@ public sealed class CallMcpToolCommandHandler(
     public async Task<Result<McpToolOutcome>> HandleAsync(CallMcpToolCommand command, CancellationToken cancellationToken)
     {
         var started = clock.GetTimestamp();
-        var result = await HandleCoreAsync(command, cancellationToken);
+        Result<McpToolOutcome> result;
+        try
+        {
+            result = await HandleCoreAsync(command, cancellationToken);
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            // A call that throws is measured as unexpected, and the exception is rethrown unchanged. A caller cancellation is not an outcome.
+            Observe(command.ToolName, AiMcpCallOutcome.Unexpected);
+            throw;
+        }
+
         // Diagnostics without arguments, results or tokens: the tool name, the connection, the outcome and the duration only.
         _callLogged(logger, command.ToolName, identity.ConnectionId, result.IsSuccess && !result.Value.IsError ? "succeeded" : "refused", clock.GetElapsedTime(started).TotalMilliseconds, null);
+        Observe(command.ToolName, result.IsSuccess ? OutcomeOf(result.Value) : AiMcpCallOutcome.Unexpected);
         return result;
+    }
+
+    /// <summary>The measurement of one call: the kind of the requested tool and the closed outcome. A failing observer never changes the call.</summary>
+    private void Observe(string toolName, AiMcpCallOutcome outcome)
+    {
+        try
+        {
+            observer.CallCompleted(new AiMcpCallMeasurement(KindOf(toolName), outcome));
+        }
+        catch (Exception exception) when (exception is not OutOfMemoryException)
+        {
+            // Telemetry is best effort: the call's outcome stands as it is.
+        }
+    }
+
+    /// <summary>The registry effect level of the requested tool: read, any other level as write, an unknown tool as other.</summary>
+    private AiMcpCallKind KindOf(string toolName)
+    {
+        if (!registry.TryGet(toolName, out var capability))
+        {
+            return AiMcpCallKind.Other;
+        }
+
+        return capability.Level == AiEffectLevel.Read ? AiMcpCallKind.Read : AiMcpCallKind.Write;
+    }
+
+    private static AiMcpCallOutcome OutcomeOf(McpToolOutcome outcome)
+    {
+        if (!outcome.IsError)
+        {
+            return AiMcpCallOutcome.Success;
+        }
+
+        return outcome.Refusal?.Code switch
+        {
+            McpRefusalCodes.ConfirmationRequired => AiMcpCallOutcome.Success,
+            McpRefusalCodes.InvalidArguments or McpRefusalCodes.ResultTooLarge => AiMcpCallOutcome.Validation,
+            McpRefusalCodes.UnknownCapability => AiMcpCallOutcome.NotFound,
+            McpRefusalCodes.TenantAccessLost or McpRefusalCodes.ConnectionRevoked or McpRefusalCodes.RateLimited
+                or McpRefusalCodes.PolicyDenied or McpRefusalCodes.MemberRightMissing
+                or McpRefusalCodes.AssistantSuspended or McpRefusalCodes.AssistantDisabled => AiMcpCallOutcome.Forbidden,
+            _ => AiMcpCallOutcome.Unexpected,
+        };
     }
 
     private async Task<Result<McpToolOutcome>> HandleCoreAsync(CallMcpToolCommand command, CancellationToken cancellationToken)

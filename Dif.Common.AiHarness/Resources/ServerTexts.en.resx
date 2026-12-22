@@ -184,6 +184,12 @@
   <data name="Consent.TransferTitle" xml:space="preserve">
     <value>Transfer of your data to your AI provider</value>
   </data>
+  <data name="Consent.TransferOpen" xml:space="preserve">
+    <value>About the data transfer</value>
+  </data>
+  <data name="Consent.Close" xml:space="preserve">
+    <value>Close</value>
+  </data>
   <data name="Consent.TransferText" xml:space="preserve">
     <value>The conversation and the data read by the tools will be sent to the provider of your AI client, under the terms of your subscription with that provider.</value>
   </data>

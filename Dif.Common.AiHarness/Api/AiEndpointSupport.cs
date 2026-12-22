@@ -39,6 +39,14 @@ internal static class AiEndpointSupport
         return result.ToAiResult();
     }
 
+    /// <summary>Sends a command that is accepted for later work: a success is 202 Accepted, a failure maps like the other endpoints.</summary>
+    public static async Task<IResult> AcceptedAsync<TRequest>(IMediator mediator, TRequest request, CancellationToken cancellationToken)
+        where TRequest : IUseCase
+    {
+        var result = await mediator.SendAsync<TRequest>(request, cancellationToken);
+        return result.IsSuccess ? Results.Accepted() : result.ToAiResult();
+    }
+
     /// <summary>The 400 answer of an unknown route or body value: the name is in the problem, never a silent default.</summary>
     public static IResult InvalidValue(string name, string value) =>
         Results.ValidationProblem(new Dictionary<string, string[]> { [name] = [string.Format(CultureInfo.InvariantCulture, AiServerTexts.Get("Api.UnknownValue"), value)] }, statusCode: StatusCodes.Status400BadRequest);

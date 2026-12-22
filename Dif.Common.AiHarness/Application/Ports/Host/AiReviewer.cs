@@ -1,19 +1,30 @@
 using System.Text.Json.Nodes;
+using System.Text.Json.Serialization;
 using Dif.Common.AiHarness.Contracts;
 
 namespace Dif.Common.AiHarness.Application.Ports;
 
 /// <summary>What the host review needs to know about a proposed action: the tenant and user, the capability and its canonical arguments.</summary>
-public sealed record AiReviewRequest(Guid TenantId, Guid UserId, string Capability, string ArgumentsJson, JsonNode? ModelFindings);
+/// <param name="ModelFindingsBytes">The UTF-8 size of the findings as the model sent them (raw text, so whitespace counts); null when the size is unknown.</param>
+public sealed record AiReviewRequest(
+    Guid TenantId,
+    Guid UserId,
+    string Capability,
+    string ArgumentsJson,
+    JsonNode? ModelFindings,
+    int? ModelFindingsBytes = null);
 
 /// <summary>
 /// A review report of a proposed action: its findings and its checks. <see cref="Fingerprint"/> is the fingerprint of the inputs the review read, or
 /// null when the host could not read them (nothing is bound then). The package writes the fingerprint the confirmation bound over this value.
+/// <see cref="OmittedFindings"/> counts the model findings the host dropped (invalid or oversized). The confirmation result reports it to the model as
+/// <c>findingsOmitted</c>; it is never stored with the report.
 /// </summary>
 public sealed record AiReviewReport(
     IReadOnlyList<AiReviewItemDto> Items,
     IReadOnlyList<AiReviewCheckDto> Checks,
-    string? Fingerprint);
+    string? Fingerprint,
+    [property: JsonIgnore] int OmittedFindings = 0);
 
 /// <summary>
 /// The answer of <see cref="IAiReviewer.FingerprintAsync"/>. It keeps three cases apart: a host with nothing to compare, the fingerprint of the inputs,

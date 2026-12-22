@@ -11,6 +11,7 @@ using Dif.Common.AiHarness.Application.Ports.Storage;
 using Dif.Common.AiHarness.Application.Providers;
 using Dif.Common.AiHarness.Application.Texts;
 using Dif.Common.AiHarness.Domain.Enums;
+using Dif.Common.AiHarness.Domain.ValueObjects;
 using Dif.Common.AiHarness.Local;
 using Dif.Common.AiHarness.Mcp;
 using Dif.Common.AiHarness.Providers;
@@ -65,6 +66,7 @@ public static class AiHarnessRegistration
         services.AddSingleton(local);
         services.AddSingleton(engine);
         services.AddSingleton(mcp);
+        services.AddSingleton(options.Retention);
         services.AddSingleton(options.Routes);
         services.AddSingleton(options.Prompt);
         services.AddSingleton(new AiSimulationSetting(simulated));
@@ -74,7 +76,13 @@ public static class AiHarnessRegistration
 
         RegisterProviders(services, options, simulated);
         services.AddSingleton(new AiProviderOnboardingCatalog(onboarding));
-        services.AddSingleton(sp => new AiModelCatalog(models, local, sp.GetService<LocalAiProvider>()?.Id));
+        // The platform-managed provider is read from the descriptors, not from its adapter services: the simulated mode registers the scripted adapter
+        // of every provider, and the local model stays in the catalog.
+        var localProvider = options.Providers.Items
+            .Where(registration => registration.Descriptor.AuthMode == AiProviderAuthMode.PlatformManaged)
+            .Select(registration => (AiProviderId?)registration.Descriptor.Id)
+            .FirstOrDefault();
+        services.AddSingleton(_ => new AiModelCatalog(models, local, localProvider));
         services.AddSingleton<AiTurnRegistry>();
         services.AddScoped<AiModelListing>();
         services.AddScoped<AiToolExecutor>();
@@ -94,6 +102,7 @@ public static class AiHarnessRegistration
         AddDefault(services, ServiceDescriptor.Scoped<IAiReviewer, UnavailableAiReviewer>());
         AddDefault(services, ServiceDescriptor.Scoped<IAiMcpAuthorizationServer, UnavailableAiMcpAuthorizationServer>());
         AddDefault(services, ServiceDescriptor.Scoped<IAiChangeScrubber, NoOpAiChangeScrubber>());
+        AddDefault(services, ServiceDescriptor.Singleton<IAiMcpCallObserver, NoOpAiMcpCallObserver>());
 
         if (simulated)
         {

@@ -72,6 +72,7 @@ public sealed class McpScenario
     private readonly ExecutionCounter _executions = new();
     private readonly List<AiCapability> _capabilities = [];
     private readonly McpCallIdentity _identity = new();
+    private readonly RecordingAiMcpCallObserver _observer = new();
     private bool _member = true;
     private bool _withConnection = true;
     private bool _admin;
@@ -105,6 +106,8 @@ public sealed class McpScenario
     public InMemoryAiMcpAuthorizationServer Server => _server;
 
     public FixedMcpRateLimiter Limiter => _limiter;
+
+    public RecordingAiMcpCallObserver Observer => _observer;
 
     public FakeAiMembership Membership => _membership;
 
@@ -324,7 +327,8 @@ public sealed class McpScenario
         _options,
         _unitOfWork,
         _clock,
-        Microsoft.Extensions.Logging.Abstractions.NullLogger<CallMcpToolCommandHandler>.Instance);
+        Microsoft.Extensions.Logging.Abstractions.NullLogger<CallMcpToolCommandHandler>.Instance,
+        _observer);
 
     private AiToolExecutor Executor() => new(
         _host,
@@ -344,4 +348,12 @@ public sealed class McpScenario
         _connections,
         _options);
 
+}
+
+/// <summary>Keeps every MCP call measurement, in order, for the observer tests.</summary>
+public sealed class RecordingAiMcpCallObserver : IAiMcpCallObserver
+{
+    public List<AiMcpCallMeasurement> Measurements { get; } = [];
+
+    public void CallCompleted(AiMcpCallMeasurement measurement) => Measurements.Add(measurement);
 }

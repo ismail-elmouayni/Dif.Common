@@ -184,6 +184,12 @@
   <data name="Consent.TransferTitle" xml:space="preserve">
     <value>Transfert de vos données vers votre fournisseur IA</value>
   </data>
+  <data name="Consent.TransferOpen" xml:space="preserve">
+    <value>Informations sur le transfert de données</value>
+  </data>
+  <data name="Consent.Close" xml:space="preserve">
+    <value>Fermer</value>
+  </data>
   <data name="Consent.TransferText" xml:space="preserve">
     <value>La conversation et les données lues par les outils seront transmises au fournisseur de votre client IA, sous les conditions de votre abonnement auprès de ce fournisseur.</value>
   </data>

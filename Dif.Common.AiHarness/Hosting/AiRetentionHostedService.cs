@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using Dif.Common.AiHarness.Application.Options;
 using Dif.Common.AiHarness.Application.Ports;
 using Dif.Common.AiHarness.Application.Ports.Storage;
@@ -10,11 +11,13 @@ namespace Dif.Common.AiHarness.Hosting;
 /// <summary>
 /// Purges the assistant conversations and their messages once their retention has passed, and, when the external MCP server is enabled, the ended
 /// connections and the unused dynamically registered clients. It runs without an ambient tenant: the stores purge across tenants by design. The
-/// action audit rows are not deleted: they follow the host's audit retention.
+/// action audit rows are not deleted: they follow the host's audit retention. One iteration every day, the first one a minute after start; each
+/// iteration opens its root activity as set in <see cref="AiRetentionOptions"/>.
 /// </summary>
 public sealed partial class AiRetentionHostedService(
     IServiceScopeFactory scopeFactory,
     AiMcpOptions mcp,
+    AiRetentionOptions retention,
     TimeProvider clock,
     ILogger<AiRetentionHostedService> logger) : BackgroundService
 {
@@ -71,8 +74,10 @@ public sealed partial class AiRetentionHostedService(
         return await conversations.PurgeExpiredAsync(clock.GetUtcNow(), cancellationToken);
     }
 
-    internal async Task RunOnceSafelyAsync(CancellationToken stoppingToken)
+    /// <summary>One retention iteration: the conversations, then the external MCP purge. A failure is logged and retried at the next run.</summary>
+    public async Task RunOnceSafelyAsync(CancellationToken stoppingToken)
     {
+        using var activity = StartActivity();
         try
         {
             var deleted = await PurgeExpiredAsync(stoppingToken);
@@ -91,10 +96,25 @@ public sealed partial class AiRetentionHostedService(
         {
             throw;
         }
-        catch (Exception exception)
+        catch (Exception exception) when (exception is not OperationCanceledException)
         {
+            activity?.SetStatus(ActivityStatusCode.Error);
             LogPurgeFailed(logger, exception);
         }
+    }
+
+    /// <summary>The root activity of one iteration: a trace root, opened only when a listener is attached.</summary>
+    private Activity? StartActivity()
+    {
+        var source = retention.ActivitySource;
+        if (source is null || !source.HasListeners())
+        {
+            return null;
+        }
+
+        // StartActivity takes Activity.Current as the parent when none is given: an iteration is a trace root, so the ambient activity is cleared.
+        Activity.Current = null;
+        return source.StartActivity(retention.ActivityName, ActivityKind.Internal);
     }
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Assistant retention purged {ConversationCount} expired conversations.")]

@@ -24,9 +24,9 @@ public static class AiMcpConnectionEndpoints
            .RequireAuthorization().WithName("GetMcpServerInfo").WithTags("Ai")
            .WithSummary("Public information of the external MCP server: its address, its scopes and its limits. No secret.");
 
-        app.MapGet("/ai/mcp/connections", (int page, int pageSize, IMediator mediator, CancellationToken ct) =>
+        app.MapGet("/ai/mcp/connections", (IMediator mediator, CancellationToken ct, int page = 1, int pageSize = 20) =>
                 AiEndpointSupport.SendAsync<ListMcpConnectionsQuery, AiPagedResponse<McpConnectionResponse>>(
-                    mediator, new ListMcpConnectionsQuery(null, page <= 0 ? 1 : page, pageSize <= 0 ? 50 : pageSize), ct))
+                    mediator, new ListMcpConnectionsQuery(null, page <= 0 ? 1 : page, pageSize <= 0 ? 20 : pageSize), ct))
            .RequireAuthorization().WithName("ListMcpConnections").WithTags("Ai")
            .WithSummary("The caller's external MCP connections, paged. Never a token.");
 

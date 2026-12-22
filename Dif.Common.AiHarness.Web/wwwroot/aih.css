@@ -1,90 +1,92 @@
 /* Dif.Common.AiHarness.Web theme. Class prefix aih-. The component classes read only the --aih-* custom properties below; a host maps them to its
-   own tokens in its own stylesheet (a host rule on :root wins over these defaults, which carry zero specificity). Light is the default; dark
-   follows prefers-color-scheme unless the page sets data-theme="light", and data-theme="dark" forces it. */
+   own tokens in its own stylesheet, UNLAYERED (a host rule on :root wins over these defaults, which carry zero specificity; a rule inside a cascade
+   layer loses to these unlayered defaults). The defaults are the Compta.AI design system values (its css/tokens.css), so a host that uses the same
+   tokens shows the same screens without a mapping. A test of the Compta.Web test project keeps these values equal to Compta's tokens.
+   Light is the default; dark follows prefers-color-scheme unless the page sets data-theme="light", and data-theme="dark" forces it. */
 
 :where(:root) {
     --aih-surface: #ffffff;
-    --aih-surface-muted: #f3f5f8;
-    --aih-surface-hover: #e9edf3;
-    --aih-text: #15202b;
-    --aih-text-muted: #56636f;
-    --aih-border: #cfd6df;
+    --aih-surface-muted: #eceef2;
+    --aih-surface-hover: #f1f4f8;
+    --aih-text: #1e2240;
+    --aih-text-muted: #5b6178;
+    --aih-border: #dfe3ea;
     --aih-accent: #0b7a5b;
     --aih-accent-text: #ffffff;
-    --aih-accent-subtle: #e2f4ee;
-    --aih-focus: #1d5fbf;
+    --aih-accent-subtle: #e3f4ee;
+    --aih-focus: #1d5fa8;
+    --aih-success: #17724a;
+    --aih-success-subtle: #e6f6ee;
+    --aih-warning: #8a5300;
+    --aih-warning-subtle: #fff5e0;
     --aih-danger: #b42318;
     --aih-danger-subtle: #fdecea;
-    --aih-warning: #8a5a00;
-    --aih-warning-subtle: #fff4d6;
-    --aih-success: #1e7b34;
-    --aih-success-subtle: #e6f4ea;
-    --aih-info: #1d5fbf;
-    --aih-info-subtle: #e7effb;
-    --aih-shadow: 0 0.5rem 1.5rem rgba(21, 32, 43, 0.18);
-    --aih-font: system-ui, sans-serif;
-    --aih-font-mono: ui-monospace, monospace;
+    --aih-info: #1d5fa8;
+    --aih-info-subtle: #e8f1fb;
+    --aih-shadow: 0 8px 24px rgb(30 34 64 / 8%);
+    --aih-font: "Urbanist", system-ui, "Segoe UI", Roboto, sans-serif;
+    --aih-font-mono: "Cascadia Mono", Consolas, "SFMono-Regular", Menlo, monospace;
     --aih-text-xs: 0.75rem;
     --aih-text-sm: 0.875rem;
     --aih-text-md: 1rem;
-    --aih-text-lg: 1.125rem;
+    --aih-text-lg: 1.25rem;
     --aih-text-xl: 1.5rem;
     --aih-space-1: 0.25rem;
     --aih-space-2: 0.5rem;
     --aih-space-3: 0.75rem;
     --aih-space-4: 1rem;
-    --aih-space-5: 1.25rem;
-    --aih-radius-sm: 0.375rem;
-    --aih-radius-md: 0.625rem;
-    --aih-radius-pill: 999rem;
-    --aih-target: 2.5rem;
-    --aih-panel-width: 22rem;
+    --aih-space-5: 1.5rem;
+    --aih-radius-sm: 6px;
+    --aih-radius-md: 12px;
+    --aih-radius-pill: 999px;
+    --aih-target: 2.75rem;
+    --aih-panel-width: 320px;
 }
 
 @media (prefers-color-scheme: dark) {
     :where(:root:not([data-theme="light"])) {
-        --aih-surface: #14191f;
-        --aih-surface-muted: #1b222a;
-        --aih-surface-hover: #242d37;
-        --aih-text: #e8edf2;
-        --aih-text-muted: #9aa7b4;
-        --aih-border: #2f3a46;
+        --aih-surface: #0b1f19;
+        --aih-surface-muted: #112a22;
+        --aih-surface-hover: rgb(255 255 255 / 5%);
+        --aih-text: #e8f3ef;
+        --aih-text-muted: #9db5ac;
+        --aih-border: rgb(255 255 255 / 10%);
         --aih-accent: #2ee6b0;
-        --aih-accent-text: #07241b;
-        --aih-accent-subtle: #123a2f;
-        --aih-focus: #7fb2ff;
+        --aih-accent-text: #04110d;
+        --aih-accent-subtle: rgb(46 230 176 / 14%);
+        --aih-focus: #7db7f5;
+        --aih-success: #3ddc97;
+        --aih-success-subtle: rgb(61 220 151 / 14%);
+        --aih-warning: #f5c26b;
+        --aih-warning-subtle: rgb(245 194 107 / 14%);
         --aih-danger: #ff8a80;
-        --aih-danger-subtle: #3a1d1b;
-        --aih-warning: #f2c46b;
-        --aih-warning-subtle: #3a2f15;
-        --aih-success: #6fe39a;
-        --aih-success-subtle: #173524;
-        --aih-info: #7fb2ff;
-        --aih-info-subtle: #17263a;
-        --aih-shadow: 0 0.75rem 2rem rgba(0, 0, 0, 0.5);
+        --aih-danger-subtle: rgb(255 138 128 / 14%);
+        --aih-info: #7db7f5;
+        --aih-info-subtle: rgb(125 183 245 / 14%);
+        --aih-shadow: 0 8px 24px rgb(0 0 0 / 40%), inset 0 1px 0 rgb(255 255 255 / 6%);
     }
 }
 
 :where([data-theme="dark"]) {
-    --aih-surface: #14191f;
-    --aih-surface-muted: #1b222a;
-    --aih-surface-hover: #242d37;
-    --aih-text: #e8edf2;
-    --aih-text-muted: #9aa7b4;
-    --aih-border: #2f3a46;
+    --aih-surface: #0b1f19;
+    --aih-surface-muted: #112a22;
+    --aih-surface-hover: rgb(255 255 255 / 5%);
+    --aih-text: #e8f3ef;
+    --aih-text-muted: #9db5ac;
+    --aih-border: rgb(255 255 255 / 10%);
     --aih-accent: #2ee6b0;
-    --aih-accent-text: #07241b;
-    --aih-accent-subtle: #123a2f;
-    --aih-focus: #7fb2ff;
+    --aih-accent-text: #04110d;
+    --aih-accent-subtle: rgb(46 230 176 / 14%);
+    --aih-focus: #7db7f5;
+    --aih-success: #3ddc97;
+    --aih-success-subtle: rgb(61 220 151 / 14%);
+    --aih-warning: #f5c26b;
+    --aih-warning-subtle: rgb(245 194 107 / 14%);
     --aih-danger: #ff8a80;
-    --aih-danger-subtle: #3a1d1b;
-    --aih-warning: #f2c46b;
-    --aih-warning-subtle: #3a2f15;
-    --aih-success: #6fe39a;
-    --aih-success-subtle: #173524;
-    --aih-info: #7fb2ff;
-    --aih-info-subtle: #17263a;
-    --aih-shadow: 0 0.75rem 2rem rgba(0, 0, 0, 0.5);
+    --aih-danger-subtle: rgb(255 138 128 / 14%);
+    --aih-info: #7db7f5;
+    --aih-info-subtle: rgb(125 183 245 / 14%);
+    --aih-shadow: 0 8px 24px rgb(0 0 0 / 40%), inset 0 1px 0 rgb(255 255 255 / 6%);
 }
 
 /* ---- Base ---- */

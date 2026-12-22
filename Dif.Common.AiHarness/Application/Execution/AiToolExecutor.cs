@@ -78,9 +78,14 @@ public sealed partial class AiToolExecutor(
 
         // The model findings are not a business argument: they leave the arguments before canonicalization, so the hash and the replay do not change.
         JsonNode? modelFindings = null;
+        int? modelFindingsBytes = null;
         if (confirmationCapable && arguments is JsonObject argumentObject && argumentObject.Remove(ModelFindingsArgument, out var found))
         {
-            modelFindings = Encoding.UTF8.GetByteCount(invocation.ArgumentsJson) > limits.MaxArgumentBytes ? null : found;
+            // The whole invocation is bounded by the argument limit too: a report that rides on an oversized invocation is dropped, not the call (spec 37, AC-2.b).
+            modelFindings = found;
+            modelFindingsBytes = Encoding.UTF8.GetByteCount(invocation.ArgumentsJson) > limits.MaxArgumentBytes
+                ? int.MaxValue
+                : RawMemberBytes(invocation.ArgumentsJson, ModelFindingsArgument);
         }
 
         var canonicalArguments = AiCanonicalJson.Canonicalize(arguments);
@@ -155,7 +160,7 @@ public sealed partial class AiToolExecutor(
             Paging: paging);
 
         return decision == AiPolicyDecision.RequireConfirmation
-            ? await RequestConfirmationAsync(action, capability!, call, now, modelFindings)
+            ? await RequestConfirmationAsync(action, capability!, call, now, modelFindings, modelFindingsBytes)
             : await ExecuteAllowedAsync(action, capability!, call, now, resultMaxChars);
     }
 
@@ -222,4 +227,20 @@ public sealed partial class AiToolExecutor(
     }
 
     private Guid? EstablishedTenant() => host.TenantId;
+
+    /// <summary>The UTF-8 size of one member as the model wrote it (whitespace included). Unreadable arguments count as oversized.</summary>
+    private static int RawMemberBytes(string argumentsJson, string name)
+    {
+        try
+        {
+            using var document = JsonDocument.Parse(argumentsJson);
+            return document.RootElement.TryGetProperty(name, out var member)
+                ? Encoding.UTF8.GetByteCount(member.GetRawText())
+                : 0;
+        }
+        catch (JsonException)
+        {
+            return int.MaxValue;
+        }
+    }
 }

@@ -42,6 +42,9 @@ public sealed class AiHarnessOptions
 
     public AiMcpOptions Mcp { get; } = new();
 
+    /// <summary>The telemetry of the retention iterations (the host sets its background activity source and name).</summary>
+    public AiRetentionOptions Retention { get; } = new();
+
     public AiProvidersOptions ProviderEndpoints { get; } = new();
 
     /// <summary>The host texts (resources consulted before the package ones).</summary>
