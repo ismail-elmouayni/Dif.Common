@@ -31,7 +31,7 @@ public static class AiMcpAuthRegistration
     {
         ArgumentNullException.ThrowIfNull(configuration);
         ArgumentNullException.ThrowIfNull(configure);
-        var mcp = configuration.GetSection("Ai:Mcp").Get<AiMcpOptions>() ?? new AiMcpOptions();
+        var mcp = RegisteredMcpOptions(services) ?? configuration.GetSection("Ai:Mcp").Get<AiMcpOptions>() ?? new AiMcpOptions();
         var auth = new AiMcpAuthOptions();
         configure(auth);
         if (!mcp.Enabled)
@@ -85,4 +85,11 @@ public static class AiMcpAuthRegistration
             .WithHttpTransport(options => options.Stateless = true);
         return services;
     }
+
+    /// <summary>
+    /// The MCP options <c>AddAiHarness</c> registered (configuration bound, then the code options on top). Null when <c>AddAiHarness</c> has not been
+    /// called before: then only the <c>Ai:Mcp</c> section is read.
+    /// </summary>
+    private static AiMcpOptions? RegisteredMcpOptions(IServiceCollection services) =>
+        services.LastOrDefault(descriptor => descriptor.ServiceType == typeof(AiMcpOptions))?.ImplementationInstance as AiMcpOptions;
 }

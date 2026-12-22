@@ -40,21 +40,22 @@ public static class AiHarnessRegistration
         ArgumentNullException.ThrowIfNull(configuration);
         ArgumentNullException.ThrowIfNull(configure);
         var options = new AiHarnessOptions();
+        BindConfiguration(configuration, options);
         configure(options);
         AiServerTexts.UseHostResources(options.Texts.AdditionalResources);
         AiServerTexts.UseDefaultCulture(options.DefaultCulture);
 
-        var limits = configuration.GetSection("Ai:Limits").Get<AiLimitsOptions>() ?? options.Limits;
-        var models = new AiModelCatalogOptions { Models = configuration.GetSection("Ai:Models").Get<List<AiCatalogEntry>>() ?? [] };
-        var onboarding = configuration.GetSection("Ai:Onboarding").Get<AiOnboardingOptions>() ?? options.Onboarding;
-        var local = configuration.GetSection(LocalAiEngineOptions.SectionName).Get<LocalAiModelOptions>() ?? new LocalAiModelOptions();
+        var limits = options.Limits;
+        var models = options.Models;
+        var onboarding = options.Onboarding;
+        var local = options.Local;
         var engine = configuration.GetSection(LocalAiEngineOptions.SectionName).Get<LocalAiEngineOptions>() ?? new LocalAiEngineOptions();
-        var mcp = configuration.GetSection("Ai:Mcp").Get<AiMcpOptions>() ?? options.Mcp;
+        var mcp = options.Mcp;
         var simulated = options.UseSimulatedProviders || configuration.GetValue<bool>(SimulationSetting);
 
         services.AddHandlers(typeof(AiHarnessRegistration).Assembly);
         services.TryAddSingleton(TimeProvider.System);
-        services.AddOptions<AiProvidersOptions>().Bind(configuration.GetSection(AiProvidersOptions.SectionName));
+        services.AddSingleton<IOptions<AiProvidersOptions>>(Options.Create(options.ProviderEndpoints));
         services.AddSingleton(limits);
         services.AddSingleton(string.IsNullOrWhiteSpace(options.UntrustedDataSource)
             ? AiUntrustedDataSource.Default
@@ -81,22 +82,22 @@ public static class AiHarnessRegistration
         services.AddScoped<McpCallIdentity>();
         services.AddScoped<McpToolRefusalFactory>();
         services.AddScoped<AiMcpConsentFlow>();
-        services.Replace(ServiceDescriptor.Scoped<IAiMcpTokenGuard, AiMcpTokenGuard>());
+        AddDefault(services, ServiceDescriptor.Scoped<IAiMcpTokenGuard, AiMcpTokenGuard>());
         services.AddScoped<IAiToolSessionFactory, DirectToolSessionFactory>();
         services.AddScoped<IAiToolSessionFactory, InternalMcpToolSessionFactory>();
         services.AddSingleton<IMcpRateLimiter, McpRateLimiter>();
-        services.TryAddSingleton<ILocalAiStatusProvider, UnavailableLocalAiStatusProvider>();
-        services.TryAddScoped<IAiMembership, UnavailableAiMembership>();
-        services.TryAddScoped<IAiTenantDirectory, UnavailableAiTenantDirectory>();
-        services.TryAddScoped<IAiReviewer, UnavailableAiReviewer>();
-        services.TryAddScoped<IAiMcpAuthorizationServer, UnavailableAiMcpAuthorizationServer>();
-        services.TryAddScoped<IAiMcpTokenGuard, UnavailableAiMcpTokenGuard>();
-        services.TryAddScoped<IAiChangeScrubber, NoOpAiChangeScrubber>();
+        AddDefault(services, simulated
+            ? ServiceDescriptor.Singleton<ILocalAiStatusProvider, FakeLocalAiStatusProvider>()
+            : ServiceDescriptor.Singleton<ILocalAiStatusProvider, UnavailableLocalAiStatusProvider>());
+        AddDefault(services, ServiceDescriptor.Scoped<IAiMembership, UnavailableAiMembership>());
+        AddDefault(services, ServiceDescriptor.Scoped<IAiTenantDirectory, UnavailableAiTenantDirectory>());
+        AddDefault(services, ServiceDescriptor.Scoped<IAiReviewer, UnavailableAiReviewer>());
+        AddDefault(services, ServiceDescriptor.Scoped<IAiMcpAuthorizationServer, UnavailableAiMcpAuthorizationServer>());
+        AddDefault(services, ServiceDescriptor.Scoped<IAiChangeScrubber, NoOpAiChangeScrubber>());
 
         if (simulated)
         {
             services.AddSingleton<ScriptedAiProviderStore>();
-            services.Replace(ServiceDescriptor.Singleton<ILocalAiStatusProvider, FakeLocalAiStatusProvider>());
         }
 
         services.AddHealthChecks().AddCheck<McpHealthCheck>(McpHealthCheck.Name, tags: [McpHealthCheck.Tag]);
@@ -109,6 +110,30 @@ public static class AiHarnessRegistration
 
         return services;
     }
+
+    /// <summary>
+    /// Binds the <c>Ai:*</c> configuration sections into the option groups. It runs before the configure delegate, so a value set in code wins.
+    /// </summary>
+    private static void BindConfiguration(IConfiguration configuration, AiHarnessOptions options)
+    {
+        configuration.GetSection("Ai:Limits").Bind(options.Limits);
+        configuration.GetSection("Ai:Onboarding").Bind(options.Onboarding);
+        configuration.GetSection(LocalAiEngineOptions.SectionName).Bind(options.Local);
+        configuration.GetSection("Ai:Mcp").Bind(options.Mcp);
+        configuration.GetSection(AiProvidersOptions.SectionName).Bind(options.ProviderEndpoints);
+        var entries = configuration.GetSection("Ai:Models").Get<List<AiCatalogEntry>>();
+        if (entries is not null)
+        {
+            options.Models.Models.AddRange(entries);
+        }
+    }
+
+    /// <summary>
+    /// Adds a package default before any host registration of the same port. The container resolves the last registration of a service, and the
+    /// default is inserted at the front of the list, so a host registration wins whether it was made before or after <c>AddAiHarness</c>. Each
+    /// port has at most one default.
+    /// </summary>
+    private static void AddDefault(IServiceCollection services, ServiceDescriptor descriptor) => services.Insert(0, descriptor);
 
     private static void RegisterProviders(IServiceCollection services, AiHarnessOptions options, bool simulated)
     {

@@ -51,7 +51,13 @@ builder.Services.AddAiHarness(builder.Configuration, options =>
 ```
 <!-- endsnippet -->
 
+Order of the sources. `AddAiHarness` binds the `Ai:*` configuration sections first, then runs the `options` lambda, so a value set in code wins over the same key in configuration. The option groups (`options.Limits`, `options.Mcp`, `options.Models`, `options.Onboarding`, `options.Local`, `options.ProviderEndpoints`) are read-only: set their members, do not replace them.
+
+Order of the registrations. Host ports (storage, identity, tenant, reviewer, MCP authorization server, MCP token guard, change scrubber) may be registered before or after `AddAiHarness`, with `AddScoped` or `AddSingleton`. The package defaults are inserted at the front of the registrations, so the host registration always wins and no order is required. Do not register a host port with `TryAdd*`: the default already exists, so the host's implementation would be ignored.
+
 `AddAiHarness` adds a startup check. It fails at start when a mandatory host port is missing or an option is invalid, and it lists the problems.
+
+`AddAiMcpAuth` reads the MCP options that `AddAiHarness` resolved (the configuration with the code on top), so call `AddAiHarness` before `AddAiMcpAuth`. Without an earlier `AddAiHarness`, only the `Ai:Mcp` section is read.
 
 `MapAiHarness` maps every route. `UseAiMcpSecurity` runs after `UseAuthentication` and before `UseAuthorization`: it adds the MCP request identity and the token isolation for the other routes, and does nothing when `Ai:Mcp:Enabled` is false.
 
@@ -121,7 +127,7 @@ The harness never authenticates users itself. The host provides these ports:
 | `IAiScreenUrls` | URLs of the host pages: confirmation page, tenant policy page, tenant members page and the account assistant page. |
 | `IAiReviewer` (optional) | Produces a review report for an action and a fingerprint to re-check it at decision time. |
 
-Until the host registers `IAiMembership`, `IAiTenantDirectory`, `IAiReviewer`, `IAiMcpAuthorizationServer` and `IAiMcpTokenGuard`, the package uses `Unavailable*` defaults that fail closed: no member, no tenant, no client and no grant.
+Until the host registers `IAiMembership`, `IAiTenantDirectory`, `IAiReviewer` and `IAiMcpAuthorizationServer`, the package uses `Unavailable*` defaults that fail closed: no member, no tenant, no client and no grant. `IAiMcpTokenGuard` defaults to the package guard, which checks the connection store and `IAiMembership`.
 
 The identity is an ASP.NET Core authentication scheme. The test host registers a bearer scheme and gives its name to the MCP server (see OAuth and MCP). The subject claim is `sub` (`AiMcpClaims.Subject`).
 
@@ -243,7 +249,8 @@ The package ships French (default, neutral culture) and English.
 - **Untrusted data source.** Tool results are wrapped in an envelope that carries a `source` name. Set `UntrustedDataSource` to your product name.
 - **Server name.** `Ai:Mcp:ServerName` is the `serverInfo.name` that MCP clients receive. Set it to the name your users recognize.
 - **Tenant access lost.** When a member loses access to the tenant of an MCP connection, the call is refused and an audit entry with `TenantAccessLostAuditAction` is written. Keep the default or use your own action name.
-- **Mandatory ports.** The startup check lists the missing ports. Register every store and the host context before the first request.
+- **Mandatory ports.** The startup check lists the missing ports. Register every store and the host context before the first request. The order of the calls does not matter (see Registration), but a port registered with `TryAdd*` is ignored when the package default is present.
+- **Per-operation conventions.** `options.Routes.ConfigureOperation("SendAiMessage", endpoint => endpoint.RequireAuthorization("ChatPolicy").WithRequestTimeout(TimeSpan.FromMinutes(2)))` adds a convention to one tenant operation, by its endpoint name (`GetAiPolicy`, `SendAiMessage`, `DecideAiAction`, ...). Several calls for the same name apply in order. Keep the membership check in `ConfigureTenantEndpoints`: an operation convention does not replace it.
 - **Unavailable defaults fail closed.** Until a host registers membership, the directory, the reviewer and the MCP ports, members are refused and the consent cannot be granted. This is intended.
 - **Token guard.** Call `IAiMcpTokenGuard.CheckGrantAsync` on every token exchange and refresh (see OAuth and MCP, point 3).
 

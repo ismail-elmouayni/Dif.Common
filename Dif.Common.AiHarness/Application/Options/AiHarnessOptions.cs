@@ -12,6 +12,11 @@ namespace Dif.Common.AiHarness.Application.Options;
 /// The host's declarations of the harness, given to <c>AddAiHarness</c>: providers, capabilities, policy rules, prompt, routes and the bound
 /// configuration sections. Everything not set keeps the package default.
 /// </summary>
+/// <remarks>
+/// Order of the sources: the <c>Ai:*</c> configuration sections are bound into the option groups first, then the configure delegate of
+/// <c>AddAiHarness</c> runs, so a value set in code wins over the configuration. The option groups are read-only: set their members, do not
+/// replace them (a replacement would drop the configuration).
+/// </remarks>
 public sealed class AiHarnessOptions
 {
     public AiProviderRegistrations Providers { get; } = new();
@@ -27,17 +32,17 @@ public sealed class AiHarnessOptions
     /// <summary>Culture of server-side texts when the user's culture is unknown (for example MCP refusals). French by default.</summary>
     public string DefaultCulture { get; set; } = "fr";
 
-    public AiLimitsOptions Limits { get; set; } = new();
+    public AiLimitsOptions Limits { get; } = new();
 
-    public AiModelCatalogOptions Models { get; set; } = new();
+    public AiModelCatalogOptions Models { get; } = new();
 
-    public AiOnboardingOptions Onboarding { get; set; } = new();
+    public AiOnboardingOptions Onboarding { get; } = new();
 
-    public LocalAiModelOptions Local { get; set; } = new();
+    public LocalAiModelOptions Local { get; } = new();
 
-    public AiMcpOptions Mcp { get; set; } = new();
+    public AiMcpOptions Mcp { get; } = new();
 
-    public AiProvidersOptions ProviderEndpoints { get; set; } = new();
+    public AiProvidersOptions ProviderEndpoints { get; } = new();
 
     /// <summary>The host texts (resources consulted before the package ones).</summary>
     public AiTextOptions Texts { get; } = new();
@@ -185,6 +190,39 @@ public sealed class AiRouteOptions
     public string TenantParameter { get; set; } = "tenantId";
 
     public Action<RouteGroupBuilder>? ConfigureTenantEndpoints { get; set; }
+
+    private readonly Dictionary<string, List<Action<IEndpointConventionBuilder>>> _operations = new(StringComparer.Ordinal);
+
+    /// <summary>
+    /// Adds a convention to one tenant operation, identified by its endpoint name (for example <c>SendAiMessage</c>, <c>DecideAiAction</c>). Use it for
+    /// per-operation policies, timeouts or metadata. Several calls for the same name apply in order. Names that match no operation are ignored by the
+    /// harness. The names are the endpoint names of the tenant routes (<c>GetAiPolicy</c>, <c>SendAiMessage</c>, ...), see <c>AiTenantEndpoints</c>.
+    /// </summary>
+    public AiRouteOptions ConfigureOperation(string operationName, Action<IEndpointConventionBuilder> configure)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(operationName);
+        ArgumentNullException.ThrowIfNull(configure);
+        if (!_operations.TryGetValue(operationName, out var conventions))
+        {
+            conventions = [];
+            _operations[operationName] = conventions;
+        }
+
+        conventions.Add(configure);
+        return this;
+    }
+
+    /// <summary>Applies the conventions of one tenant operation to its endpoint builder.</summary>
+    internal void ApplyOperation(string operationName, IEndpointConventionBuilder builder)
+    {
+        if (_operations.TryGetValue(operationName, out var conventions))
+        {
+            foreach (var convention in conventions)
+            {
+                convention(builder);
+            }
+        }
+    }
 
     /// <summary>Lets the host protect the local engine health endpoint (for example with a platform-administrator policy).</summary>
     public Action<IEndpointConventionBuilder>? ConfigureLocalHealthEndpoint { get; set; }

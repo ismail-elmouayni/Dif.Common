@@ -1,3 +1,4 @@
+using Dif.Common.AiHarness.Application.Options;
 using Dif.Common.AiHarness.Hosting;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -17,6 +18,9 @@ public sealed class AiHarnessHostFixture
         _services.AddSingleton<IHostEnvironment>(new Microsoft.Extensions.Hosting.Internal.HostingEnvironment { EnvironmentName = "Development" });
     }
     private readonly Dictionary<string, string?> _settings = new();
+    private readonly List<Action<IServiceCollection>> _beforeHarness = [];
+    private readonly List<Action<IServiceCollection>> _afterHarness = [];
+    private Action<AiHarnessOptions> _configure = _ => { };
 
     public AiHarnessHostFixture WithSetting(string key, string? value)
     {
@@ -30,11 +34,50 @@ public sealed class AiHarnessHostFixture
         return this;
     }
 
+    /// <summary>The code options of <c>AddAiHarness</c> (the configure delegate). Default: nothing.</summary>
+    public AiHarnessHostFixture WithOptions(Action<AiHarnessOptions> configure)
+    {
+        _configure = configure;
+        return this;
+    }
+
+    /// <summary>A host registration made before <c>AddAiHarness</c>.</summary>
+    public AiHarnessHostFixture WithServiceBefore(Action<IServiceCollection> register)
+    {
+        _beforeHarness.Add(register);
+        return this;
+    }
+
+    /// <summary>A host registration made after <c>AddAiHarness</c>.</summary>
+    public AiHarnessHostFixture WithServiceAfter(Action<IServiceCollection> register)
+    {
+        _afterHarness.Add(register);
+        return this;
+    }
+
     public AiHarnessHostFixture Register()
     {
         var configuration = new ConfigurationBuilder().AddInMemoryCollection(_settings).Build();
-        _services.AddAiHarness(configuration, _ => { });
+        foreach (var register in _beforeHarness)
+        {
+            register(_services);
+        }
+
+        _services.AddAiHarness(configuration, _configure);
+        foreach (var register in _afterHarness)
+        {
+            register(_services);
+        }
+
         return this;
+    }
+
+    /// <summary>Resolves a registered service from a new scope, the way a request does.</summary>
+    public T Resolve<T>() where T : notnull
+    {
+        using var provider = _services.BuildServiceProvider();
+        using var scope = provider.CreateScope();
+        return scope.ServiceProvider.GetRequiredService<T>();
     }
 
     /// <summary>Runs the startup check the way the host does, and returns its failure message (empty when it passes).</summary>
