@@ -1,0 +1,274 @@
+@implements IDisposable
+
+@* The AI policy of a tenant, for its administrator: activation (suspend and resume at once), settings and providers, the rights matrix family by
+   level (always-confirmed levels are locked), the tenant MCP connections (read-only) and the AI action log. Nothing is allowed by default. *@
+<AiPageHeader Title="@Texts["policy.title"]" Subtitle="@Texts["policy.subtitle"]">
+    <Actions>
+        @if (!_vm.Forbidden && _vm.IsSuspended)
+        {
+            <button type="button" class="aih-button aih-button--primary" disabled="@_vm.Busy" data-testid="aih-resume" @onclick="() => _vm.ResumeAsync()">@Texts["policy.resume"]</button>
+        }
+        else if (!_vm.Forbidden && !_vm.Loading)
+        {
+            <button type="button" class="aih-button aih-button--secondary" disabled="@_vm.Busy" data-testid="aih-suspend" @onclick="() => _vm.SuspendAsync()">@Texts["policy.suspend"]</button>
+        }
+    </Actions>
+</AiPageHeader>
+
+@if (_vm.Loading)
+{
+    <p role="status" aria-busy="true">@Texts["policy.loading"]</p>
+}
+else if (_vm.Forbidden)
+{
+    <div class="aih-alert aih-alert--warning" role="status" data-testid="aih-policy-forbidden">
+        <p>@Texts["policy.forbidden"]</p>
+    </div>
+}
+else if (_vm.LoadError is { } loadError)
+{
+    <div class="aih-alert aih-alert--error" role="alert">@loadError</div>
+}
+else
+{
+    @if (_vm.Message is { } message)
+    {
+        <div class="aih-alert @(message.IsError ? "aih-alert--error" : "aih-alert--info")" role="@(message.IsError ? "alert" : "status")" data-testid="aih-policy-message">@message.Text</div>
+    }
+
+    <AiCard Title="@Texts["policy.activation"]">
+        @if (_vm.SuspendedAt is { } suspendedAt)
+        {
+            <p data-testid="aih-policy-state"><strong>@Texts.Format("policy.suspendedSince", AiViewHelpers.FormatDateTime(suspendedAt))</strong></p>
+        }
+        else
+        {
+            <p data-testid="aih-policy-state">@(_vm.Enabled ? Texts["policy.enabled"] : Texts["policy.disabled"])</p>
+        }
+    </AiCard>
+
+    <form class="aih-policy-form" @onsubmit="() => _vm.SaveAsync()" @onsubmit:preventDefault>
+        <AiCard Title="@Texts["policy.settings"]">
+            <div class="aih-field">
+                <label>
+                    <input type="checkbox" data-testid="aih-enabled" @bind="_vm.Enabled" disabled="@_vm.Busy" />
+                    @Texts["policy.enable"]
+                </label>
+            </div>
+
+            <fieldset class="aih-providers">
+                <legend>@Texts["policy.providers"]</legend>
+                @foreach (var provider in _providers)
+                {
+                    var id = provider;
+                    <label>
+                        <input type="checkbox" checked="@_vm.AllowedProviders.Contains(id)" disabled="@_vm.Busy"
+                               @onchange="e => _vm.ToggleProvider(id, e.Value is true)" />
+                        @(id == ViewOptions.LocalProviderId ? Texts["policy.local"] : id)
+                    </label>
+                }
+                @if (ViewOptions.LocalProviderId is not null && _providers.Contains(ViewOptions.LocalProviderId))
+                {
+                    <p class="aih-hint">@Texts["policy.localHelper"]</p>
+                }
+            </fieldset>
+
+            <div class="aih-field" data-testid="aih-mcp-field">
+                <label>
+                    <input type="checkbox" data-testid="aih-allow-mcp" @bind="_vm.AllowExternalMcp" disabled="@_vm.Busy" aria-describedby="aih-mcp-warning" />
+                    @Texts["policy.mcp"]
+                </label>
+                <p id="aih-mcp-warning" class="aih-hint aih-warning" data-testid="aih-mcp-warning">@Texts["policy.mcp.warning"]</p>
+            </div>
+        </AiCard>
+
+        <AiCard Title="@Texts["policy.rights"]">
+            <p class="aih-alert aih-alert--info" role="note">@Texts["policy.rights.note"]</p>
+            <div class="aih-table-wrap" tabindex="0" role="region" aria-label="@Texts["policy.rights.region"]">
+                <table class="aih-table aih-rights-grid" data-testid="aih-rights-grid">
+                    <caption class="aih-visually-hidden">@Texts["policy.rights.caption"]</caption>
+                    <thead>
+                        <tr>
+                            <th scope="col">@Texts["policy.rights.family"]</th>
+                            @foreach (var level in _vm.VisibleLevels)
+                            {
+                                <th scope="col">@Texts[AiStatePresentation.LevelKey(level)]</th>
+                            }
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var family in _vm.Families)
+                        {
+                            <tr>
+                                <th scope="row">@Texts.TextOr($"family.{family}", family)</th>
+                                @foreach (var level in _vm.VisibleLevels)
+                                {
+                                    var rule = family;
+                                    var policyLevel = level;
+                                    <td>
+                                        @if (_vm.Rules.Any(item => item.Family == rule && item.Level == policyLevel))
+                                        {
+                                            <fieldset class="aih-cell">
+                                                <legend class="aih-visually-hidden">@Texts.TextOr($"family.{family}", family), @Texts[AiStatePresentation.LevelKey(level)]</legend>
+                                                @foreach (var decision in AiPolicyViewModel.Decisions)
+                                                {
+                                                    var choice = decision;
+                                                    <label class="aih-cell-option">
+                                                        <input type="radio" name="aih-rule-@family-@level" value="@decision"
+                                                               disabled="@(_vm.Busy || !AiPolicyViewModel.CanSetDecision(level, decision))"
+                                                               checked="@(_vm.DecisionOf(family, level) == decision)"
+                                                               @onchange="() => _vm.SetDecision(rule, policyLevel, choice)" />
+                                                        @Texts[AiStatePresentation.DecisionKey(decision)]
+                                                    </label>
+                                                }
+                                                @if (AiPolicyViewModel.IsAlwaysConfirmed(level))
+                                                {
+                                                    <span class="aih-hint">@Texts["policy.rights.alwaysConfirmed"]</span>
+                                                }
+                                            </fieldset>
+                                        }
+                                        else
+                                        {
+                                            <span class="aih-hint">@Texts["policy.rights.notAvailable"]</span>
+                                        }
+                                    </td>
+                                }
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </AiCard>
+
+        <div class="aih-actions">
+            <button type="submit" class="aih-button aih-button--primary" disabled="@_vm.Busy" data-testid="aih-policy-save">@Texts["policy.save"]</button>
+        </div>
+    </form>
+
+    <AiCard Title="@Texts["policy.mcpConnections"]">
+        <p class="aih-hint">@Texts["mcp.readOnly"]</p>
+        <McpConnectionsList Vm="_mcp" />
+    </AiCard>
+
+    <AiCard Title="@Texts["policy.actions"]">
+        <div class="aih-field aih-audit-filter">
+            <label for="aih-audit-mode">@Texts["policy.audit.mode"]</label>
+            <select id="aih-audit-mode" data-testid="aih-audit-mode" value="@(_vm.AuditMode ?? string.Empty)" disabled="@_vm.Busy"
+                    @onchange="e => _vm.SetAuditModeAsync(string.IsNullOrEmpty(e.Value?.ToString()) ? null : e.Value?.ToString())">
+                <option value="">@Texts["policy.audit.allModes"]</option>
+                <option value="@AiNames.AccessModes.ApiKey">@Texts["mcp.mode.apiKey"]</option>
+                <option value="@AiNames.AccessModes.Mcp">@Texts["mcp.mode.mcp"]</option>
+            </select>
+        </div>
+        <div class="aih-field aih-check-row">
+            <input id="aih-audit-findings" type="checkbox" data-testid="aih-audit-findings" checked="@_vm.AuditFindingsOnly" disabled="@_vm.Busy"
+                   @onchange="e => _vm.SetAuditFindingsOnlyAsync(e.Value is true)" />
+            <label for="aih-audit-findings">@Texts["policy.audit.findingsOnly"]</label>
+        </div>
+
+        @if (_vm.AuditError is { } auditError)
+        {
+            <p class="aih-alert aih-alert--error" role="alert">@auditError</p>
+        }
+        else if (_vm.AuditRows.Count == 0 && _vm.AuditPage == 1 && _vm.AuditTotal == 0)
+        {
+            <p class="aih-hint">@Texts["policy.audit.empty"]</p>
+        }
+        else
+        {
+            <div class="aih-table-wrap" tabindex="0" role="region" aria-label="@Texts["policy.audit.region"]">
+                <table class="aih-table" data-testid="aih-audit">
+                    <caption class="aih-visually-hidden">@Texts["policy.audit.caption"]</caption>
+                    <thead>
+                        <tr>
+                            <th scope="col">@Texts["policy.audit.date"]</th>
+                            <th scope="col">@Texts["policy.audit.member"]</th>
+                            <th scope="col">@Texts["policy.audit.mode"]</th>
+                            <th scope="col">@Texts["policy.audit.declaredClient"]</th>
+                            <th scope="col">@Texts["policy.audit.providerModel"]</th>
+                            <th scope="col">@Texts["policy.audit.capability"]</th>
+                            <th scope="col">@Texts["policy.audit.decision"]</th>
+                            <th scope="col">@Texts["policy.audit.status"]</th>
+                            <th scope="col">@Texts["policy.audit.summary"]</th>
+                            <th scope="col">@Texts["policy.audit.findings"]</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var item in _vm.AuditRows)
+                        {
+                            <tr @key="item.Id">
+                                <td>@AiViewHelpers.FormatDateTime(item.CreatedAt)</td>
+                                <td title="@item.UserId">@item.UserId.ToString()[..8]</td>
+                                <td>@Texts[AiStatePresentation.McpModeKey(item.AccessMode)]</td>
+                                <td>@(item.DeclaredClientName ?? Texts["common.none"])</td>
+                                <td>@item.Provider · @item.ModelId</td>
+                                <td>@Texts.TextOr($"capability.{item.Capability}", item.Capability)</td>
+                                <td>@Texts[AiStatePresentation.DecisionKey(item.PolicyDecision)]</td>
+                                <td>
+                                    @if (AiStatePresentation.ActionStatusKey(item.Status) is { } statusKey)
+                                    {
+                                        <AiStatusPill Label="@Texts[statusKey]" Tone="@AiStatePresentation.ActionTone(item.Status)" />
+                                    }
+                                </td>
+                                <td>@(item.ResultSummary ?? item.ArgsSummary)</td>
+                                <td><AiReviewReport Items="item.Findings ?? []" /></td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+            <AiPagination Page="_vm.AuditPage" PageSize="AiPolicyViewModel.AuditPageSize" TotalCount="_vm.AuditTotal" Busy="_vm.Busy"
+                          PageChanged="page => _vm.ChangeAuditPageAsync(page)" />
+        }
+    </AiCard>
+}
+
+@code {
+    private AiPolicyViewModel _vm = null!;
+    private AiMcpConnectionsViewModel _mcp = null!;
+    private IReadOnlyList<string> _providers = [];
+    private Guid? _loaded;
+
+    [Inject]
+    private IAiHarnessClient Client { get; set; } = default!;
+
+    [Inject]
+    private IAiTexts Texts { get; set; } = default!;
+
+    [Inject]
+    private AiViewModelOptions ViewOptions { get; set; } = default!;
+
+    /// <summary>The tenant whose policy is shown.</summary>
+    [Parameter, EditorRequired]
+    public Guid TenantId { get; set; }
+
+    protected override void OnInitialized()
+    {
+        _vm = new AiPolicyViewModel(Client, Texts);
+        _mcp = new AiMcpConnectionsViewModel(Client, Texts);
+        _vm.PropertyChanged += OnChanged;
+        _mcp.PropertyChanged += OnChanged;
+    }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (_loaded == TenantId)
+        {
+            return;
+        }
+
+        _loaded = TenantId;
+        await _vm.LoadAsync(TenantId);
+        await _mcp.LoadAsync(TenantId);
+        var providers = await Client.ListProvidersAsync();
+        _providers = providers.IsSuccess ? (providers.Value ?? []).Select(item => item.Provider).ToList() : [];
+    }
+
+    private void OnChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs args) => _ = InvokeAsync(StateHasChanged);
+
+    public void Dispose()
+    {
+        _vm.PropertyChanged -= OnChanged;
+        _mcp.PropertyChanged -= OnChanged;
+    }
+}

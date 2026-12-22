@@ -1,0 +1,83 @@
+@* Pending AI actions of one host object (for example one object of the host). A focused dialog: several actions need an explicit choice, a single one
+   opens at once. The card decides; this dialog only chooses the action shown. *@
+<AiDialog Title="@Texts["confirm.page.title"]" ReturnFocusId="@ReturnFocusId" OnClose="OnClose">
+    @if (_vm.OpenedActionId is { } opened)
+    {
+        @if (Actions.Count > 1)
+        {
+            <button type="button" class="aih-button aih-button--secondary aih-button--sm" @onclick="() => _vm.Back()">@Texts["common.previous"]</button>
+        }
+
+        <AiConfirmationCard TenantId="TenantId" ActionId="opened" OnDecided="OnDecided" />
+        <p class="aih-text">
+            <a href="@Host.ConfirmationUrl(TenantId, opened)">@Texts["pending.openPage"]</a>
+        </p>
+    }
+    else if (Actions.Count == 0)
+    {
+        <p class="aih-muted" role="status">@Texts["pending.empty"]</p>
+    }
+    else
+    {
+        <p class="aih-muted">@Texts["confirm.page.subtitle"]</p>
+        <ul class="aih-pending-list" aria-label="@Texts["confirm.page.title"]">
+            @foreach (var action in Actions)
+            {
+                <li class="aih-pending-item" data-action-id="@action.Id">
+                    <div class="aih-pending-body">
+                        <p class="aih-pending-title">@Texts.Format("confirm.title", action.Capability)</p>
+                        <p class="aih-muted">@AiViewHelpers.FormatDateTime(action.CreatedAt)</p>
+                        <AiReviewReport Items="action.Findings" Checks="action.Checks" />
+                    </div>
+                    <button type="button" class="aih-button aih-button--primary aih-button--sm" @onclick="() => _vm.Open(action.Id)">
+                        @Texts.Format("confirm.title", action.Capability)
+                    </button>
+                </li>
+            }
+        </ul>
+    }
+</AiDialog>
+
+@code {
+    private AiPendingActionsViewModel _vm = null!;
+    private bool _initialized;
+
+    [Inject]
+    private IAiHarnessClient Client { get; set; } = default!;
+
+    [Inject]
+    private IAiTexts Texts { get; set; } = default!;
+
+    [Inject]
+    private IAiWebHost Host { get; set; } = default!;
+
+    /// <summary>The tenant of the actions.</summary>
+    [Parameter, EditorRequired]
+    public Guid TenantId { get; set; }
+
+    /// <summary>The pending actions of the host object, oldest first (the caller orders them).</summary>
+    [Parameter, EditorRequired]
+    public IReadOnlyList<PendingAiActionDto> Actions { get; set; } = [];
+
+    /// <summary>The id of the element that opened the dialog; the focus goes back to it on close.</summary>
+    [Parameter, EditorRequired]
+    public string ReturnFocusId { get; set; } = string.Empty;
+
+    [Parameter]
+    public EventCallback OnClose { get; set; }
+
+    /// <summary>Raised after a decision, so that the host reloads its list.</summary>
+    [Parameter]
+    public EventCallback OnDecided { get; set; }
+
+    protected override void OnInitialized() => _vm = new AiPendingActionsViewModel(Client, Texts);
+
+    protected override void OnParametersSet()
+    {
+        if (!_initialized)
+        {
+            _initialized = true;
+            _vm.OpenIfSingle(Actions);
+        }
+    }
+}

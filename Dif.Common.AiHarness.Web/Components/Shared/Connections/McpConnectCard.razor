@@ -1,0 +1,116 @@
+@inject IJSRuntime Js
+
+@* Connects an external AI client by MCP. The address is public: it is shown with a copy button, never a token. The steps, the checks and the
+   guides of the usual clients follow the address. The page owns the state; the card only renders what it is given. *@
+<section class="aih-card aih-mcp-connect" aria-labelledby="@_titleId" data-testid="aih-mcp-card">
+    <h2 class="aih-card-title" id="@_titleId">@Texts["connections.mcp.title"]</h2>
+    <p class="aih-text">@Texts.Format("mcp.intro", Options.ProductName)</p>
+
+    @if (Info is null)
+    {
+        <p class="aih-alert aih-alert--error" role="alert" data-testid="aih-mcp-info-error">@Texts["connections.mcp.loadError"]</p>
+    }
+    else if (!Info.Enabled)
+    {
+        <p class="aih-hint" data-testid="aih-mcp-unavailable">@Texts["mcp.unavailable"]</p>
+    }
+    else
+    {
+        <div class="aih-field">
+            <label for="@_urlId" class="aih-label">@Texts["mcp.address"]</label>
+            <div class="aih-address-row">
+                <input id="@_urlId" type="text" class="aih-address-field" readonly value="@Info.ServerUrl" spellcheck="false" autocomplete="off" />
+                <button type="button" class="aih-button aih-button--secondary" data-testid="aih-mcp-copy" @onclick="CopyAddressAsync">@Texts["mcp.copy"]</button>
+            </div>
+            <p class="aih-hint" role="status" aria-live="polite" data-testid="aih-mcp-copy-status">@_copyStatus</p>
+        </div>
+
+        <ol class="aih-mcp-steps" data-testid="aih-mcp-steps" aria-label="@Texts["mcp.steps.title"]">
+            <li>@Texts["mcp.steps.1"]</li>
+            <li>@Texts["mcp.steps.2"]</li>
+            <li>@Texts.Format("mcp.steps.3", Options.ProductName)</li>
+            <li>@Texts["mcp.steps.4"]</li>
+        </ol>
+
+        <div class="aih-notice-block" data-testid="aih-mcp-transfer">
+            <p>@Texts["mcp.transferNotice"]</p>
+        </div>
+
+        <div class="aih-mcp-checks">
+            <p><strong>@Texts["mcp.checks.title"]</strong></p>
+            <ul>
+                <li>@Texts["mcp.checks.1"]</li>
+                <li>@Texts["mcp.checks.2"]</li>
+                <li>@Texts["mcp.checks.3"]</li>
+            </ul>
+            @if (AdministeredTenantId is { } tenant)
+            {
+                <p>
+                    <a href="@Host.PolicyUrl(tenant)" data-testid="aih-mcp-policy-link">@Texts["chat.notice.openPolicy"]</a>
+                </p>
+            }
+        </div>
+
+        <div class="aih-mcp-guides">
+            <h3 class="aih-section-title">@Texts["mcp.guides.title"]</h3>
+            <section class="aih-mcp-guide" data-testid="aih-mcp-guide" aria-labelledby="@_guideIds[0]">
+                <h4 id="@_guideIds[0]">@Texts["mcp.guide.claude.title"]</h4>
+                <p>@Texts["mcp.guide.claude.text"]</p>
+                <p><a href="https://support.claude.com/" target="_blank" rel="noopener noreferrer">@Texts.Format("mcp.guide.docLink", Texts["mcp.guide.claude.title"])<span class="aih-visually-hidden"> @Texts["provider.key.newTab"]</span></a></p>
+            </section>
+            <section class="aih-mcp-guide" data-testid="aih-mcp-guide" aria-labelledby="@_guideIds[1]">
+                <h4 id="@_guideIds[1]">@Texts["mcp.guide.chatgpt.title"]</h4>
+                <p>@Texts["mcp.guide.chatgpt.text"]</p>
+                <p><a href="https://help.openai.com/" target="_blank" rel="noopener noreferrer">@Texts.Format("mcp.guide.docLink", Texts["mcp.guide.chatgpt.title"])<span class="aih-visually-hidden"> @Texts["provider.key.newTab"]</span></a></p>
+            </section>
+            <section class="aih-mcp-guide" data-testid="aih-mcp-guide" aria-labelledby="@_guideIds[2]">
+                <h4 id="@_guideIds[2]">@Texts["mcp.guide.other.title"]</h4>
+                <p>@Texts["mcp.guide.other.text"]</p>
+                <p><a href="https://modelcontextprotocol.io/" target="_blank" rel="noopener noreferrer">@Texts["mcp.guide.protocolLink"]<span class="aih-visually-hidden"> @Texts["provider.key.newTab"]</span></a></p>
+            </section>
+        </div>
+    }
+</section>
+
+@code {
+    private readonly string _titleId = $"aih-mcp-title-{Guid.NewGuid():N}";
+    private readonly string _urlId = $"aih-mcp-url-{Guid.NewGuid():N}";
+    private readonly string[] _guideIds = [$"aih-mcp-guide-{Guid.NewGuid():N}-1", $"aih-mcp-guide-{Guid.NewGuid():N}-2", $"aih-mcp-guide-{Guid.NewGuid():N}-3"];
+    private string? _copyStatus;
+
+    [Inject]
+    private IAiTexts Texts { get; set; } = default!;
+
+    [Inject]
+    private IAiWebHost Host { get; set; } = default!;
+
+    [Inject]
+    private AiHarnessWebOptions Options { get; set; } = default!;
+
+    /// <summary>The server address and whether it is offered here. Null when it could not be read.</summary>
+    [Parameter]
+    public McpServerInfoResponse? Info { get; set; }
+
+    /// <summary>The tenant whose administrator the caller is: the policy link is shown then.</summary>
+    [Parameter]
+    public Guid? AdministeredTenantId { get; set; }
+
+    private async Task CopyAddressAsync()
+    {
+        if (Info is not { Enabled: true } info)
+        {
+            return;
+        }
+
+        try
+        {
+            await using var clipboard = await Js.InvokeAsync<IJSObjectReference>("import", "./_content/Dif.Common.AiHarness.Web/js/aih-clipboard.js");
+            await clipboard.InvokeVoidAsync("writeText", info.ServerUrl);
+            _copyStatus = Texts["mcp.copied"];
+        }
+        catch (JSException)
+        {
+            _copyStatus = Texts["mcp.copyError"];
+        }
+    }
+}

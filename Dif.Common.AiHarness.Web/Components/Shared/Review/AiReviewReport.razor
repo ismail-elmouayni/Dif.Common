@@ -1,0 +1,55 @@
+@* Review report of an action (findings of the server checks and of the AI, then the checks run). Text carries every state. *@
+@if (Items.Count > 0 || Checks.Count > 0)
+{
+    <section class="aih-review" aria-labelledby="@_titleId" data-testid="aih-review">
+        <h4 class="aih-review-title" id="@_titleId">@Texts["confirm.finding.title"]</h4>
+        @if (Items.Count > 0)
+        {
+            <ul class="aih-review-list">
+                @foreach (var item in Items)
+                {
+                    <li class="aih-review-item" data-severity="@item.Severity">
+                        <AiStatusPill Label="@SeverityLabel(item.Severity)" Tone="@SeverityTone(item.Severity)" />
+                        <span class="aih-review-code">@CodeLabel(item.Code)</span>
+                        <span class="aih-review-message">@item.Message</span>
+                        <span class="aih-muted">@SourceLabel(item.Source)</span>
+                    </li>
+                }
+            </ul>
+        }
+        @if (Checks.Count > 0)
+        {
+            <ul class="aih-checks">
+                @foreach (var check in Checks)
+                {
+                    <li data-state="@check.State"><span>@check.Name</span> <span class="aih-muted">@check.State</span></li>
+                }
+            </ul>
+        }
+    </section>
+}
+
+@code {
+    private readonly string _titleId = $"aih-review-{Guid.NewGuid():N}";
+
+    [Inject]
+    private IAiTexts Texts { get; set; } = default!;
+
+    [Parameter]
+    public IReadOnlyList<AiReviewItemDto> Items { get; set; } = [];
+
+    [Parameter]
+    public IReadOnlyList<AiReviewCheckDto> Checks { get; set; } = [];
+
+    private string SeverityLabel(string severity) =>
+        Texts.TextOr(AiStatePresentation.SeverityKey(severity), severity);
+
+    private AiTone SeverityTone(string severity) =>
+        severity == AiNames.Severities.Warning ? AiTone.Warning : AiTone.Info;
+
+    private string SourceLabel(string source) =>
+        Texts[AiStatePresentation.FindingSourceKey(source)];
+
+    /// <summary>The label of a review code; a code without its own text reads as the generic inconsistency text.</summary>
+    private string CodeLabel(string code) => Texts.TextOr($"finding.code.{code}", Texts["finding.code.unknown"]);
+}

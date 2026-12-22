@@ -1,0 +1,26 @@
+@* A titled card of a page. A host template replaces the markup. *@
+@if (Options.Card is { } template)
+{
+    @template(new AiCardModel(Title, ChildContent ?? Empty))
+}
+else
+{
+    <section class="aih-card" aria-labelledby="@_titleId">
+        <h2 class="aih-card-title" id="@_titleId">@Title</h2>
+        <div class="aih-card-body">@ChildContent</div>
+    </section>
+}
+
+@code {
+    private readonly string _titleId = $"aih-card-{Guid.NewGuid():N}";
+    private static readonly RenderFragment Empty = _ => { };
+
+    [Inject]
+    private AiHarnessWebOptions Options { get; set; } = default!;
+
+    [Parameter, EditorRequired]
+    public string Title { get; set; } = string.Empty;
+
+    [Parameter]
+    public RenderFragment? ChildContent { get; set; }
+}

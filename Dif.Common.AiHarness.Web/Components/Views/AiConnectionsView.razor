@@ -1,0 +1,78 @@
+@implements IDisposable
+
+@* The assistant account page: the local assistant (when offered), one card per provider (key, test, models, activation, deletion), the MCP
+   connection card and the list of the caller's MCP connections. The host places it on its own route. *@
+<AiPageHeader Title="@Texts["connections.title"]" Subtitle="@Texts["connections.subtitle"]" />
+
+<div class="aih-alert aih-alert--info" role="note">
+    <p>@Texts["connections.intro"]</p>
+</div>
+
+@if (_vm.Loading)
+{
+    <p class="aih-loading" role="status" aria-busy="true">@Texts["connections.loading"]</p>
+}
+else if (_vm.LoadError is { } loadError)
+{
+    <div class="aih-alert aih-alert--error" role="alert">@loadError</div>
+}
+else
+{
+    @if (_vm.LocalStatus is { Offered: true } local)
+    {
+        <section class="aih-local-section" aria-labelledby="@_localTitleId" data-testid="aih-local-section">
+            <h2 id="@_localTitleId" class="aih-section-title">@Texts["local.section.title"]</h2>
+            <LocalAiInfoCard Status="local" />
+        </section>
+    }
+
+    @if (_vm.Cards.Count == 0)
+    {
+        <p class="aih-hint">@Texts["connections.noProvider"]</p>
+    }
+
+    @foreach (var card in _vm.Cards)
+    {
+        <AiProviderCard @key="card.Provider" Card="card" />
+    }
+
+    <McpConnectCard Info="_vm.McpServer" AdministeredTenantId="AdministeredTenantId" />
+
+    <AiCard Title="@Texts["connections.mcp.title"]">
+        <McpConnectionsList Vm="_vm.Mcp" />
+    </AiCard>
+}
+
+@code {
+    private readonly string _localTitleId = $"aih-local-section-{Guid.NewGuid():N}";
+    private AiConnectionsViewModel _vm = null!;
+    private Guid? _tenant;
+
+    /// <summary>The tenant whose policy the caller administers: the MCP card links to it.</summary>
+    private Guid? AdministeredTenantId => Host.CurrentTenant is { CanAdminister: true } owned ? owned.Id : null;
+
+    [Inject]
+    private IAiHarnessClient Client { get; set; } = default!;
+
+    [Inject]
+    private IAiTexts Texts { get; set; } = default!;
+
+    [Inject]
+    private IAiWebHost Host { get; set; } = default!;
+
+    [Inject]
+    private AiViewModelOptions ViewOptions { get; set; } = default!;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _vm = new AiConnectionsViewModel(Client, Texts, ViewOptions);
+        _vm.PropertyChanged += OnChanged;
+        _tenant = Host.CurrentTenant?.Id;
+        await _vm.LoadAsync(_tenant);
+        await _vm.Mcp.LoadAsync();
+    }
+
+    private void OnChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs args) => _ = InvokeAsync(StateHasChanged);
+
+    public void Dispose() => _vm.PropertyChanged -= OnChanged;
+}

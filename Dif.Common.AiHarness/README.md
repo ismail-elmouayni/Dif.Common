@@ -1,0 +1,253 @@
+# Dif.Common.AiHarness
+
+The AI harness is a reusable package for .NET 8 applications. It provides API-key providers (Anthropic, OpenAI, Gemini, and a local engine), a chat engine with a tool-call loop, a capability registry and executor shared by chat and MCP, actions that need a human confirmation, a per-tenant policy, an external MCP server, and screens for Blazor.
+
+The package has no dependency on any product. The host supplies identity, tenants, storage, protection and screen pages through the ports described below. The snippets in this readme are copied from `Dif.Common.AiHarness.TestHost/Program.cs` and are checked by `ReadmeSnippetTests`.
+
+## Projects
+
+| Project | Purpose |
+|---|---|
+| `Dif.Common.AiHarness.Contracts` | Wire DTOs and enums (no logic). |
+| `Dif.Common.AiHarness` | Domain, application, providers, local engine, MCP server and endpoints. |
+| `Dif.Common.AiHarness.Client` | `IAiHarnessClient` over HTTP and the shared view models. |
+| `Dif.Common.AiHarness.Web` | Razor class library with the screens and `aih.css`. |
+| `Dif.Common.AiHarness.Testing` | In-memory stores, host fakes and storage contract test bases. |
+| `Dif.Common.AiHarness.TestHost` | Minimal host used by the tests and quoted by this readme. |
+
+The package targets `net8.0`, builds with warnings as errors, and uses `Dif.Common.UseCaseHandling` and `Dif.Common.ResultExtensions`.
+
+## Registration
+
+Register the mediator, the harness and its configuration, then map the endpoints. The configuration keys are read from the `Ai` section, so the harness can be configured in `appsettings.json` or in code.
+
+<!-- snippet:snippet-configuration -->
+```csharp
+builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?>
+{
+    ["Ai:Mcp:Enabled"] = "true",
+    ["Ai:Mcp:PublicBaseUrl"] = "http://localhost",
+    ["Ai:Mcp:WebBaseUrl"] = "http://localhost",
+    ["Ai:Mcp:RequireHttps"] = "false",
+});
+```
+<!-- endsnippet -->
+
+`AddMediatorPipeline` registers the host handlers. `AddAiHarness(configuration, options)` registers the harness; the `options` lambda declares providers, capabilities, policy rules, prompt, routes and the simulated provider.
+
+<!-- snippet:snippet-registration -->
+```csharp
+builder.Services.AddMediatorPipeline(typeof(Program).Assembly);
+builder.Services.AddAiHarness(builder.Configuration, options =>
+{
+    options.UseSimulatedProviders = true;
+    options.Providers.AddAnthropic().AddOpenAi().AddGemini();
+    options.Capabilities.Add(DummyCapabilities.ListItems);
+    options.Capabilities.Add(DummyCapabilities.RenameItem);
+    options.Capabilities.Add(DummyCapabilities.ExportItems);
+    options.Capabilities.Add(DummyCapabilities.ListUnavailable);
+    options.Routes.ConfigureTenantEndpoints = group => group.AddEndpointFilter<TenantRouteFilter>();
+});
+```
+<!-- endsnippet -->
+
+`AddAiHarness` adds a startup check. It fails at start when a mandatory host port is missing or an option is invalid, and it lists the problems.
+
+`MapAiHarness` maps every route. `UseAiMcpSecurity` runs after `UseAuthentication` and before `UseAuthorization`: it adds the MCP request identity and the token isolation for the other routes, and does nothing when `Ai:Mcp:Enabled` is false.
+
+<!-- snippet:snippet-map -->
+```csharp
+app.UseAuthentication();
+app.UseAiMcpSecurity(enabled: true);
+app.UseAuthorization();
+app.MapAiHarness();
+app.UseAntiforgery();
+app.MapRazorComponents<App>();
+```
+<!-- endsnippet -->
+
+Configuration keys read by the harness: `Ai:Mcp` (external MCP server), `Ai:Limits` (tool calls, timeouts), `Ai:Local` (local engine), `Ai:Models` (model catalog), `Ai:Onboarding` (provider onboarding), `Ai:Providers` (provider endpoints) and `Ai:Provider:UseFake` (simulated provider). The options lambda declares the host's providers, capabilities, rules and routes; the configuration keys hold the runtime settings.
+
+## Declaring a capability
+
+A capability is a tool the assistant can call. The host declares each one explicitly in `options.Capabilities`; nothing is discovered by reflection. In the test host, `Catalog` is the capability family, and the family is an open value (`AiCapabilityFamily`), not a fixed list.
+
+<!-- snippet:snippet-capability -->
+```csharp
+public static AiCapability ListItems { get; } = new(
+    ListItemsName,
+    "Lists the items of the current tenant.",
+    AiSchema.ForObject(AiSchemaField.Text("label", "Label")),
+    Catalog,
+    AiEffectLevel.Read,
+    AiRequiredRight.Read,
+    call => Task.FromResult(Result.Ok<object>(new { tenantId = call.TenantId, items = new[] { ListedLabel, "beta" } })));
+```
+<!-- endsnippet -->
+
+Rules for a capability:
+
+- The execute function receives an `AiCapabilityCall`. The tenant and the user come from the call (the host context), never from an argument. An argument named `tenantId` is ignored.
+- `AiEffectLevel` is `Read`, `Notify`, `Propose`, `Prepare`, `Validate` or `Transmit`. `Validate` and `Transmit` change data or send it out, so they need a snapshot function and a verify function.
+- The registry is built once at startup and validated: unique names, valid schemas, and snapshot and verify functions for `Validate` and `Transmit`.
+- `AiRequiredRight` (`Read` or `Write`) is checked on every call against the rights of the caller on the tenant.
+
+## Storage
+
+The package defines six storage ports. The host implements them, usually with its own database, and registers each one with the scope the store needs. `IUnitOfWork` from `Dif.Common.UseCaseHandling` is also required.
+
+| Port | Holds |
+|---|---|
+| `IAiConnectionStore` | Provider connections per user: ciphertext, hint, state, model cache, active flag. |
+| `IAiConversationStore` | Conversations and messages per user and tenant. |
+| `IAiActionStore` | Action records: state, idempotency key, target hash, review JSON, target reference. |
+| `IAiPolicyStore` | The tenant AI policy and its rules. |
+| `IAiMcpConnectionStore` | MCP connections: grant, revocation reason, expiry, scopes. |
+| `IAiAuditStore` | The audit trail of every outcome. |
+
+`IAiChangeScrubber` is a companion port that removes sensitive values from change traces. The package provides a no-op default.
+
+Each store has a contract test base in `Dif.Common.AiHarness.Testing.Contracts`: `AiConnectionStoreContract`, `AiConversationStoreContract`, `AiActionStoreContract`, `AiPolicyStoreContract`, `AiMcpConnectionStoreContract` and `AiAuditStoreContract`. A host test class derives from the base and implements `CreateStore()` for its store. The in-memory implementations in `Dif.Common.AiHarness.Testing.Stores` are the reference. Connection stores must keep the key ciphertext as received and never encrypt or decrypt it themselves.
+
+## Host identity and tenant
+
+The harness never authenticates users itself. The host provides these ports:
+
+| Port | Purpose |
+|---|---|
+| `IAiHostContext` | The current user (`GetCurrentUserAsync`), the user id (`ResolveUserIdAsync`), the established tenant (`TenantId`), `EstablishTenantAsync` and the caller's rights (`GetRightsAsync`). |
+| `IAiMembership` | `FindActiveMemberRightsAsync(subject, tenantId)`. Used where no HTTP context exists (MCP, token guard, consent). A disabled account is not an active member. |
+| `IAiTenantDirectory` | `ListAccessibleTenantsAsync(subject)` and `FindTenantNameAsync(tenantId)`, for the consent choice and the connection lists. |
+| `IAiScreenUrls` | URLs of the host pages: confirmation page, tenant policy page, tenant members page and the account assistant page. |
+| `IAiReviewer` (optional) | Produces a review report for an action and a fingerprint to re-check it at decision time. |
+
+Until the host registers `IAiMembership`, `IAiTenantDirectory`, `IAiReviewer`, `IAiMcpAuthorizationServer` and `IAiMcpTokenGuard`, the package uses `Unavailable*` defaults that fail closed: no member, no tenant, no client and no grant.
+
+The identity is an ASP.NET Core authentication scheme. The test host registers a bearer scheme and gives its name to the MCP server (see OAuth and MCP). The subject claim is `sub` (`AiMcpClaims.Subject`).
+
+<!-- snippet:snippet-host-ports -->
+```csharp
+builder.Services.AddTestHostPorts();
+```
+<!-- endsnippet -->
+
+`AddTestHostPorts` is the test host's extension method that registers the in-memory stores, the host fakes and a `TestHostContext`. A real host registers its own implementations of the same ports.
+
+<!-- snippet:snippet-identity -->
+```csharp
+builder.Services.AddAuthentication()
+    .AddScheme<AuthenticationSchemeOptions, TestBearerHandler>(TestBearer.Scheme, _ => { });
+builder.Services.AddAiMcpAuth(builder.Configuration, auth => auth.TokenValidationScheme = TestBearer.Scheme);
+```
+<!-- endsnippet -->
+
+## Protection
+
+API keys are protected through `IAiSecretProtector`:
+
+- `Protect(plaintext)` returns the ciphertext stored in the connection. `Unprotect(ciphertext)` returns the plaintext when a provider call needs it.
+- The purpose is fixed by the package (`AiSecretPurposes.ApiKey`, `Dif.Common.AiHarness.ApiKey`). The host implementation binds it as associated data, for example with ASP.NET Core Data Protection.
+- When the ciphertext can no longer be read (rotated or foreign key), `Unprotect` throws `AiSecretUnreadableException`. The harness then asks the user to enter the key again.
+- A key is never returned by an endpoint, never logged and never written to the audit trail. Only a hint (the last characters) is shown.
+
+## OAuth and MCP
+
+The external MCP server lets an MCP client act for a user on a tenant, through the same executor as the chat. The identity provider of the host issues the tokens. The package provides the resource side with `AddAiMcpAuth`, which registers the `Bearer` policy scheme that forwards to the host token scheme, the MCP challenge with its protected resource metadata, the `McpAccess` policy and the MCP server. The package does not depend on OpenIddict or ASP.NET Core Identity.
+
+The host must provide six points. The package tests prove the package side only; the host proves the rest (PKCE, discovery, refresh) with its own identity tests.
+
+1. **Authorization server port.** Implement `IAiMcpAuthorizationServer`: register and find clients, create and revoke authorizations, count and delete unused clients, and ensure pre-registered clients. An MCP client is a public client with an explicit consent, an authorization code with PKCE and refresh tokens, and the scopes `mcp:read` and `mcp:write`.
+2. **Token claims.** The access token carries `sub` (the identity subject), `aud` (the MCP resource, `{PublicBaseUrl}/mcp`), `scope` with `mcp:read`, and `mcp_conn` (the connection id, `AiMcpClaims.ConnectionId`). The package never trusts `sub` or `mcp_conn` alone: the user and the tenant come from the stored connection, bound to the subject.
+3. **Token guard.** The host's token endpoint calls `IAiMcpTokenGuard.CheckGrantAsync(connectionId, subject)` on every code exchange and every refresh. On `false`, the host answers `invalid_grant`. A host that skips this call keeps revoked connections usable until their token expires.
+4. **Authorize branch.** For an MCP client (`FindClientAsync` returns a client), the authorize endpoint uses `AiMcpConsentFlow`: `ViewAsync` builds the consent view with the tenants from `IAiTenantDirectory`, and `GrantAsync` creates the authorization and the connection after the membership check. The host keeps the redirect handling, the anti-forgery cookie and the OpenIddict request parsing.
+5. **Scheme name.** `AddAiMcpAuth(configuration, auth => auth.TokenValidationScheme = "<host scheme>")` names the host scheme that validates the tokens. It is required when `Ai:Mcp:Enabled` is true. Paths under `/connect` and `/.well-known` are exempt from the token isolation, so the host's own endpoints keep working.
+6. **Discovery.** The host publishes its authorization server metadata (`/.well-known/oauth-authorization-server`) with `registration_endpoint` = `{PublicBaseUrl}{RegistrationPath}`, `code_challenge_methods_supported` = `S256` only and `token_endpoint_auth_method` = `none`. The package serves the protected resource metadata at `/.well-known/oauth-protected-resource`, and the dynamic client registration at `RegistrationPath` (default `/connect/register`).
+
+Two settings build the public addresses. `Ai:Mcp:PublicBaseUrl` is the address clients reach (the MCP resource and the registration endpoint are built from it). `Ai:Mcp:WebBaseUrl` is the address of the host web pages (links shown in screens and refusals).
+
+To test the host side, derive a class from `AiMcpHostContractTests` in `Dif.Common.AiHarness.Testing.Contracts` and implement `CreateAnonymousClient()` and `McpResource`. The base class checks the metadata, the challenge and the MCP endpoint against the host.
+
+## Screens
+
+The screens are a Razor class library (`Dif.Common.AiHarness.Web`) that talks to the API through `IAiHarnessClient` (`Dif.Common.AiHarness.Client`). The host registers the client over its authenticated `HttpClient`, the web options and its page map.
+
+<!-- snippet:snippet-screens -->
+```csharp
+builder.Services.AddAiHarnessWeb();
+builder.Services.AddHttpClient("aih-self", client => client.BaseAddress = new Uri("http://localhost/"));
+builder.Services.AddAiHarnessClient(services => services.GetRequiredService<IHttpClientFactory>().CreateClient("aih-self"));
+builder.Services.AddSingleton<IAiWebHost, TestAiWebHost>();
+builder.Services.AddRazorComponents();
+builder.Services.AddAntiforgery();
+```
+<!-- endsnippet -->
+
+- `AddAiHarnessClient(sp => httpClient)` uses the host's authenticated `HttpClient`. Its options set the tenant route segment (default `companies`), the turn timeout (70 seconds by default) and the client texts.
+- `AddAiHarnessWeb(options => ...)` sets `ProductName` (the name the screens show in the MCP steps and the consent texts; the package names no product), optional `PageHeader` and `Card` templates so the host keeps its own look, and the view model settings.
+- `IAiWebHost` gives the screens the selected tenant (`AiWebTenant(Id, Name, CanAdminister)`, or null), raises `TenantChanged` when the tenant or the caller's right changes, and builds the links: `ConnectionsUrl`, `PolicyUrl(tenantId)` and `ConfirmationUrl(tenantId, actionId)`.
+- The components do not have a route. The host owns the pages, which keeps its own routes. Each page is a short wrapper, for example `@page "/screens/tenants/{TenantId:guid}/policy"` with `<AiPolicyView TenantId="TenantId" />` and a `[Parameter] public Guid TenantId` property. The views are `AiConnectionsView` (provider cards, MCP connect card), `AiPolicyView` (rules, MCP permission, action log), `AiActionConfirmView` (one pending action) and `PendingConfirmationDialog`. The chat panel and the header button are placed by the host layout.
+
+The OAuth consent page is rendered by the package on the server, not by these components, because it is reached through a browser redirect before any Blazor circuit exists (see OAuth and MCP).
+
+### Theming
+
+`aih.css` is a static asset of the package (`_content/Dif.Common.AiHarness.Web/aih.css`). Its classes use the `aih-` prefix and read CSS custom properties with fallbacks. The host maps the tokens to its own design tokens in one block:
+
+- Surfaces and text: `--aih-surface`, `--aih-surface-muted`, `--aih-surface-hover`, `--aih-text`, `--aih-text-muted`, `--aih-border`.
+- Accent and focus: `--aih-accent`, `--aih-accent-text`, `--aih-accent-subtle`, `--aih-focus`.
+- Status: `--aih-success`, `--aih-warning`, `--aih-danger`, `--aih-info` and their `-subtle` variants.
+- Shape and rhythm: `--aih-radius-sm`, `--aih-radius-md`, `--aih-radius-pill`, `--aih-space-1` to `--aih-space-5`, `--aih-font`, `--aih-font-mono`, `--aih-shadow`.
+
+The dark scheme follows `prefers-color-scheme`. A page sets `data-theme="light"` or `data-theme="dark"` on the root to force one. Keyboard focus is always visible, and the components carry ARIA labels.
+
+### Localization
+
+The package ships French (default, neutral culture) and English.
+
+- Screen texts: `Dif.Common.AiHarness.Client/Resources/AiTexts.resx` (French) and `AiTexts.en.resx` (English).
+- Server texts (refusals, consent page, local status, the default culture for MCP messages): `Dif.Common.AiHarness/Resources/ServerTexts.resx` and `ServerTexts.en.resx`.
+- The lookup order is the host resources first, then the package resources for the current culture, then French. A host replaces a text by giving the same key in its own resource. `AiHarnessClientOptions.Texts.AddResources(resourceManager)` registers a host resource for the screens, and `AiHarnessOptions.Texts.AddResources(resourceManager)` does the same for the server.
+- To add a language, add `AiTexts.<culture>.resx` (and `ServerTexts.<culture>.resx`) in the host, register its `ResourceManager`, and keep every key. No package change is needed.
+- `AiHarnessOptions.DefaultCulture` (default `fr`) is the culture of server texts when the user's culture is unknown.
+
+## Prompt overrides
+
+`options.Prompt` shapes the system prompt. The generic skeleton and the generic rules (untrusted tool results, confirmations, secrets) are English defaults in code, because the prompt defines behavior.
+
+- `Persona` and `TenantNoun` fill the skeleton (`{persona}`, `{tenantNoun}`).
+- `Template` replaces the skeleton. Its tokens are `{persona}`, `{tenantNoun}`, `{tenant}`, `{provider}`, `{rights}` and `{rules}`.
+- `AddRule(rule)` adds a host rule after the generic rules.
+- `ReplaceGenericRules(rules)` replaces the generic rules. At least one rule is required.
+
+## Configuration
+
+| Key or option | Default | Meaning |
+|---|---|---|
+| `Ai:Mcp:Enabled` | `false` | Registers the external MCP server and its endpoints. |
+| `Ai:Mcp:PublicBaseUrl` | empty | Address clients reach (MCP resource, registration endpoint). |
+| `Ai:Mcp:WebBaseUrl` | empty | Address of the host web pages (links). |
+| `Ai:Mcp:RequireHttps` | `true` | Requires HTTPS on the MCP endpoints. |
+| `Ai:Mcp:ServerName` (`AiMcpOptions.ServerName`) | `ai-harness` | Name announced to MCP clients in `serverInfo`. |
+| `Ai:Mcp:RegistrationPath` | `/connect/register` | Dynamic client registration path. |
+| `Ai:Mcp:TenantAccessLostAuditAction` | `ai.mcp_tenant_access_lost` | Audit action written when a member loses access to the tenant of a connection. |
+| `Ai:Provider:UseFake` (`UseSimulatedProviders`) | `false` | Runs the simulated provider. Refused in Production. |
+| `AiHarnessOptions.UntrustedDataSource` | `ai.harness` | Source name of the untrusted-data envelope of tool results. |
+| `AiHarnessOptions.DefaultCulture` | `fr` | Culture of server texts when the user's culture is unknown. |
+| `Ai:Limits`, `Ai:Models`, `Ai:Onboarding`, `Ai:Local`, `Ai:Providers` | package defaults | Limits, model catalog, onboarding, local engine and provider endpoints. |
+
+## Gotchas
+
+- **Tenant route filter.** Tenant routes take the tenant from the route only. Attach the membership check with `options.Routes.ConfigureTenantEndpoints`, as in the registration snippet: the filter calls `IAiHostContext.EstablishTenantAsync` and answers 404 for a non-member. Do not rely on the route alone.
+- **Validation-level rules must be confirmed.** `Validate` and `Transmit` are always confirmed. A stored rule that says `Allowed` for these levels is capped to `RequireConfirmation`. `options.Policy.AlwaysConfirm(...)` can add confirmed levels; no rule can make them automatic. A capability at these levels needs its snapshot and verify functions.
+- **Simulated provider.** `UseSimulatedProviders` and `Ai:Provider:UseFake` run a scripted provider for tests and development. The startup check refuses to start in Production with it.
+- **Untrusted data source.** Tool results are wrapped in an envelope that carries a `source` name. Set `UntrustedDataSource` to your product name.
+- **Server name.** `Ai:Mcp:ServerName` is the `serverInfo.name` that MCP clients receive. Set it to the name your users recognize.
+- **Tenant access lost.** When a member loses access to the tenant of an MCP connection, the call is refused and an audit entry with `TenantAccessLostAuditAction` is written. Keep the default or use your own action name.
+- **Mandatory ports.** The startup check lists the missing ports. Register every store and the host context before the first request.
+- **Unavailable defaults fail closed.** Until a host registers membership, the directory, the reviewer and the MCP ports, members are refused and the consent cannot be granted. This is intended.
+- **Token guard.** Call `IAiMcpTokenGuard.CheckGrantAsync` on every token exchange and refresh (see OAuth and MCP, point 3).
+
+## Upgrade notes
+
+- The package and each of its projects are version `1.0.0`. A breaking change to a port or to a wire contract raises the major version, and the host updates its implementations with it.
+- After each upgrade, run the storage contract tests from `Dif.Common.AiHarness.Testing` against your stores, and the MCP host contract tests against your identity setup.

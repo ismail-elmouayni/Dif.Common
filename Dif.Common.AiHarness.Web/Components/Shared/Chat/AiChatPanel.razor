@@ -1,0 +1,334 @@
+@implements IAsyncDisposable
+
+@* The assistant panel, docked beside the page (a full-height sheet below 1024 px). The focus is trapped while it is open, Escape closes it and gives
+   the focus back to the header button. Messages come from the host API; while a turn runs the panel polls for the messages the server appends.
+   A failed start never falls back to another provider. Every answer is dropped when the tenant changed meanwhile (the ViewModel generation). *@
+<aside id="aih-chat-panel" class="aih-chat-panel" aria-label="@Texts["chat.title"]" hidden="@(!Session.IsOpen)" @ref="_panel"
+       @onkeydown="OnKeyDown" data-testid="aih-panel">
+    <div class="aih-chat-resize" role="separator" tabindex="0" aria-orientation="vertical" aria-label="@Texts["chat.resize"]"
+         aria-controls="aih-chat-panel" aria-valuemin="320" aria-valuemax="768" aria-valuenow="320" data-aih-resize data-testid="aih-resize"></div>
+
+    <header class="aih-chat-head">
+        <div class="aih-chat-title">
+            <h2>@Texts["chat.title"]</h2>
+            <button type="button" class="aih-button aih-button--ghost aih-button--sm" data-testid="aih-close" @onclick="() => Session.Close()">@Texts["common.close"]</button>
+        </div>
+
+        <dl class="aih-chat-context">
+            <div>
+                <dt>@Texts["chat.model"]</dt>
+                <dd data-testid="aih-model">@_vm.ModelText</dd>
+            </div>
+        </dl>
+
+        @if (_vm.TenantStatus is { } status && status.Delegation.Count > 0)
+        {
+            <details class="aih-delegation" data-testid="aih-delegation">
+                <summary>@Texts.Format("chat.delegation", DelegationSummary(status))</summary>
+                <ul>
+                    @foreach (var item in status.Delegation.Where(item => item.Decision != AiViewHelpers.Decisions.Forbidden))
+                    {
+                        <li>@DelegationLine(item)</li>
+                    }
+                </ul>
+            </details>
+        }
+
+        @if (_vm.ShowsProviderChoice)
+        {
+            <fieldset class="aih-provider-choice" data-testid="aih-provider-choice">
+                <legend>@Texts["chat.provider.choice"]</legend>
+                <label>
+                    <input type="radio" name="aih-provider" value="@_vm.ActiveConnection?.Provider" disabled="@_vm.IsBusy"
+                           checked="@(_vm.NewProvider != ViewOptions.LocalProviderId)" @onchange="() => _vm.SelectProvider(_vm.ActiveConnection?.Provider)" />
+                    @_vm.ActiveConnection?.Provider
+                </label>
+                <label>
+                    <input type="radio" name="aih-provider" value="@ViewOptions.LocalProviderId" disabled="@_vm.IsBusy" data-testid="aih-provider-local"
+                           checked="@(_vm.NewProvider == ViewOptions.LocalProviderId)" @onchange="() => _vm.SelectProvider(ViewOptions.LocalProviderId)" />
+                    @Texts["chat.provider.local"]
+                </label>
+                <span class="aih-hint">@Texts["chat.provider.hint"]</span>
+            </fieldset>
+        }
+
+        <div class="aih-chat-tools">
+            <button type="button" class="aih-button aih-button--secondary aih-button--sm" data-testid="aih-new"
+                    disabled="@(!_vm.CanChat || _vm.IsBusy)" @onclick="() => _vm.NewConversationAsync()">@Texts["chat.new"]</button>
+            <button type="button" class="aih-button aih-button--secondary aih-button--sm" data-testid="aih-history-toggle" aria-controls="aih-history"
+                    aria-expanded="@(_vm.ShowHistory ? "true" : "false")" @onclick="() => _vm.ToggleHistoryAsync()">@Texts["chat.history"]</button>
+        </div>
+    </header>
+
+    @if (_vm.ShowsLocal)
+    {
+        <section class="aih-local" aria-label="@Texts["local.section.title"]" data-testid="aih-local">
+            @if (_vm.LocalLine is { } line)
+            {
+                <AiNoticeView Notice="line" TenantId="_tenant" />
+            }
+            @if (_vm.IsBusy)
+            {
+                <p class="aih-hint" data-testid="aih-local-queue">@Texts["local.queue"]</p>
+            }
+            <details class="aih-local-info" data-testid="aih-local-info">
+                <summary>@Texts["local.what"]</summary>
+                <LocalAiInfoCard Status="_vm.LocalStatus" />
+            </details>
+        </section>
+    }
+
+    <AiNoticeView Notice="_vm.Notice" TenantId="_tenant" />
+
+    @if (_vm.Error is { } error)
+    {
+        <div class="aih-alert aih-alert--error aih-chat-notice" role="alert" data-testid="aih-error">@error</div>
+    }
+
+    @if (_vm.ShowHistory)
+    {
+        <section id="aih-history" class="aih-history" aria-label="@Texts["chat.history"]" data-testid="aih-history">
+            @if (_vm.Conversations.Count == 0)
+            {
+                <p class="aih-hint">@Texts["chat.history.empty"]</p>
+            }
+            else
+            {
+                <ul class="aih-history-list">
+                    @foreach (var item in _vm.Conversations)
+                    {
+                        var when = AiViewHelpers.FormatDateTime(item.CreatedAt);
+                        <li @key="item.Id" class="aih-history-item">
+                            <button type="button" class="aih-button aih-button--ghost aih-button--sm" aria-current="@(item.Id == _vm.CurrentConversationId ? "true" : null)"
+                                    @onclick="() => _vm.OpenConversationAsync(item.Id)">@Texts.Format("chat.history.item", when, item.Provider)</button>
+                            <button type="button" class="aih-button aih-button--ghost aih-button--sm" aria-label="@Texts.Format("chat.history.delete", when)"
+                                    disabled="@_vm.IsBusy" @onclick="() => _vm.DeleteConversationAsync(item.Id)">@Texts["common.delete"]</button>
+                        </li>
+                    }
+                </ul>
+            }
+            <p class="aih-hint">@Texts["chat.history.localNote"]</p>
+        </section>
+    }
+
+    <div class="aih-chat-log" role="log" aria-label="@Texts["chat.log"]" data-testid="aih-log" @ref="_log">
+        @if (_vm.Messages.Count == 0 && !_vm.IsBusy)
+        {
+            <p class="aih-chat-empty aih-hint">@Texts["chat.empty"]</p>
+        }
+
+        @foreach (var message in _vm.Messages)
+        {
+            <AiMessageView @key="message.Id" Message="message" TenantId="_tenant ?? Guid.Empty" Disabled="_vm.IsBusy"
+                           OnCreateDraft="() => SendDraftRequestAsync()" />
+        }
+
+        @if (_vm.IsBusy)
+        {
+            <p class="aih-thinking" role="status" data-testid="aih-thinking">@Texts["chat.thinking"]</p>
+        }
+
+        @if (_vm.TurnNotice is { } turnNotice && !_vm.IsBusy && _vm.Notice is null)
+        {
+            <p class="aih-hint">@turnNotice</p>
+        }
+    </div>
+
+    <form class="aih-composer" @onsubmit="() => _vm.SendAsync()" @onsubmit:preventDefault>
+        <label for="aih-message">@Texts["chat.composer.label"]</label>
+        <textarea id="aih-message" class="aih-composer-input" rows="3" maxlength="4000" data-autofocus data-testid="aih-input"
+                  disabled="@(!_vm.CanChat)" @ref="_composer" @bind="_vm.Draft" @bind:event="oninput"></textarea>
+        <div class="aih-composer-actions">
+            <span class="aih-hint">@Texts["chat.composer.hint"]</span>
+            @if (_vm.IsBusy)
+            {
+                <button type="button" class="aih-button aih-button--secondary" data-testid="aih-stop" @onclick="() => _vm.StopAsync()">@Texts["chat.stop"]</button>
+            }
+            <button type="submit" class="aih-button aih-button--primary" data-testid="aih-send" disabled="@(!_vm.CanSend)">@Texts["chat.send"]</button>
+        </div>
+    </form>
+</aside>
+
+@code {
+    private readonly DotNetObjectReference<AiChatPanel> _self;
+    private AiChatPanelViewModel _vm = null!;
+    private ElementReference _panel;
+    private ElementReference _composer;
+    private ElementReference _log;
+    private IJSObjectReference? _focus;
+    private IJSObjectReference? _chat;
+    private bool _trapped;
+    private bool _modulesReady;
+    private int _renderedMessages;
+    private Guid? _tenant;
+
+    public AiChatPanel()
+    {
+        _self = DotNetObjectReference.Create(this);
+    }
+
+    [Inject]
+    private IAiHarnessClient Client { get; set; } = default!;
+
+    [Inject]
+    private IAiTexts Texts { get; set; } = default!;
+
+    [Inject]
+    private AiChatSession Session { get; set; } = default!;
+
+    [Inject]
+    private IAiWebHost Host { get; set; } = default!;
+
+    [Inject]
+    private AiViewModelOptions ViewOptions { get; set; } = default!;
+
+    [Inject]
+    private IJSRuntime Js { get; set; } = default!;
+
+    protected override void OnInitialized()
+    {
+        _vm = new AiChatPanelViewModel(Client, Texts, ViewOptions);
+        Session.Changed += OnSessionChanged;
+        Host.TenantChanged += OnTenantChanged;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            _focus = await Js.InvokeAsync<IJSObjectReference>("import", "./_content/Dif.Common.AiHarness.Web/js/aih-focus.js");
+            _chat = await Js.InvokeAsync<IJSObjectReference>("import", "./_content/Dif.Common.AiHarness.Web/js/aih-chat.js");
+            await _chat.InvokeVoidAsync("bindComposer", _composer, _self);
+            await _chat.InvokeVoidAsync("bindResize", _panel);
+            _modulesReady = true;
+            await SyncTenantAsync();
+        }
+
+        if (!_modulesReady)
+        {
+            return;
+        }
+
+        if (Session.IsOpen && !_trapped)
+        {
+            _trapped = true;
+            await _focus!.InvokeVoidAsync("trap", _panel, "aih-header-button");
+        }
+        else if (!Session.IsOpen && _trapped)
+        {
+            _trapped = false;
+            await _focus!.InvokeVoidAsync("release");
+        }
+
+        if (_vm.Messages.Count != _renderedMessages)
+        {
+            _renderedMessages = _vm.Messages.Count;
+            await _chat!.InvokeVoidAsync("scrollToEnd", _log);
+        }
+    }
+
+    /// <summary>The "create the draft" button of a proposal: the request text (a host-overridable text) is sent as a chat message.</summary>
+    private async Task SendDraftRequestAsync()
+    {
+        _vm.Draft = Texts["chat.proposal.draftRequest"];
+        await _vm.SendAsync();
+        await InvokeAsync(StateHasChanged);
+    }
+
+    /// <summary>Enter sends the composer text (the JavaScript side calls this); the ViewModel decides what a send means.</summary>
+    [JSInvokable]
+    public async Task SendFromKeyboardAsync()
+    {
+        await _vm.SendAsync();
+        await InvokeAsync(StateHasChanged);
+    }
+
+    private Task OnKeyDown(KeyboardEventArgs args)
+    {
+        if (args.Key == "Escape")
+        {
+            Session.Close();
+        }
+
+        return Task.CompletedTask;
+    }
+
+    private void OnSessionChanged() => _ = InvokeAsync(SyncOpenAsync);
+
+    private void OnTenantChanged() => _ = InvokeAsync(SyncTenantAsync);
+
+    private async Task SyncOpenAsync()
+    {
+        if (Session.IsOpen)
+        {
+            await _vm.OpenAsync();
+        }
+        else
+        {
+            _vm.Close();
+        }
+
+        await InvokeAsync(StateHasChanged);
+    }
+
+    /// <summary>Selects the tenant of the host: a different tenant starts a new generation and clears what was shown.</summary>
+    private async Task SyncTenantAsync()
+    {
+        var tenant = Host.CurrentTenant;
+        _tenant = tenant?.Id;
+        await _vm.SetTenantAsync(tenant?.Id, tenant?.CanAdminister ?? false);
+        if (Session.IsOpen)
+        {
+            await _vm.OpenAsync();
+        }
+
+        _renderedMessages = -1;
+        await InvokeAsync(StateHasChanged);
+    }
+
+    private string DelegationSummary(AiTenantStatusResponse status) =>
+        status.Delegation.Any(item => item.Decision == AiViewHelpers.Decisions.Allowed)
+            ? string.Join(", ", status.Delegation.Where(item => item.Decision != AiViewHelpers.Decisions.Forbidden).Select(item => Label("family", item.Family)))
+            : Texts["chat.delegation.none"];
+
+    private string DelegationLine(AiDelegationDto item)
+    {
+        var text = $"{Label("family", item.Family)} — {Texts[AiStatePresentation.LevelKey(item.Level)]}";
+        return item.Decision == AiViewHelpers.Decisions.RequireConfirmation
+            ? Texts.Format("chat.delegation.confirmed", text)
+            : Texts.Format("chat.delegation.allowed", text);
+    }
+
+    private string Label(string prefix, string value) => Texts.TextOr($"{prefix}.{value}", value);
+
+    public async ValueTask DisposeAsync()
+    {
+        Session.Changed -= OnSessionChanged;
+        Host.TenantChanged -= OnTenantChanged;
+        _vm.Dispose();
+        _self.Dispose();
+        try
+        {
+            if (_trapped && _focus is not null)
+            {
+                _trapped = false;
+                await _focus.InvokeVoidAsync("release");
+            }
+
+            if (_chat is not null)
+            {
+                await _chat.InvokeVoidAsync("unbindResize", _panel);
+                await _chat.DisposeAsync();
+            }
+
+            if (_focus is not null)
+            {
+                await _focus.DisposeAsync();
+            }
+        }
+        catch (JSDisconnectedException)
+        {
+            // The circuit is gone: there is no focus left to give back.
+        }
+    }
+}

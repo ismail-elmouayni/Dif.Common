@@ -1,0 +1,89 @@
+@* One message of the chat. The kind decides the shape, the label and the icon, so no kind is told apart by colour alone. Model prose is
+   Markdown with inert links; user and tool content stay plain text. *@
+@switch (Message.Kind)
+{
+    case AiNames.MessageKinds.User:
+        <article class="aih-message aih-message--user" data-kind="@Message.Kind">
+            <p class="aih-message-label"><AiIcon Name="user" />@KindLabel</p>
+            <p class="aih-message-text">@Message.Content</p>
+        </article>
+        break;
+
+    case AiNames.MessageKinds.Assistant:
+        <article class="aih-message aih-message--assistant" data-kind="@Message.Kind">
+            <p class="aih-message-label"><AiIcon Name="sparkles" />@KindLabel</p>
+            <div class="aih-message-markdown">@_markup</div>
+        </article>
+        break;
+
+    case AiNames.MessageKinds.Proposal:
+        <article class="aih-message aih-message--proposal" data-kind="@Message.Kind">
+            <p class="aih-message-label"><AiIcon Name="pencil" />@KindLabel</p>
+            <div class="aih-message-markdown">@_markup</div>
+            <div class="aih-actions">
+                <button type="button" class="aih-button aih-button--secondary aih-button--sm" data-testid="aih-proposal-draft" disabled="@Disabled" @onclick="() => OnCreateDraft.InvokeAsync()">@Texts["chat.proposal.draft"]</button>
+            </div>
+        </article>
+        break;
+
+    case AiNames.MessageKinds.ToolCall:
+        <details class="aih-message aih-message--tool" data-kind="@Message.Kind">
+            <summary class="aih-message-label"><AiIcon Name="search" />@KindLabel : @AiViewHelpers.ToolCallCapability(Message.Content, Texts)</summary>
+            <pre class="aih-message-raw">@Message.Content</pre>
+        </details>
+        break;
+
+    case AiNames.MessageKinds.ToolResult:
+        <details class="aih-message aih-message--result" data-kind="@Message.Kind">
+            <summary class="aih-message-label"><AiIcon Name="file-text" />@KindLabel</summary>
+            <pre class="aih-message-raw">@Message.Content</pre>
+        </details>
+        break;
+
+    case AiNames.MessageKinds.Confirmation when Message.ActionId is { } actionId:
+        <div class="aih-message aih-message--confirmation" data-kind="@Message.Kind">
+            <AiConfirmationCard TenantId="TenantId" ActionId="actionId" />
+        </div>
+        break;
+
+    default:
+        <div class="aih-message aih-message--notice" role="status" data-kind="@Message.Kind">
+            <p class="aih-message-label"><AiIcon Name="alert" />@KindLabel</p>
+            <p class="aih-message-text">@Message.Content</p>
+        </div>
+        break;
+}
+
+@code {
+    private string? _source;
+    private MarkupString _markup;
+
+    [Inject]
+    private IAiTexts Texts { get; set; } = default!;
+
+    [Parameter, EditorRequired]
+    public AiMessageResponse Message { get; set; } = null!;
+
+    /// <summary>The tenant the message belongs to; a confirmation acts on it.</summary>
+    [Parameter, EditorRequired]
+    public Guid TenantId { get; set; }
+
+    /// <summary>Raised when the member asks for the draft of a proposal; the panel sends the request as a chat message.</summary>
+    [Parameter]
+    public EventCallback OnCreateDraft { get; set; }
+
+    /// <summary>True while a turn runs: the draft request waits for it.</summary>
+    [Parameter]
+    public bool Disabled { get; set; }
+
+    private string KindLabel => Texts[AiStatePresentation.MessageKindKey(Message.Kind)];
+
+    protected override void OnParametersSet()
+    {
+        if (Message.Kind is AiNames.MessageKinds.Assistant or AiNames.MessageKinds.Proposal && _source != Message.Content)
+        {
+            _source = Message.Content;
+            _markup = new MarkupString(AiMarkdown.Render(Message.Content));
+        }
+    }
+}

@@ -1,0 +1,12 @@
+@* A state as text with a tone. The text carries the meaning; the tone only repeats it. *@
+<span class="aih-pill aih-pill--@ToneName" data-tone="@ToneName">@Label</span>
+
+@code {
+    [Parameter, EditorRequired]
+    public string Label { get; set; } = string.Empty;
+
+    [Parameter]
+    public AiTone Tone { get; set; } = AiTone.Muted;
+
+    private string ToneName => Tone.ToString().ToLowerInvariant();
+}

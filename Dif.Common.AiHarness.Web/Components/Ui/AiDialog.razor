@@ -1,0 +1,74 @@
+@implements IAsyncDisposable
+@inject IJSRuntime Js
+
+@* Focused dialog: the focus is moved into it, kept inside with Tab, closed with Escape, and given back to ReturnFocusId on close. *@
+<div class="aih-dialog-layer" @onkeydown="OnKeyDown">
+    <div class="aih-dialog" role="dialog" aria-modal="true" aria-labelledby="@_titleId" @ref="_dialog">
+        <header class="aih-dialog-head">
+            <h2 id="@_titleId" class="aih-dialog-title">@Title</h2>
+            <button type="button" class="aih-button aih-button--ghost aih-button--sm" data-testid="aih-dialog-close" @onclick="() => OnClose.InvokeAsync()">
+                @CloseLabel
+            </button>
+        </header>
+        <div class="aih-dialog-body">@ChildContent</div>
+    </div>
+</div>
+
+@code {
+    private readonly string _titleId = $"aih-dialog-{Guid.NewGuid():N}";
+    private ElementReference _dialog;
+    private IJSObjectReference? _focus;
+    private bool _trapped;
+
+    [Inject]
+    private IAiTexts Texts { get; set; } = default!;
+
+    [Parameter, EditorRequired]
+    public string Title { get; set; } = string.Empty;
+
+    /// <summary>The id of the element that opened the dialog; the focus goes back to it on close.</summary>
+    [Parameter]
+    public string? ReturnFocusId { get; set; }
+
+    [Parameter]
+    public EventCallback OnClose { get; set; }
+
+    [Parameter]
+    public RenderFragment? ChildContent { get; set; }
+
+    private string CloseLabel => Texts["common.close"];
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            _focus = await Js.InvokeAsync<IJSObjectReference>("import", "./_content/Dif.Common.AiHarness.Web/js/aih-focus.js");
+            _trapped = true;
+            await _focus.InvokeVoidAsync("trap", _dialog, ReturnFocusId);
+        }
+    }
+
+    private Task OnKeyDown(KeyboardEventArgs args) =>
+        args.Key == "Escape" ? OnClose.InvokeAsync() : Task.CompletedTask;
+
+    public async ValueTask DisposeAsync()
+    {
+        try
+        {
+            if (_trapped && _focus is not null)
+            {
+                _trapped = false;
+                await _focus.InvokeVoidAsync("release");
+            }
+
+            if (_focus is not null)
+            {
+                await _focus.DisposeAsync();
+            }
+        }
+        catch (JSDisconnectedException)
+        {
+            // The circuit is gone: there is no focus left to give back.
+        }
+    }
+}

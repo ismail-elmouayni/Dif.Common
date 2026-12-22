@@ -1,0 +1,38 @@
+@* A confirmation of one action. The cancel button has the initial focus: a destructive action needs an explicit choice. *@
+<AiDialog Title="@Title" ReturnFocusId="@ReturnFocusId" OnClose="OnCancel">
+    <p class="aih-text">@Message</p>
+    <div class="aih-actions">
+        <button type="button" class="aih-button aih-button--secondary" data-autofocus disabled="@Busy" @onclick="() => OnCancel.InvokeAsync()">@CancelLabel</button>
+        <button type="button" class="aih-button @(Danger ? "aih-button--danger" : "aih-button--primary")" disabled="@Busy" aria-busy="@(Busy ? "true" : "false")"
+                @onclick="() => OnConfirm.InvokeAsync()">@ConfirmLabel</button>
+    </div>
+</AiDialog>
+
+@code {
+    [Parameter, EditorRequired]
+    public string Title { get; set; } = string.Empty;
+
+    [Parameter, EditorRequired]
+    public string Message { get; set; } = string.Empty;
+
+    [Parameter, EditorRequired]
+    public string ConfirmLabel { get; set; } = string.Empty;
+
+    [Parameter, EditorRequired]
+    public string CancelLabel { get; set; } = string.Empty;
+
+    [Parameter]
+    public string? ReturnFocusId { get; set; }
+
+    [Parameter]
+    public bool Busy { get; set; }
+
+    [Parameter]
+    public bool Danger { get; set; }
+
+    [Parameter]
+    public EventCallback OnConfirm { get; set; }
+
+    [Parameter]
+    public EventCallback OnCancel { get; set; }
+}

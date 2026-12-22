@@ -1,0 +1,96 @@
+@implements IDisposable
+
+@* The external MCP connections of the caller (revocable, with a confirmation) or of the tenant (read-only, for its administrator). The list never
+   carries or shows a token. Every state is a text badge; a revoked or expired connection has no revoke button. *@
+<div class="aih-list" aria-busy="@(Vm.Loading ? "true" : "false")" data-testid="aih-mcp-list">
+    @if (Vm.Loading && Vm.Items.Count == 0)
+    {
+        <p class="aih-hint" role="status">@Texts["connections.loading"]</p>
+    }
+    else if (Vm.Error is { } error)
+    {
+        <p class="aih-alert aih-alert--error" role="alert" data-testid="aih-mcp-error">@error</p>
+    }
+    else if (Vm.Items.Count == 0)
+    {
+        <p class="aih-hint" role="status" data-testid="aih-mcp-empty">@Texts["mcp.empty"]</p>
+    }
+    else
+    {
+        <div class="aih-table-wrap" tabindex="0" role="region" aria-label="@Texts["mcp.table.region"]">
+            <table class="aih-table" data-testid="aih-mcp-table">
+                <caption class="aih-visually-hidden">@Texts["mcp.table.caption"]</caption>
+                <thead>
+                    <tr>
+                        <th scope="col">@Texts["mcp.col.client"]</th>
+                        <th scope="col">@Texts["mcp.col.tenant"]</th>
+                        <th scope="col">@Texts["mcp.col.created"]</th>
+                        <th scope="col">@Texts["mcp.col.lastUsed"]</th>
+                        <th scope="col">@Texts["mcp.col.scopes"]</th>
+                        <th scope="col">@Texts["mcp.col.state"]</th>
+                        @if (!Vm.IsTenantMode)
+                        {
+                            <th scope="col"><span class="aih-visually-hidden">@Texts["mcp.col.action"]</span></th>
+                        }
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var connection in Vm.Items)
+                    {
+                        <tr @key="connection.Id">
+                            <td class="aih-strong">@connection.ClientName</td>
+                            <td>@connection.TenantName</td>
+                            <td>@AiViewHelpers.FormatDate(connection.CreatedAt)</td>
+                            <td>@(connection.LastUsedAt is { } used ? AiViewHelpers.FormatDateTime(used) : Texts["mcp.neverUsed"])</td>
+                            <td>@Vm.ScopeText(connection)</td>
+                            <td data-state="@connection.State">
+                                <AiStatusPill Label="@Vm.StateText(connection)" Tone="@Vm.StateTone(connection)" />
+                            </td>
+                            @if (!Vm.IsTenantMode)
+                            {
+                                <td>
+                                    @if (Vm.CanRevoke(connection))
+                                    {
+                                        <button type="button" id="@($"aih-revoke-{connection.Id:N}")" class="aih-button aih-button--secondary aih-button--sm"
+                                                data-testid="aih-mcp-revoke" disabled="@Vm.Busy" @onclick="() => Vm.AskRevoke(connection)">
+                                            @Texts["mcp.revoke"]<span class="aih-visually-hidden"> @connection.ClientName</span>
+                                        </button>
+                                    }
+                                </td>
+                            }
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        <AiPagination Page="Vm.PageNumber" PageSize="AiMcpConnectionsViewModel.PageSize" TotalCount="Vm.TotalCount" Busy="Vm.Busy"
+                      PageChanged="page => Vm.ChangePageAsync(page)" />
+    }
+
+    @if (Vm.Status is { } status)
+    {
+        <p class="aih-hint" role="status" data-testid="aih-mcp-status">@status</p>
+    }
+
+    @if (Vm.PendingRevoke is { } pending)
+    {
+        <AiConfirmDialog Title="@Texts["mcp.revoke.confirm"]" Message="@Vm.RevokeMessage(pending)" ConfirmLabel="@Texts["mcp.revoke"]"
+                         CancelLabel="@Texts["common.cancel"]" Busy="Vm.Busy" Danger="true" ReturnFocusId="@($"aih-revoke-{pending.Id:N}")"
+                         OnConfirm="() => Vm.ConfirmRevokeAsync()" OnCancel="() => Vm.CancelRevoke()" />
+    }
+</div>
+
+@code {
+    [Inject]
+    private IAiTexts Texts { get; set; } = default!;
+
+    /// <summary>The ViewModel of the list: the page, the revoke confirmation, the mode (own or tenant).</summary>
+    [Parameter, EditorRequired]
+    public AiMcpConnectionsViewModel Vm { get; set; } = null!;
+
+    protected override void OnInitialized() => Vm.PropertyChanged += OnChanged;
+
+    private void OnChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs args) => _ = InvokeAsync(StateHasChanged);
+
+    public void Dispose() => Vm.PropertyChanged -= OnChanged;
+}

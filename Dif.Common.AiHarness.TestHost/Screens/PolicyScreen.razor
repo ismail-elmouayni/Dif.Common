@@ -1,0 +1,8 @@
+@page "/screens/tenants/{TenantId:guid}/policy"
+
+<AiPolicyView TenantId="TenantId" />
+
+@code {
+    [Parameter]
+    public Guid TenantId { get; set; }
+}

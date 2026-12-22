@@ -1,0 +1,33 @@
+@* A notice of a panel: one message with the role its severity asks for, and the links the ViewModel flags ask for. *@
+@if (Notice is { } notice)
+{
+    var role = notice.Severity == AiNoticeSeverity.Info ? "status" : "alert";
+    <div class="aih-alert aih-alert--@SeverityName" role="@role" data-severity="@SeverityName">
+        <p>@notice.Text</p>
+        @if (notice.LinksToPolicy && TenantId is { } tenant)
+        {
+            <p><a href="@Host.PolicyUrl(tenant)">@Texts["chat.notice.openPolicy"]</a></p>
+        }
+        @if (notice.LinksToConnections)
+        {
+            <p><a href="@Host.ConnectionsUrl">@Texts["chat.notice.configure"]</a></p>
+        }
+    </div>
+}
+
+@code {
+    [Inject]
+    private IAiTexts Texts { get; set; } = default!;
+
+    [Inject]
+    private IAiWebHost Host { get; set; } = default!;
+
+    [Parameter]
+    public AiNotice? Notice { get; set; }
+
+    /// <summary>The tenant the policy link points to; without one the policy link is not shown.</summary>
+    [Parameter]
+    public Guid? TenantId { get; set; }
+
+    private string SeverityName => (Notice?.Severity ?? AiNoticeSeverity.Info).ToString().ToLowerInvariant();
+}

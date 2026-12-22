@@ -1,0 +1,397 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:element name="root" msdata:IsDataSet="true" />
+  </xsd:schema>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Notice.ConnectionUnusable" xml:space="preserve">
+    <value>Aucune connexion IA active et vérifiée : testez la connexion dans votre compte IA.</value>
+  </data>
+  <data name="Notice.ProviderUnavailable" xml:space="preserve">
+    <value>Ce fournisseur n'est pas disponible dans cet environnement. Aucun autre fournisseur n'est utilisé.</value>
+  </data>
+  <data name="Notice.ToolsUnavailable" xml:space="preserve">
+    <value>Les outils de cet assistant sont indisponibles. Aucun autre fournisseur n'est utilisé.</value>
+  </data>
+  <data name="Notice.Stopped" xml:space="preserve">
+    <value>La réponse a été arrêtée à votre demande.</value>
+  </data>
+  <data name="Notice.Busy" xml:space="preserve">
+    <value>L'assistant local est occupé : réessayez dans un instant.</value>
+  </data>
+  <data name="Notice.Disabled" xml:space="preserve">
+    <value>L'assistant est désactivé ou suspendu pour cette organisation : demandez à l'administrateur.</value>
+  </data>
+  <data name="Notice.ProviderDisabled" xml:space="preserve">
+    <value>Ce fournisseur n'est pas autorisé par l'organisation.</value>
+  </data>
+  <data name="Notice.LocalNotOffered" xml:space="preserve">
+    <value>L'assistant local n'est pas proposé dans cet environnement.</value>
+  </data>
+  <data name="Notice.LocalNotValidated" xml:space="preserve">
+    <value>Le modèle de l'assistant local n'est pas encore validé.</value>
+  </data>
+  <data name="Notice.LocalConfigurationInvalid" xml:space="preserve">
+    <value>La configuration du modèle local est invalide.</value>
+  </data>
+  <data name="Notice.LocalInferenceError" xml:space="preserve">
+    <value>L'assistant local n'a pas pu répondre : réessayez plus tard.</value>
+  </data>
+  <data name="Notice.LocalEngineRefused" xml:space="preserve">
+    <value>La configuration de l'assistant local a été refusée par le service : demandez à l'administrateur de la plateforme. Aucun autre fournisseur n'est utilisé.</value>
+  </data>
+  <data name="Notice.KeyRevoked" xml:space="preserve">
+    <value>La clé API a expiré ou a été révoquée : saisissez-la à nouveau dans votre compte IA.</value>
+  </data>
+  <data name="Notice.KeyUnreadable" xml:space="preserve">
+    <value>La clé enregistrée est illisible : saisissez-la à nouveau dans votre compte IA.</value>
+  </data>
+  <data name="Notice.ModelUnavailable" xml:space="preserve">
+    <value>Le modèle choisi est indisponible. Choisissez-en un autre.</value>
+  </data>
+  <data name="Notice.RateLimited" xml:space="preserve">
+    <value>Le quota du fournisseur est dépassé pour le moment. Aucun autre fournisseur n'est utilisé.</value>
+  </data>
+  <data name="Notice.ProviderNoAnswer" xml:space="preserve">
+    <value>Le fournisseur ne répond pas. Aucun autre fournisseur n'est utilisé : réessayez plus tard.</value>
+  </data>
+  <data name="Notice.ContextLimit" xml:space="preserve">
+    <value>La limite de contexte est atteinte : reformulez la demande ou démarrez une nouvelle conversation.</value>
+  </data>
+  <data name="Notice.Truncated" xml:space="preserve">
+    <value>La réponse du modèle a été coupée avant la fin ; l'action demandée n'a pas été exécutée. Reformulez la demande.</value>
+  </data>
+  <data name="Notice.ConfirmationNeeded" xml:space="preserve">
+    <value>Une confirmation humaine est requise.</value>
+  </data>
+  <data name="Notice.ConfirmationPending" xml:space="preserve">
+    <value>Une action attend votre confirmation dans l'interface.</value>
+  </data>
+  <data name="Notice.BudgetReached" xml:space="preserve">
+    <value>Le budget mensuel de jetons est atteint.</value>
+  </data>
+  <data name="Notice.Expired" xml:space="preserve">
+    <value>Cette conversation a expiré : démarrez-en une nouvelle.</value>
+  </data>
+  <data name="Notice.ImpersonationRefused" xml:space="preserve">
+    <value>L'assistant n'est pas disponible pendant une session d'administration.</value>
+  </data>
+  <data name="Notice.Interrupted" xml:space="preserve">
+    <value>L'outil n'a pas répondu : le tour est interrompu.</value>
+  </data>
+  <data name="Notice.NotInterrupted" xml:space="preserve">
+    <value>Le tour a été arrêté avant cet appel : l'outil n'a pas été exécuté.</value>
+  </data>
+  <data name="Notice.NoRunningTurn" xml:space="preserve">
+    <value>Une réponse est déjà en cours pour cette conversation.</value>
+  </data>
+  <data name="Notice.UnfinishedTurn" xml:space="preserve">
+    <value>L'assistant n'a pas pu terminer ce tour : réessayez.</value>
+  </data>
+  <data name="Notice.EmptyMessage" xml:space="preserve">
+    <value>Le message ne peut pas être vide.</value>
+  </data>
+  <data name="Notice.MessageTooLong" xml:space="preserve">
+    <value>Le message ne peut pas dépasser 4000 caractères.</value>
+  </data>
+  <data name="Notice.UnknownProvider" xml:space="preserve">
+    <value>Fournisseur IA inconnu.</value>
+  </data>
+  <data name="Notice.Confirmation" xml:space="preserve">
+    <value>Confirmation humaine requise.</value>
+  </data>
+  <data name="Notice.ToolLimitReached" xml:space="preserve">
+    <value>La limite d'appels d'outils de ce tour est atteinte. Relancez la demande pour continuer.</value>
+  </data>
+  <data name="Notice.TimeLimit" xml:space="preserve">
+    <value>La durée limite de ce tour est dépassée. Relancez la demande.</value>
+  </data>
+  <data name="Provider.Auth" xml:space="preserve">
+    <value>Le fournisseur a refusé la clé : vérifiez-la ou créez-en une nouvelle sur sa page.</value>
+  </data>
+  <data name="Provider.ModelNotFound" xml:space="preserve">
+    <value>Le modèle demandé est introuvable chez le fournisseur.</value>
+  </data>
+  <data name="Provider.RateLimited" xml:space="preserve">
+    <value>Le quota du fournisseur est dépassé : réessayez plus tard.</value>
+  </data>
+  <data name="Provider.Overloaded" xml:space="preserve">
+    <value>Le fournisseur est surchargé ou indisponible : réessayez plus tard.</value>
+  </data>
+  <data name="Provider.Timeout" xml:space="preserve">
+    <value>Le fournisseur n'a pas répondu à temps : réessayez plus tard.</value>
+  </data>
+  <data name="Provider.ContextExceeded" xml:space="preserve">
+    <value>La conversation dépasse la taille que le modèle peut traiter : démarrez une nouvelle conversation.</value>
+  </data>
+  <data name="Provider.Other" xml:space="preserve">
+    <value>Erreur du fournisseur : réessayez plus tard.</value>
+  </data>
+  <data name="Local.Ready" xml:space="preserve">
+    <value>Assistant local prêt.</value>
+  </data>
+  <data name="Local.Loading" xml:space="preserve">
+    <value>Chargement du modèle local en cours : réessayez dans quelques instants.</value>
+  </data>
+  <data name="Local.ModelMissing" xml:space="preserve">
+    <value>Modèle local absent du service : les poids doivent être préparés puis le service redémarré.</value>
+  </data>
+  <data name="Local.Incompatible" xml:space="preserve">
+    <value>Modèle local incompatible : l'empreinte du modèle ne correspond pas à la version attendue.</value>
+  </data>
+  <data name="Local.InsufficientResources" xml:space="preserve">
+    <value>Ressources insuffisantes pour le modèle local (mémoire). L'assistant ne peut pas répondre.</value>
+  </data>
+  <data name="Local.Busy" xml:space="preserve">
+    <value>Assistant local occupé : réessayez dans un instant.</value>
+  </data>
+  <data name="Local.InferenceError" xml:space="preserve">
+    <value>Assistant local indisponible : erreur du service d'inférence. Aucun autre fournisseur n'est utilisé.</value>
+  </data>
+  <data name="Mcp.TurnExpired" xml:space="preserve">
+    <value>Le tour est terminé : cette capacité n'est plus disponible.</value>
+  </data>
+  <data name="Mcp.ToolNotListed" xml:space="preserve">
+    <value>Cet outil n'est pas proposé pour ce tour.</value>
+  </data>
+  <data name="Mcp.CallFailed" xml:space="preserve">
+    <value>Une erreur est survenue : l'appel n'a pas été exécuté.</value>
+  </data>
+  <data name="Session.InitFailed" xml:space="preserve">
+    <value>Le serveur d'outils de l'assistant n'a pas répondu à l'initialisation.</value>
+  </data>
+  <data name="Session.ListFailed" xml:space="preserve">
+    <value>La liste des outils de l'assistant n'a pas pu être lue.</value>
+  </data>
+  <data name="Tool.Interrupted" xml:space="preserve">
+    <value>L'outil n'a pas répondu : le tour est interrompu.</value>
+  </data>
+  <data name="Consent.Title" xml:space="preserve">
+    <value>Autoriser un client IA</value>
+  </data>
+  <data name="Consent.Heading" xml:space="preserve">
+    <value>Autoriser l'accès à {0}</value>
+  </data>
+  <data name="Consent.Intro" xml:space="preserve">
+    <value>Choisissez l'organisation et les droits à accorder à votre client IA.</value>
+  </data>
+  <data name="Consent.ClientNotice" xml:space="preserve">
+    <value>Nom déclaré par le client, non vérifié par {0}</value>
+  </data>
+  <data name="Consent.TransferTitle" xml:space="preserve">
+    <value>Transfert de vos données vers votre fournisseur IA</value>
+  </data>
+  <data name="Consent.TransferText" xml:space="preserve">
+    <value>La conversation et les données lues par les outils seront transmises au fournisseur de votre client IA, sous les conditions de votre abonnement auprès de ce fournisseur.</value>
+  </data>
+  <data name="Consent.TenantLegend" xml:space="preserve">
+    <value>Organisation liée à cette connexion</value>
+  </data>
+  <data name="Consent.TenantLabel" xml:space="preserve">
+    <value>Organisation</value>
+  </data>
+  <data name="Consent.NoTenant" xml:space="preserve">
+    <value>Vous n'êtes membre d'aucune organisation pouvant être reliée à un client IA.</value>
+  </data>
+  <data name="Consent.RightsLegend" xml:space="preserve">
+    <value>Droits accordés</value>
+  </data>
+  <data name="Consent.ReadTitle" xml:space="preserve">
+    <value>Lire les données autorisées</value>
+  </data>
+  <data name="Consent.ReadText" xml:space="preserve">
+    <value>Selon la politique IA de l'organisation et vos droits de membre.</value>
+  </data>
+  <data name="Consent.WriteTitle" xml:space="preserve">
+    <value>Préparer et demander des validations</value>
+  </data>
+  <data name="Consent.WriteText" xml:space="preserve">
+    <value>Avec confirmation humaine dans l'application.</value>
+  </data>
+  <data name="Consent.NoAdmin" xml:space="preserve">
+    <value>Aucun droit d'administration n'est accordé. Vous pourrez révoquer cette connexion à tout moment dans votre espace IA.</value>
+  </data>
+  <data name="Consent.Allow" xml:space="preserve">
+    <value>Autoriser</value>
+  </data>
+  <data name="Consent.Deny" xml:space="preserve">
+    <value>Refuser</value>
+  </data>
+  <data name="Consent.ErrorTitle" xml:space="preserve">
+    <value>Autorisation impossible</value>
+  </data>
+  <data name="Failure.TenantNotFound" xml:space="preserve">
+    <value>L'organisation est introuvable.</value>
+  </data>
+  <data name="Failure.ConversationNotFound" xml:space="preserve">
+    <value>La conversation est introuvable.</value>
+  </data>
+  <data name="Failure.ActionNotFound" xml:space="preserve">
+    <value>L'action est introuvable.</value>
+  </data>
+  <data name="Action.AttestationRequired" xml:space="preserve">
+    <value>L'attestation d'exactitude est requise avant transmission.</value>
+  </data>
+  <data name="Action.ArgumentsNoLongerValid" xml:space="preserve">
+    <value>Les arguments enregistrés ne sont plus valides.</value>
+  </data>
+  <data name="Action.UnknownStatus" xml:space="preserve">
+    <value>Statut d'action inconnu.</value>
+  </data>
+  <data name="Action.UnknownAccessMode" xml:space="preserve">
+    <value>Mode d'accès inconnu (ApiKey ou Mcp).</value>
+  </data>
+  <data name="Access.AdminOnlyActionLog" xml:space="preserve">
+    <value>Seul l'administrateur de l'organisation peut consulter le journal des actions.</value>
+  </data>
+  <data name="Access.AdminOnlyConnections" xml:space="preserve">
+    <value>Seul l'administrateur de l'organisation peut consulter les connexions de l'organisation.</value>
+  </data>
+  <data name="Access.AdminOnlyPolicyRead" xml:space="preserve">
+    <value>Seul l'administrateur de l'organisation peut consulter la politique IA.</value>
+  </data>
+  <data name="Access.AdminOnlyPolicyUpdate" xml:space="preserve">
+    <value>Seul l'administrateur de l'organisation peut modifier la politique IA.</value>
+  </data>
+  <data name="Access.AdminOnlySuspend" xml:space="preserve">
+    <value>Seul l'administrateur de l'organisation peut suspendre l'assistant.</value>
+  </data>
+  <data name="Access.AdminOnlyResume" xml:space="preserve">
+    <value>Seul l'administrateur de l'organisation peut réactiver l'assistant.</value>
+  </data>
+  <data name="Tool.ResultTooLarge" xml:space="preserve">
+    <value>Résultat trop volumineux (plus de {0} caractères) : demandez une page plus petite ou des filtres.</value>
+  </data>
+  <data name="Mcp.Refusal.PolicyMcpNotAllowed" xml:space="preserve">
+    <value>L'accès par clients IA externes n'est pas autorisé pour cette organisation. Le propriétaire doit l'activer dans la politique IA, puis relancez la demande.</value>
+  </data>
+  <data name="Mcp.Refusal.PolicyRule" xml:space="preserve">
+    <value>Cette action n'est pas autorisée par la politique IA de l'organisation. Le propriétaire doit l'autoriser, puis relancez la demande.</value>
+  </data>
+  <data name="Mcp.Refusal.InsufficientRight" xml:space="preserve">
+    <value>Votre rôle dans cette organisation ne permet pas cette action. Demandez à un administrateur de vous donner le droit nécessaire, puis relancez la demande.</value>
+  </data>
+  <data name="Mcp.Refusal.ScopeMissing" xml:space="preserve">
+    <value>La connexion de votre client IA ne couvre pas cette action. Reconnectez votre client en accordant les droits d'écriture, puis relancez la demande.</value>
+  </data>
+  <data name="Mcp.Refusal.AssistantSuspended" xml:space="preserve">
+    <value>L'assistant IA est suspendu pour cette organisation. Le propriétaire doit le réactiver, puis relancez la demande.</value>
+  </data>
+  <data name="Mcp.Refusal.AssistantDisabled" xml:space="preserve">
+    <value>L'assistant IA est désactivé pour cette organisation. Le propriétaire doit l'activer, puis relancez la demande.</value>
+  </data>
+  <data name="Mcp.Refusal.ConfirmationRequired" xml:space="preserve">
+    <value>Cette action doit être confirmée dans l'application avant d'être exécutée. Ouvrez le lien de confirmation, puis vérifiez le récapitulatif.</value>
+  </data>
+  <data name="Mcp.Refusal.ConnectionRevoked" xml:space="preserve">
+    <value>Cette connexion a été révoquée ou a expiré. Reconnectez votre client IA, puis relancez la demande.</value>
+  </data>
+  <data name="Mcp.Refusal.MemberRightMissing" xml:space="preserve">
+    <value>Cette action n'est pas permise pour votre compte dans cette organisation. Demandez à un administrateur de vérifier vos droits, puis relancez la demande.</value>
+  </data>
+  <data name="Mcp.Refusal.TenantAccessLost" xml:space="preserve">
+    <value>Vous n'avez plus accès à cette organisation : cette connexion ne peut plus agir pour elle.</value>
+  </data>
+  <data name="Mcp.Refusal.RateLimited" xml:space="preserve">
+    <value>Trop d'appels vers le serveur. Réessayez dans {0} secondes.</value>
+  </data>
+  <data name="Mcp.Refusal.ResultTooLarge" xml:space="preserve">
+    <value>Le résultat est trop volumineux. Demandez une page plus petite ou des filtres plus précis.</value>
+  </data>
+  <data name="Mcp.Refusal.InvalidArguments" xml:space="preserve">
+    <value>Les arguments de l'outil ne sont pas valides. Corrigez-les d'après le schéma de l'outil, puis relancez la demande.</value>
+  </data>
+  <data name="Mcp.Refusal.InvalidArgumentsDetail" xml:space="preserve">
+    <value>Les arguments de l'outil ne sont pas valides : {0} Corrigez-les d'après le schéma de l'outil, puis relancez la demande.</value>
+  </data>
+  <data name="Mcp.Refusal.UnknownCapability" xml:space="preserve">
+    <value>Cet outil n'existe pas. Consultez la liste des outils disponibles.</value>
+  </data>
+  <data name="Mcp.Refusal.ToolUnavailable" xml:space="preserve">
+    <value>L'outil n'a pas pu être exécuté.</value>
+  </data>
+  <data name="Policy.Conflict" xml:space="preserve">
+    <value>La politique IA a été modifiée entre-temps : rechargez-la et réessayez.</value>
+  </data>
+  <data name="Policy.RuleUnknown" xml:space="preserve">
+    <value>Une règle nomme une famille, un niveau ou une décision inconnus.</value>
+  </data>
+  <data name="Policy.NoCapability" xml:space="preserve">
+    <value>Aucune capacité n'est enregistrée pour {0} au niveau {1}.</value>
+  </data>
+  <data name="Policy.ExternalClientsNotProvider" xml:space="preserve">
+    <value>Les clients IA externes ne sont pas un fournisseur : utilisez leur réglage dédié.</value>
+  </data>
+  <data name="Policy.LocalNotOffered" xml:space="preserve">
+    <value>L'assistant local n'est pas proposé dans cet environnement : il ne peut pas être autorisé.</value>
+  </data>
+  <data name="Connection.NotFound" xml:space="preserve">
+    <value>Connexion introuvable.</value>
+  </data>
+  <data name="Connection.ProviderUnavailable" xml:space="preserve">
+    <value>Ce fournisseur n'est pas disponible sur cet environnement.</value>
+  </data>
+  <data name="Connection.KeyUnreadable" xml:space="preserve">
+    <value>La clé enregistrée ne peut pas être lue : ressaisissez-la.</value>
+  </data>
+  <data name="Connection.NoApiKeyProvider" xml:space="preserve">
+    <value>Ce fournisseur n'utilise pas de clé API : il se connecte par autorisation OAuth.</value>
+  </data>
+  <data name="Connection.ModelNotForProvider" xml:space="preserve">
+    <value>Ce modèle n'est pas disponible pour ce fournisseur.</value>
+  </data>
+  <data name="Connection.ConsentRequired" xml:space="preserve">
+    <value>Le consentement au transfert de données à ce fournisseur est requis.</value>
+  </data>
+  <data name="Connection.KeyRequired" xml:space="preserve">
+    <value>La clé API est requise.</value>
+  </data>
+  <data name="Connection.KeyTooShort" xml:space="preserve">
+    <value>La clé API est trop courte.</value>
+  </data>
+  <data name="Connection.ModelNotWithKey" xml:space="preserve">
+    <value>Ce modèle n'est pas disponible avec cette clé.</value>
+  </data>
+  <data name="Connection.ChooseModel" xml:space="preserve">
+    <value>Choisissez un modèle avant de tester la connexion.</value>
+  </data>
+  <data name="Connection.ChosenModelNotWithKey" xml:space="preserve">
+    <value>Le modèle choisi n'est pas disponible avec cette clé.</value>
+  </data>
+  <data name="Connection.TestSucceeded" xml:space="preserve">
+    <value>Connexion réussie : ce modèle peut appeler des outils.</value>
+  </data>
+  <data name="Connection.TestNoTools" xml:space="preserve">
+    <value>Connexion réussie, mais ce modèle n'appelle pas les outils : choisissez un autre modèle.</value>
+  </data>
+  <data name="Connection.KeyExpired" xml:space="preserve">
+    <value>Clé API expirée ou révoquée : créez-en une nouvelle.</value>
+  </data>
+  <data name="Connection.ChosenModelUnavailable" xml:space="preserve">
+    <value>Le modèle choisi est indisponible.</value>
+  </data>
+  <data name="Connection.QuotaExceeded" xml:space="preserve">
+    <value>Quota du fournisseur dépassé : réessayez plus tard.</value>
+  </data>
+  <data name="Connection.ProviderError" xml:space="preserve">
+    <value>Erreur du fournisseur : réessayez plus tard.</value>
+  </data>
+  <data name="Turn.ModelChanged" xml:space="preserve">
+    <value>Le modèle a changé ({0} -&gt; {1}) : démarrez une nouvelle conversation.</value>
+  </data>
+  <data name="Turn.LocalStatusUnknown" xml:space="preserve">
+    <value>Le statut de l'assistant local est inconnu.</value>
+  </data>
+  <data name="Turn.LocalNotReady" xml:space="preserve">
+    <value>L'assistant local n'est pas prêt.</value>
+  </data>
+  <data name="Turn.ToolLimit" xml:space="preserve">
+    <value>Limite de {0} appels d'outils atteinte pour ce tour. Reposez votre question pour continuer.</value>
+  </data>
+  <data name="Api.UnknownValue" xml:space="preserve">
+    <value>Valeur inconnue : {0}.</value>
+  </data>
+</root>

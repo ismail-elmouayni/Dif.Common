@@ -1,0 +1,147 @@
+@implements IDisposable
+
+@* Header entry of the assistant: the logo of the active provider (or its monogram) in the theme, a state dot and the number of confirmations
+   waiting for the member. A real button: aria-expanded and aria-controls point at the panel; the accessible name says provider, model and state.
+   It stays hidden while the caller has no usable provider. *@
+@if (_visible)
+{
+    <button type="button" id="aih-header-button" class="aih-button aih-header-button" data-state="@_stateKey"
+            aria-label="@_label" title="@_label" aria-expanded="@(Session.IsOpen ? "true" : "false")" aria-controls="aih-chat-panel"
+            @onclick="() => Session.Toggle()">
+        @if (AiViewHelpers.ProviderLogo(_provider, "light") is { } light)
+        {
+            <img class="aih-logo aih-logo--light" src="@light" alt="" width="102" height="34" aria-hidden="true" />
+            <img class="aih-logo aih-logo--dark" src="@AiViewHelpers.ProviderLogo(_provider, "dark")" alt="" width="102" height="34" aria-hidden="true" />
+        }
+        else
+        {
+            <span class="aih-monogram" aria-hidden="true">@AiViewHelpers.ProviderMonogram(_provider)</span>
+        }
+        @if (Session.PendingCount > 0)
+        {
+            <span class="aih-count" aria-hidden="true" data-testid="aih-pending-count">@Session.PendingCount</span>
+        }
+        <span class="aih-state-dot" aria-hidden="true"></span>
+    </button>
+}
+
+@code {
+    private readonly CancellationTokenSource _lifetime = new();
+    private AiConnectionResponse? _connection;
+    private bool _localReady;
+    private bool _visible;
+    private int _loadedGeneration = -1;
+
+    [Inject]
+    private IAiHarnessClient Client { get; set; } = default!;
+
+    [Inject]
+    private IAiTexts Texts { get; set; } = default!;
+
+    [Inject]
+    private AiChatSession Session { get; set; } = default!;
+
+    [Inject]
+    private IAiWebHost Host { get; set; } = default!;
+
+    [Inject]
+    private AiViewModelOptions ViewOptions { get; set; } = default!;
+
+    private string? _provider => _connection?.Provider ?? (_localReady ? ViewOptions.LocalProviderId : null);
+
+    private string _stateKey => Host.CurrentTenant is null ? "no-tenant"
+        : _connection is null ? (_localReady ? "ok" : "inactive")
+        : _connection.Status switch
+        {
+            AiNames.ConnectionStatuses.Connected => "ok",
+            AiNames.ConnectionStatuses.Connecting => "pending",
+            AiNames.ConnectionStatuses.NotConfigured => "inactive",
+            _ => "error",
+        };
+
+    private string _label
+    {
+        get
+        {
+            var title = Texts["chat.title"];
+            if (_connection is not null)
+            {
+                return $"{title}, {_connection.Provider} {_connection.ModelId}, {Texts[AiStatePresentation.ProviderState(_connection.Status, null).Key]}";
+            }
+
+            return _localReady ? $"{title}, {Texts["local.label.ready"]}" : title;
+        }
+    }
+
+    protected override void OnInitialized()
+    {
+        Session.Changed += OnChanged;
+        Host.TenantChanged += OnTenantChanged;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender || _loadedGeneration != Session.Generation)
+        {
+            await RefreshAsync();
+        }
+    }
+
+    /// <summary>
+    /// Reads the active connection, the local assistant when the tenant allows it, and the pending actions of the tenant (the shared count).
+    /// A failed call hides the button: the rest of the page never depends on the assistant.
+    /// </summary>
+    private async Task RefreshAsync()
+    {
+        var tenant = Host.CurrentTenant;
+        Session.SetTenant(tenant?.Id);
+        _loadedGeneration = Session.Generation;
+        try
+        {
+            var connections = await Client.ListConnectionsAsync(_lifetime.Token);
+            _connection = connections.IsSuccess ? connections.Value?.FirstOrDefault(item => item.IsActive) : null;
+            _localReady = tenant is { } current && await LocalReadyAsync(current.Id);
+            if (tenant is { } selected)
+            {
+                var pending = new AiPendingActionsViewModel(Client, Texts, Session);
+                await pending.LoadAsync(selected.Id, _lifetime.Token);
+            }
+        }
+        catch (OperationCanceledException) when (_lifetime.IsCancellationRequested)
+        {
+            return;
+        }
+
+        _visible = tenant is not null && (_connection is not null || _localReady);
+        await InvokeAsync(StateHasChanged);
+    }
+
+    private async Task<bool> LocalReadyAsync(Guid tenantId)
+    {
+        if (ViewOptions.LocalProviderId is not { } local)
+        {
+            return false;
+        }
+
+        var status = await Client.GetTenantStatusAsync(tenantId, _lifetime.Token);
+        if (!status.IsSuccess || status.Value is not { Enabled: true, Suspended: false } || !status.Value.AllowedProviders.Contains(local))
+        {
+            return false;
+        }
+
+        var local_ = await Client.GetLocalStatusAsync(tenantId, _lifetime.Token);
+        return local_.IsSuccess && local_.Value is { Offered: true, State: AiNames.LocalStates.Ready };
+    }
+
+    private void OnChanged() => _ = InvokeAsync(StateHasChanged);
+
+    private void OnTenantChanged() => _ = InvokeAsync(RefreshAsync);
+
+    public void Dispose()
+    {
+        Session.Changed -= OnChanged;
+        Host.TenantChanged -= OnTenantChanged;
+        _lifetime.Cancel();
+        _lifetime.Dispose();
+    }
+}

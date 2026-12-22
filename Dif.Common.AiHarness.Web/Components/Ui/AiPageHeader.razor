@@ -1,0 +1,35 @@
+@* Page header: title, one line of introduction and the single primary action on the right. A host template replaces the markup. *@
+@if (Options.PageHeader is { } template)
+{
+    @template(new AiPageHeaderModel(Title, Subtitle, Actions))
+}
+else
+{
+    <header class="aih-page-header">
+        <div class="aih-page-header-text">
+            <h1 class="aih-page-title">@Title</h1>
+            @if (Subtitle is not null)
+            {
+                <p class="aih-page-subtitle">@Subtitle</p>
+            }
+        </div>
+        @if (Actions is not null)
+        {
+            <div class="aih-page-actions">@Actions</div>
+        }
+    </header>
+}
+
+@code {
+    [Inject]
+    private AiHarnessWebOptions Options { get; set; } = default!;
+
+    [Parameter, EditorRequired]
+    public string Title { get; set; } = string.Empty;
+
+    [Parameter]
+    public string? Subtitle { get; set; }
+
+    [Parameter]
+    public RenderFragment? Actions { get; set; }
+}

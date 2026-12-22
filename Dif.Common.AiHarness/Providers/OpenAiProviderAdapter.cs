@@ -1,0 +1,159 @@
+namespace Dif.Common.AiHarness.Providers;
+
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using Dif.Common.AiHarness.Application.Providers;
+using Dif.Common.AiHarness.Domain.ValueObjects;
+
+/// <summary>
+/// OpenAI Responses adapter: <c>POST v1/responses</c> with function tools, and <c>GET v1/models</c>. The key travels in
+/// <c>Authorization: Bearer</c> on each call. A call comes back as a <c>function_call</c> item; its result goes back as a
+/// <c>function_call_output</c> item with the same <c>call_id</c>. The request shape is covered by fixtures; it must be confirmed against the
+/// current API documentation in the manual integration check (spec Q11, design section 8).
+/// </summary>
+public sealed class OpenAiProviderAdapter(HttpClient http) : IAiProviderAdapter
+{
+    public AiProviderId Provider => AiProviderId.OpenAI;
+
+    public async Task<IReadOnlyList<string>> ListModelIdsAsync(string? apiKey, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(apiKey);
+        using var request = new HttpRequestMessage(HttpMethod.Get, "v1/models");
+        request.Headers.Add("Authorization", $"Bearer {apiKey}");
+        using var document = await AiProviderHttp.SendAsync(http, request, cancellationToken);
+        // Embeddings, speech and image models are listed too; only the chat and generation ids are offered.
+        return AiProviderHttp.Items(document.RootElement, "data")
+            .Select(model => AiProviderHttp.ReadString(model, "id"))
+            .Where(OpenAiModelFilter.IsChatCapable)
+            .ToList();
+    }
+
+    public async Task<AiChatResponse> CompleteAsync(string? apiKey, AiChatRequest request, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(apiKey);
+        var body = new JsonObject
+        {
+            ["model"] = request.ModelId,
+            ["instructions"] = request.SystemPrompt,
+            ["input"] = new JsonArray(ToInput(request.Messages).ToArray()),
+            ["max_output_tokens"] = request.MaxOutputTokens,
+            ["store"] = false,
+            // Reasoning items come back encrypted, so the calls that follow them can be replayed with the reasoning they were made with.
+            ["include"] = new JsonArray("reasoning.encrypted_content"),
+        };
+        if (request.Tools.Count > 0)
+        {
+            body["tools"] = new JsonArray(request.Tools.Select(ToTool).ToArray());
+        }
+
+        using var httpRequest = new HttpRequestMessage(HttpMethod.Post, "v1/responses") { Content = AiProviderHttp.JsonContent(body) };
+        httpRequest.Headers.Add("Authorization", $"Bearer {apiKey}");
+        using var document = await AiProviderHttp.SendAsync(http, httpRequest, cancellationToken);
+        return ParseResponse(document.RootElement);
+    }
+
+    private static JsonObject ToTool(AiToolDeclaration tool) => new()
+    {
+        ["type"] = "function",
+        ["name"] = tool.Name,
+        ["description"] = tool.Description,
+        ["parameters"] = JsonNode.Parse(tool.InputSchema.ToJsonString()),
+    };
+
+    private static IEnumerable<JsonNode> ToInput(IReadOnlyList<AiChatMessage> messages)
+    {
+        foreach (var message in messages)
+        {
+            var role = message.Role == AiChatRole.Assistant ? "assistant" : "user";
+            foreach (var part in message.Parts)
+            {
+                switch (part)
+                {
+                    case AiTextPart text:
+                        yield return new JsonObject { ["role"] = role, ["content"] = text.Text };
+                        break;
+                    case AiToolCallPart call:
+                        foreach (var reasoning in ReasoningItems(call.ProviderMetadata))
+                        {
+                            yield return reasoning;
+                        }
+
+                        yield return new JsonObject
+                        {
+                            ["type"] = "function_call",
+                            ["call_id"] = call.Id,
+                            ["name"] = call.Name,
+                            ["arguments"] = call.ArgumentsJson,
+                        };
+                        break;
+                    case AiToolResultPart result:
+                        yield return new JsonObject
+                        {
+                            ["type"] = "function_call_output",
+                            ["call_id"] = result.ToolCallId,
+                            ["output"] = result.ResultJson,
+                        };
+                        break;
+                }
+            }
+        }
+    }
+
+    /// <summary>
+    /// The reasoning items stored with a call, as a JSON array text. They are returned by the API in the same output, just before the call they belong to.
+    /// </summary>
+    private static IEnumerable<JsonNode> ReasoningItems(string? metadata)
+    {
+        if (metadata is null || JsonNode.Parse(metadata) is not JsonArray items)
+        {
+            yield break;
+        }
+
+        foreach (var item in items)
+        {
+            if (item is not null)
+            {
+                yield return JsonNode.Parse(item.ToJsonString())!;
+            }
+        }
+    }
+
+    private static AiChatResponse ParseResponse(JsonElement root)
+    {
+        var parts = new List<AiPart>();
+        var pendingReasoning = new JsonArray();
+        foreach (var item in AiProviderHttp.Items(root, "output"))
+        {
+            var kind = AiProviderHttp.ReadString(item, "type");
+            if (kind == "reasoning")
+            {
+                pendingReasoning.Add(JsonNode.Parse(item.GetRawText()));
+            }
+            else if (kind == "message")
+            {
+                foreach (var content in AiProviderHttp.Items(item, "content"))
+                {
+                    if (AiProviderHttp.ReadString(content, "type") == "output_text")
+                    {
+                        parts.Add(new AiTextPart(AiProviderHttp.ReadString(content, "text")));
+                    }
+                }
+            }
+            else if (kind == "function_call")
+            {
+                var metadata = pendingReasoning.Count > 0 ? pendingReasoning.ToJsonString() : null;
+                pendingReasoning = new JsonArray();
+                parts.Add(new AiToolCallPart(
+                    AiProviderHttp.ReadString(item, "call_id"),
+                    AiProviderHttp.ReadString(item, "name"),
+                    AiProviderHttp.ReadString(item, "arguments") is { Length: > 0 } arguments ? arguments : "{}",
+                    metadata));
+            }
+        }
+
+        var usage = root.ValueKind == JsonValueKind.Object && root.TryGetProperty("usage", out var usageElement) ? usageElement : default;
+        return new AiChatResponse(
+            parts,
+            new AiUsage(AiProviderHttp.ReadLong(usage, "input_tokens"), AiProviderHttp.ReadLong(usage, "output_tokens")));
+    }
+}

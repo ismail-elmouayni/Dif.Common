@@ -1,0 +1,20 @@
+@* The confirmation page of one AI action: the deep link of an external client or of a notification. Nothing runs from this page until the member
+   presses the approve button in the card. *@
+<AiPageHeader Title="@Texts["confirm.page.title"]" Subtitle="@Texts["confirm.page.subtitle"]" />
+
+<div class="aih-confirm-page">
+    <AiConfirmationCard TenantId="TenantId" ActionId="ActionId" />
+</div>
+
+@code {
+    [Inject]
+    private IAiTexts Texts { get; set; } = default!;
+
+    /// <summary>The tenant of the action.</summary>
+    [Parameter, EditorRequired]
+    public Guid TenantId { get; set; }
+
+    /// <summary>The action to confirm.</summary>
+    [Parameter, EditorRequired]
+    public Guid ActionId { get; set; }
+}

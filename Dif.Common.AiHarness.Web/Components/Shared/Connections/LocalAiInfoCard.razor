@@ -1,0 +1,49 @@
+@* Information card of the local assistant: what "local" means and does not promise, the model identity and the readiness as text. It has no
+   field: no key, no account, no endpoint. *@
+<section class="aih-local-card" aria-labelledby="@_titleId" data-testid="aih-local-card">
+    <div class="aih-local-head">
+        <h3 id="@_titleId">@Texts["local.card.title"]</h3>
+        @if (Status is { Provisional: true })
+        {
+            <span class="aih-local-provisional" data-testid="aih-local-provisional">@Texts["local.card.provisional"]</span>
+        }
+    </div>
+
+    <dl class="aih-local-model" data-testid="aih-local-model">
+        <div>
+            <dt>@Texts["local.card.model"]</dt>
+            <dd>@(Status?.ModelId ?? Texts["local.card.unverifiedModel"])</dd>
+        </div>
+        <div>
+            <dt>@Texts["local.card.version"]</dt>
+            <dd>@(Status?.ModelVersion ?? Texts["local.card.unverifiedVersion"])</dd>
+        </div>
+        <div>
+            <dt>@Texts["local.card.quantization"]</dt>
+            <dd>@(Status?.Quantization ?? Texts["local.card.unverifiedVersion"])</dd>
+        </div>
+    </dl>
+
+    <p class="aih-local-state">
+        <AiStatusPill Label="@Texts[AiStatePresentation.LocalStateLabelKey(Status?.State)]" Tone="@AiStatePresentation.LocalStateTone(Status?.State)" />
+    </p>
+
+    <ul class="aih-local-facts">
+        <li>@Texts["local.card.fact.local"]</li>
+        <li>@Texts["local.card.fact.noExternal"]</li>
+        <li>@Texts["local.card.fact.noOffline"]</li>
+        <li>@Texts["local.card.fact.download"]</li>
+    </ul>
+    <p class="aih-hint">@Texts["local.card.noKey"]</p>
+</section>
+
+@code {
+    private readonly string _titleId = $"aih-local-title-{Guid.NewGuid():N}";
+
+    [Inject]
+    private IAiTexts Texts { get; set; } = default!;
+
+    /// <summary>The local status, or null when it is not known yet.</summary>
+    [Parameter]
+    public LocalAiStatusResponse? Status { get; set; }
+}

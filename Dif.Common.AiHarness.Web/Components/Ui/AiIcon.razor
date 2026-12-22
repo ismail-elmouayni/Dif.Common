@@ -1,0 +1,8 @@
+@* Icon of the package, drawn from the sprite wwwroot/icons/aih-sprite.svg. Decorative: hidden from assistive technology. *@
+<svg class="aih-icon" aria-hidden="true" focusable="false"><use href="_content/Dif.Common.AiHarness.Web/icons/aih-sprite.svg#aih-@Name" /></svg>
+
+@code {
+    /// <summary>The symbol name without the <c>aih-</c> prefix, for example <c>user</c>.</summary>
+    [Parameter, EditorRequired]
+    public string Name { get; set; } = string.Empty;
+}

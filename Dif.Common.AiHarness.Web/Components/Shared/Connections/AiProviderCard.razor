@@ -1,0 +1,321 @@
+@implements IDisposable
+
+@* One provider of the guided onboarding. The card shows the provider state as text and, when opened, a four-step wizard: consent, the key (write-only,
+   cleared once saved, only its last characters are ever shown again), the model with its test, then the summary. Every step heading takes the focus
+   when the step changes, results are announced through live regions, and a deletion needs a confirmation dialog. *@
+<section class="aih-card aih-provider" aria-labelledby="@_titleId" data-provider="@Card.Provider">
+    <header class="aih-provider-head">
+        <h3 class="aih-card-title" id="@_titleId">@Card.Info.DisplayName</h3>
+        <div class="aih-provider-state">
+            <AiStatusPill Label="@Card.StateLabel" Tone="@Card.StateTone" />
+            @if (Card.Connection is { IsActive: true })
+            {
+                <AiStatusPill Label="@Texts["provider.active"]" Tone="AiTone.Success" />
+            }
+        </div>
+        <button type="button" class="aih-button aih-button--secondary aih-button--sm" aria-expanded="@(Card.Expanded ? "true" : "false")"
+                aria-controls="@(Card.Expanded ? _panelId : null)" data-testid="aih-provider-toggle-@Card.Provider" @onclick="() => Card.ToggleAsync()">@Card.ToggleLabel</button>
+    </header>
+
+    @if (!Card.Expanded)
+    {
+        <p class="aih-provider-summary">@Card.SummaryText</p>
+    }
+    else
+    {
+        <div id="@_panelId" class="aih-wizard">
+            <ol class="aih-stepper" aria-label="@Card.Info.DisplayName">
+                @for (var index = 1; index <= _stepNames.Length; index++)
+                {
+                    var number = index;
+                    <li class="aih-stepper-item" data-state="@StepState(number)" aria-current="@(Card.Step == number ? "step" : null)">
+                        <span class="aih-stepper-number" aria-hidden="true">@number</span>
+                        <span>@Texts[_stepNames[number - 1]]</span>
+                    </li>
+                }
+            </ol>
+
+            @if (Card.Notice is { } notice)
+            {
+                <p class="aih-alert aih-alert--info" role="status">@notice</p>
+            }
+
+            @if (Card.ActionError is { } actionError)
+            {
+                <div class="aih-alert aih-alert--error" role="alert" data-testid="aih-action-error-@Card.Provider">
+                    <p>@actionError</p>
+                </div>
+            }
+
+            @switch (Card.Step)
+            {
+                case 1:
+                    <section class="aih-step" aria-labelledby="aih-step-title-@_id">
+                        <h4 class="aih-step-title" id="aih-step-title-@_id" tabindex="-1" @ref="_stepHeading">@Texts["provider.step.key"]</h4>
+                        <p>
+                            <a class="aih-button aih-button--primary" href="@Card.Info.KeyPageUrl" target="_blank" rel="noopener noreferrer" data-testid="aih-key-page-@Card.Provider">
+                                @Texts.Format("provider.key.openPage", Card.Info.DisplayName)<span class="aih-visually-hidden"> @Texts["provider.key.newTab"]</span>
+                            </a>
+                        </p>
+                        <ol class="aih-key-steps">
+                            <li>@Texts["provider.key.step1"]</li>
+                            <li>@Texts["provider.key.step2"]</li>
+                            <li>@Texts["provider.key.step3"]</li>
+                            <li>@Texts["provider.key.step4"]</li>
+                        </ol>
+                        <aside class="aih-billing" aria-label="@Texts["provider.billing"]">
+                            <AiIcon Name="info" />
+                            <p data-testid="aih-billing-@Card.Provider">@Card.Info.BillingNotice</p>
+                        </aside>
+                        <div class="aih-consent" data-testid="aih-consent-text">
+                            <p>
+                                <strong>@Texts.Format("consent.send.title", Card.Info.DisplayName)</strong>
+                                @Texts.Format("consent.send.text", Card.Info.DisplayName)
+                            </p>
+                            @if (Card.Connection?.ConsentedAt is { } consentedAt)
+                            {
+                                <p class="aih-hint">@Texts.Format("provider.consent.saved", AiViewHelpers.FormatDate(consentedAt))</p>
+                            }
+                        </div>
+                        <div class="aih-field">
+                            <label class="aih-check">
+                                <input type="checkbox" id="aih-consent-@_id" data-testid="aih-consent-@Card.Provider" @bind="Card.Consent"
+                                       aria-required="true" aria-describedby="aih-consent-help-@_id" disabled="@Card.Busy" />
+                                <span>@Texts.Format("provider.consent.label", Card.Info.DisplayName)</span>
+                            </label>
+                            @if (!Card.Consent)
+                            {
+                                <p id="aih-consent-help-@_id" class="aih-hint">@Texts["provider.consent.help"]</p>
+                            }
+                            @if (Card.ConsentError is { } consentError)
+                            {
+                                <p class="aih-error" role="alert" data-testid="aih-consent-error-@Card.Provider">@consentError</p>
+                            }
+                        </div>
+                        <div class="aih-actions">
+                            <button type="button" class="aih-button aih-button--primary" disabled="@(!Card.Consent)" @onclick="() => Card.GoToKeyStep()">@Texts["common.next"]</button>
+                        </div>
+                    </section>
+                    break;
+
+                case 2:
+                    <section class="aih-step" aria-labelledby="aih-step-title-@_id">
+                        <h4 class="aih-step-title" id="aih-step-title-@_id" tabindex="-1" @ref="_stepHeading">@Texts["provider.step.paste"]</h4>
+                        <form class="aih-key-form" @onsubmit="() => Card.SaveKeyAsync()" @onsubmit:preventDefault>
+                            <div class="aih-field">
+                                <label for="aih-key-@_id">@Texts.Format("provider.key.label", Card.Info.DisplayName)</label>
+                                <div class="aih-key-input">
+                                    <input id="aih-key-@_id" type="@(Card.ShowKey ? "text" : "password")" autocomplete="off" autocapitalize="none"
+                                           spellcheck="false" value="@Card.ApiKey" @oninput="e => Card.OnKeyInput(e.Value?.ToString())" disabled="@Card.Busy"
+                                           aria-invalid="@(Card.KeyError is null ? null : "true")" aria-describedby="@_keyDescribedBy" />
+                                    <button type="button" class="aih-button aih-button--secondary aih-button--sm" aria-pressed="@(Card.ShowKey ? "true" : "false")"
+                                            aria-controls="aih-key-@_id" disabled="@Card.Busy" @onclick="() => Card.ToggleShowKey()">
+                                        @(Card.ShowKey ? Texts["provider.key.hide"] : Texts["provider.key.show"])
+                                    </button>
+                                </div>
+                                <p id="aih-key-help-@_id" class="aih-hint">@Texts["provider.key.help"]</p>
+                                @if (Card.KeyWarning)
+                                {
+                                    <p id="aih-key-warning-@_id" class="aih-hint aih-warning" role="status" data-testid="aih-key-warning-@Card.Provider">
+                                        @Texts["provider.key.warning"]
+                                    </p>
+                                }
+                                @if (Card.KeyError is { } keyError)
+                                {
+                                    <p id="aih-key-error-@_id" class="aih-error" data-testid="aih-key-error-@Card.Provider">@keyError</p>
+                                }
+                            </div>
+
+                            @if (Card.FormError is not null || Card.KeyError is not null)
+                            {
+                                <div class="aih-alert aih-alert--error" role="alert" data-testid="aih-save-error-@Card.Provider">
+                                    @if (Card.FormError is { } formError)
+                                    {
+                                        <p>@formError</p>
+                                    }
+                                </div>
+                            }
+
+                            <p class="aih-busy" role="status" aria-live="polite">@(Card.Busy ? Texts.Format("provider.key.verifying", Card.Info.DisplayName) : string.Empty)</p>
+
+                            <div class="aih-actions">
+                                <button type="button" class="aih-button aih-button--secondary" disabled="@Card.Busy" @onclick="() => Card.GoToConsentStep()">@Texts["common.previous"]</button>
+                                <button type="submit" class="aih-button aih-button--primary" disabled="@Card.Busy" aria-busy="@(Card.Busy ? "true" : "false")">
+                                    @(Card.Busy ? Texts["provider.key.verifyingButton"] : Texts["provider.key.verifyAndSave"])
+                                </button>
+                            </div>
+                        </form>
+                    </section>
+                    break;
+
+                case 3:
+                    <section class="aih-step" aria-labelledby="aih-step-title-@_id">
+                        <h4 class="aih-step-title" id="aih-step-title-@_id" tabindex="-1" @ref="_stepHeading">@Texts["provider.step.model"]</h4>
+
+                        @if (Card.ModelsLoading)
+                        {
+                            <p class="aih-loading" role="status" aria-busy="true">@Texts["provider.models.loading"]</p>
+                        }
+                        else if (Card.ModelsError is { } modelsError)
+                        {
+                            <div class="aih-alert aih-alert--error" role="alert" data-testid="aih-models-error-@Card.Provider">
+                                <p>@modelsError</p>
+                            </div>
+                        }
+                        else if (Card.OrderedModels.Count == 0)
+                        {
+                            <p class="aih-hint">@Texts["provider.models.empty"]</p>
+                        }
+                        else
+                        {
+                            <div class="aih-field">
+                                <label for="aih-model-select-@_id">@Texts["provider.models.pick"]</label>
+                                <select id="aih-model-select-@_id" data-testid="aih-model-select-@Card.Provider" value="@(Card.PickedModelId ?? string.Empty)"
+                                        @onchange="e => Card.PickModel(e.Value?.ToString())" disabled="@Card.Busy" aria-describedby="aih-model-help-@_id">
+                                    <option value="">@Texts["provider.models.choose"]</option>
+                                    @foreach (var model in Card.OrderedModels)
+                                    {
+                                        <option value="@model.Id" data-compatibility="@model.Compatibility" @key="model.Id">@OptionLabel(model)</option>
+                                    }
+                                </select>
+                                <p id="aih-model-help-@_id" class="aih-hint">@Texts["provider.models.help"]</p>
+                            </div>
+
+                            @if (Card.PickedModel is { } picked)
+                            {
+                                <div class="aih-model" data-testid="aih-model-detail-@Card.Provider" data-model="@picked.Id" data-compatibility="@picked.Compatibility">
+                                    <div class="aih-model-main">
+                                        <span class="aih-model-name">@picked.DisplayName</span>
+                                        <AiStatusPill Label="@Texts[AiStatePresentation.CompatibilityKey(picked.Compatibility)]"
+                                                      Tone="@AiStatePresentation.CompatibilityTone(picked.Compatibility)" />
+                                        @if (picked.Id == Card.RecommendedId)
+                                        {
+                                            <AiStatusPill Label="@Texts["provider.models.recommended"]" Tone="AiTone.Info" />
+                                        }
+                                        @if (picked.Id == Card.Models?.SelectedModelId)
+                                        {
+                                            <span class="aih-model-chosen">@Texts["provider.models.chosen"]</span>
+                                        }
+                                    </div>
+                                    <p class="aih-model-note">@Card.ModelNote(picked)</p>
+                                </div>
+                            }
+                        }
+
+                        <div class="aih-result" role="status" aria-live="polite" data-testid="aih-result-@Card.Provider">
+                            @if (Card.Result is { } result)
+                            {
+                                <p class="@(Card.ResultIsError ? "aih-result-error" : "aih-result-ok")">@result</p>
+                            }
+                        </div>
+
+                        <div class="aih-actions">
+                            <button type="button" class="aih-button aih-button--secondary" disabled="@(Card.Busy || Card.PickedModel is null)"
+                                    aria-busy="@(Card.Testing ? "true" : "false")" data-testid="aih-test-@Card.Provider" @onclick="() => Card.TestPickedModelAsync()">
+                                @(Card.Testing ? Texts["provider.testing"] : Texts["provider.test"])
+                            </button>
+                            <button type="button" class="aih-button aih-button--secondary" disabled="@Card.Busy" @onclick="() => Card.RefreshModelsAsync()">@Texts["provider.models.refresh"]</button>
+                            <button type="button" class="aih-button aih-button--primary" disabled="@(Card.Busy || !Card.CanActivatePicked)" @onclick="() => Card.ActivateAsync()">@Texts["provider.activate"]</button>
+                        </div>
+                        @if (Card.ActivateHint is { } hint)
+                        {
+                            <p id="aih-activate-hint-@_id" class="aih-hint">@hint</p>
+                        }
+
+                        <div class="aih-actions aih-actions-secondary">
+                            <button type="button" class="aih-button aih-button--secondary" disabled="@Card.Busy" @onclick="() => Card.GoToKeyStep()">@Texts["provider.replaceKey"]</button>
+                            <button type="button" id="@_deleteButtonId" class="aih-button aih-button--danger" disabled="@Card.Busy" @onclick="() => Card.AskDelete()">@Texts["provider.delete"]</button>
+                        </div>
+                    </section>
+                    break;
+
+                default:
+                    <section class="aih-step" aria-labelledby="aih-step-title-@_id">
+                        <h4 class="aih-step-title" id="aih-step-title-@_id" tabindex="-1" @ref="_stepHeading">@Texts["provider.step.summary"]</h4>
+                        <dl class="aih-summary-list" data-testid="aih-summary-@Card.Provider">
+                            <dt>@Texts["provider.summary.provider"]</dt>
+                            <dd>@Card.Info.DisplayName</dd>
+                            <dt>@Texts["provider.summary.model"]</dt>
+                            <dd>@(Card.SelectedModelName ?? Texts["provider.summary.noModelChosen"])</dd>
+                            <dt>@Texts["provider.summary.state"]</dt>
+                            <dd><AiStatusPill Label="@Card.StateLabel" Tone="@Card.StateTone" /></dd>
+                            <dt>@Texts["provider.summary.key"]</dt>
+                            <dd>@(Card.Connection is null ? Texts["provider.summary.noKey"] : Texts.Format("provider.summary.keyStored", Card.Connection.KeyHint))</dd>
+                            <dt>@Texts["provider.summary.assistant"]</dt>
+                            <dd>@(Card.Connection is { IsActive: true } ? Texts["provider.summary.assistantUses"] : Texts["provider.summary.assistantNotUses"])</dd>
+                        </dl>
+
+                        <div class="aih-actions">
+                            @if (Card.Connection is not { IsActive: true } && Card.CanActivate)
+                            {
+                                <button type="button" class="aih-button aih-button--primary" disabled="@Card.Busy" @onclick="() => Card.ActivateAsync()">@Texts["provider.activate"]</button>
+                            }
+                            <button type="button" class="aih-button aih-button--secondary" disabled="@Card.Busy" @onclick="() => Card.GoToModelStepAsync()">@Texts["provider.changeModel"]</button>
+                            <button type="button" class="aih-button aih-button--secondary" disabled="@Card.Busy" @onclick="() => Card.GoToKeyStep()">@Texts["provider.replaceKey"]</button>
+                            <button type="button" id="@_deleteButtonId" class="aih-button aih-button--danger" disabled="@Card.Busy" @onclick="() => Card.AskDelete()">@Texts["provider.delete"]</button>
+                        </div>
+                    </section>
+                    break;
+            }
+        </div>
+    }
+
+    @if (Card.ConfirmDelete)
+    {
+        <AiConfirmDialog Title="@Texts.Format("provider.delete.title", Card.Info.DisplayName)" Message="@Texts.Format("provider.delete.message", Card.Info.DisplayName)" ConfirmLabel="@Texts["provider.delete.confirm"]"
+                         CancelLabel="@Texts["common.cancel"]" Busy="Card.Busy" Danger="true" ReturnFocusId="@_deleteButtonId"
+                         OnConfirm="() => Card.DeleteAsync()" OnCancel="() => Card.CancelDelete()" />
+    }
+</section>
+
+@code {
+    private static readonly string[] _stepNames = ["provider.step.key", "provider.step.paste", "provider.step.model", "provider.step.summary"];
+
+    private readonly string _id = Guid.NewGuid().ToString("N");
+    private readonly string _titleId;
+    private readonly string _panelId;
+    private readonly string _deleteButtonId;
+    private ElementReference _stepHeading;
+
+    public AiProviderCard()
+    {
+        _titleId = $"aih-provider-title-{_id}";
+        _panelId = $"aih-panel-{_id}";
+        _deleteButtonId = $"aih-provider-delete-{_id}";
+    }
+
+    [Inject]
+    private IAiTexts Texts { get; set; } = default!;
+
+    /// <summary>The ViewModel of the card: one per provider, created by the view.</summary>
+    [Parameter, EditorRequired]
+    public AiProviderCardViewModel Card { get; set; } = null!;
+
+    private string? _keyDescribedBy => string.Join(
+        " ",
+        new[]
+        {
+            $"aih-key-help-{_id}",
+            Card.KeyWarning ? $"aih-key-warning-{_id}" : null,
+            Card.KeyError is null ? null : $"aih-key-error-{_id}",
+        }.Where(item => item is not null));
+
+    protected override void OnInitialized() => Card.PropertyChanged += OnChanged;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (Card.TakeStepFocus() && _stepHeading.Context is not null)
+        {
+            await _stepHeading.FocusAsync();
+        }
+    }
+
+    private void OnChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs args) => _ = InvokeAsync(StateHasChanged);
+
+    private string StepState(int number) => number == Card.Step ? "current" : number < Card.Step ? "done" : "todo";
+
+    private string OptionLabel(AiConnectionModelResponse model) =>
+        Texts.Format("provider.model.option", model.DisplayName, Texts[AiStatePresentation.CompatibilityKey(model.Compatibility)]);
+
+    public void Dispose() => Card.PropertyChanged -= OnChanged;
+}

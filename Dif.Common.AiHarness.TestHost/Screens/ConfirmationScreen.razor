@@ -1,0 +1,11 @@
+@page "/screens/tenants/{TenantId:guid}/actions/{ActionId:guid}/confirm"
+
+<AiActionConfirmView TenantId="TenantId" ActionId="ActionId" />
+
+@code {
+    [Parameter]
+    public Guid TenantId { get; set; }
+
+    [Parameter]
+    public Guid ActionId { get; set; }
+}

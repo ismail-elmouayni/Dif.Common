@@ -1,0 +1,171 @@
+@* Confirmation of an AI action. Everything shown comes from the snapshot of the action, never from the model text. Nothing runs until the member
+   presses the approve button; an attestation needs the member's own checkbox. The heading takes the focus when a decision is asked. *@
+<section class="aih-confirm" aria-labelledby="@_headingId" data-testid="aih-confirm" data-status="@_vm.Action?.Status">
+    @if (_vm.LoadFailed)
+    {
+        <p class="aih-alert aih-alert--error" role="alert">@Texts["confirm.loadError"]</p>
+    }
+    else if (_vm.Action is null)
+    {
+        <p role="status" aria-busy="true">@Texts["confirm.loading"]</p>
+    }
+    else
+    {
+        <header class="aih-confirm-head">
+            <h3 id="@_headingId" tabindex="-1" @ref="_heading">@_vm.Title</h3>
+            <AiStatusPill Label="@_vm.StatusText" Tone="@_vm.StatusTone" />
+        </header>
+
+        <div class="aih-confirm-body">
+            <div class="aih-confirm-summary">
+                <p class="aih-confirm-subtitle">@Texts["confirm.summary"]</p>
+                @if (_vm.Action.Lines.Count > 0)
+                {
+                    <dl class="aih-confirm-lines" data-testid="aih-confirm-lines">
+                        @foreach (var line in _vm.Action.Lines)
+                        {
+                            <div>
+                                <dt>@line.Label</dt>
+                                <dd>@line.Value</dd>
+                            </div>
+                        }
+                    </dl>
+                }
+            </div>
+
+            <div class="aih-confirm-decision">
+                <p class="aih-confirm-subtitle">@Texts["confirm.decision"]</p>
+                @if (_vm.Action.Consequences.Count > 0)
+                {
+                    <div class="aih-confirm-section">
+                        <AiIcon Name="alert" />
+                        <div>
+                            <p class="aih-confirm-subtitle">@Texts["confirm.consequences"]</p>
+                            <ul>
+                                @foreach (var consequence in _vm.Action.Consequences)
+                                {
+                                    <li>@consequence</li>
+                                }
+                            </ul>
+                        </div>
+                    </div>
+                }
+
+                @if (_vm.ReasonText is { } reason)
+                {
+                    <p class="aih-confirm-reason" data-testid="aih-confirm-reason">@reason</p>
+                }
+
+                @if (_vm.Action.ResultSummary is { } summary)
+                {
+                    <p class="aih-confirm-result">@Texts["confirm.result"] @summary</p>
+                }
+
+                @if (_vm.Action.ExpiresAt is { } expires && _vm.Action.Status == AiNames.ActionStatuses.AwaitingConfirmation)
+                {
+                    <p class="aih-confirm-expiry">@Texts.Format("confirm.expiry", AiViewHelpers.FormatDateTime(expires))</p>
+                }
+            </div>
+        </div>
+
+        <AiReviewReport Items="_vm.Findings" Checks="_vm.Checks" />
+
+        @if (_vm.Error is { } error)
+        {
+            <div class="aih-alert aih-alert--error aih-confirm-error" role="alert" data-testid="aih-confirm-error">
+                <strong>@Texts["confirm.error.title"]</strong>
+                <p>@error</p>
+            </div>
+        }
+
+        @if (_vm.Action.Status == AiNames.ActionStatuses.AwaitingConfirmation)
+        {
+            <footer class="aih-confirm-footer">
+                <div class="aih-confirm-safety">
+                    <AiIcon Name="lock" />
+                    <p>@Texts["confirm.safety"]</p>
+                </div>
+                @if (_vm.Action.RequiresAttestation)
+                {
+                    <div class="aih-field aih-confirm-attest">
+                        <label>
+                            <input type="checkbox" data-testid="aih-attest" checked="@_vm.Attested" disabled="@_vm.Busy"
+                                   @onchange="e => _vm.SetAttested(e.Value is true)" />
+                            @Texts["confirm.attest"]
+                        </label>
+                    </div>
+                }
+                <div class="aih-actions aih-confirm-actions">
+                    <button type="button" class="aih-button aih-button--secondary" data-testid="aih-confirm-refuse" disabled="@_vm.Busy"
+                            @onclick="() => _vm.RefuseAsync()">@Texts["confirm.reject"]</button>
+                    <button type="button" class="aih-button aih-button--primary" data-testid="aih-confirm-approve"
+                            disabled="@(!_vm.CanDecide)" aria-busy="@(_vm.Busy ? "true" : "false")"
+                            @onclick="() => _vm.ApproveAsync()">@(_vm.Busy ? Texts["confirm.approving"] : Texts["confirm.approve"])</button>
+                </div>
+            </footer>
+        }
+        else if (_vm.Action.Status == AiNames.ActionStatuses.NeedsVerification)
+        {
+            <footer class="aih-confirm-footer">
+                <div class="aih-actions aih-confirm-actions">
+                    <button type="button" class="aih-button aih-button--secondary" data-testid="aih-confirm-recheck" disabled="@_vm.Busy"
+                            @onclick="() => _vm.RecheckAsync()">@Texts["confirm.recheck"]</button>
+                </div>
+            </footer>
+        }
+    }
+</section>
+
+@code {
+    private readonly string _headingId = $"aih-confirm-{Guid.NewGuid():N}";
+    private ElementReference _heading;
+    private AiConfirmationViewModel _vm = null!;
+    private Guid? _loadedAction;
+    private bool _focusOnLoad;
+
+    [Inject]
+    private IAiHarnessClient Client { get; set; } = default!;
+
+    [Inject]
+    private IAiTexts Texts { get; set; } = default!;
+
+    /// <summary>The tenant of the action.</summary>
+    [Parameter, EditorRequired]
+    public Guid TenantId { get; set; }
+
+    /// <summary>The action to confirm.</summary>
+    [Parameter, EditorRequired]
+    public Guid ActionId { get; set; }
+
+    /// <summary>Raised after each decision attempt, so that the host reloads its lists (pending actions, the mention that opened the card).</summary>
+    [Parameter]
+    public EventCallback OnDecided { get; set; }
+
+    protected override void OnInitialized()
+    {
+        _vm = new AiConfirmationViewModel(Client, Texts);
+        _vm.PropertyChanged += (_, _) => _ = InvokeAsync(StateHasChanged);
+        _vm.DecisionAttempted += () => OnDecided.HasDelegate ? OnDecided.InvokeAsync() : Task.CompletedTask;
+    }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (_loadedAction == ActionId)
+        {
+            return;
+        }
+
+        _loadedAction = ActionId;
+        _focusOnLoad = true;
+        await _vm.LoadAsync(TenantId, ActionId);
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_focusOnLoad && _vm.Action?.Status == AiNames.ActionStatuses.AwaitingConfirmation && _heading.Context is not null)
+        {
+            _focusOnLoad = false;
+            await _heading.FocusAsync();
+        }
+    }
+}

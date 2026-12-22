@@ -1,0 +1,565 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:element name="root" msdata:IsDataSet="true" />
+  </xsd:schema>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="common.close" xml:space="preserve"><value>Fermer</value></data>
+  <data name="common.cancel" xml:space="preserve"><value>Annuler</value></data>
+  <data name="common.delete" xml:space="preserve"><value>Supprimer</value></data>
+  <data name="common.save" xml:space="preserve"><value>Enregistrer</value></data>
+  <data name="common.retry" xml:space="preserve"><value>Réessayer</value></data>
+  <data name="common.loading" xml:space="preserve"><value>Chargement…</value></data>
+  <data name="common.none" xml:space="preserve"><value>Aucun</value></data>
+  <data name="common.unavailable" xml:space="preserve"><value>Le service IA est indisponible. Réessayez plus tard.</value></data>
+  <data name="common.previous" xml:space="preserve"><value>Précédent</value></data>
+  <data name="common.next" xml:space="preserve"><value>Suivant</value></data>
+  <data name="common.page" xml:space="preserve"><value>Page {0} sur {1}</value></data>
+  <data name="common.noAnswer" xml:space="preserve"><value>La réponse n'a pas été reçue. L'état réel est relu.</value></data>
+  <data name="common.forbidden" xml:space="preserve"><value>Vous n'avez pas le droit de faire cela.</value></data>
+  <data name="chat.title" xml:space="preserve"><value>Assistant IA</value></data>
+  <data name="chat.resize" xml:space="preserve"><value>Ajuster la largeur de l'assistant</value></data>
+  <data name="chat.model" xml:space="preserve"><value>Modèle :</value></data>
+  <data name="chat.model.unverified" xml:space="preserve"><value>non vérifié</value></data>
+  <data name="chat.delegation" xml:space="preserve"><value>Délégation : {0}</value></data>
+  <data name="chat.delegation.none" xml:space="preserve"><value>Aucun droit accordé à l'assistant pour cette organisation.</value></data>
+  <data name="chat.delegation.allowed" xml:space="preserve"><value>Autorisé : {0}</value></data>
+  <data name="chat.delegation.confirmed" xml:space="preserve"><value>sur confirmation : {0}</value></data>
+  <data name="chat.provider.choice" xml:space="preserve"><value>Fournisseur de la nouvelle conversation</value></data>
+  <data name="chat.provider.hint" xml:space="preserve"><value>Le fournisseur est fixé au démarrage de la conversation.</value></data>
+  <data name="chat.provider.local" xml:space="preserve"><value>Assistant local (sans clé)</value></data>
+  <data name="chat.new" xml:space="preserve"><value>Nouvelle conversation</value></data>
+  <data name="chat.history" xml:space="preserve"><value>Historique</value></data>
+  <data name="chat.history.empty" xml:space="preserve"><value>Aucune conversation pour cette organisation.</value></data>
+  <data name="chat.history.item" xml:space="preserve"><value>Conversation du {0} ({1})</value></data>
+  <data name="chat.history.delete" xml:space="preserve"><value>Supprimer la conversation du {0}</value></data>
+  <data name="chat.history.localNote" xml:space="preserve"><value>Supprime l'historique local uniquement ; le fournisseur peut conserver les échanges.</value></data>
+  <data name="chat.log" xml:space="preserve"><value>Échanges</value></data>
+  <data name="chat.empty" xml:space="preserve"><value>Posez une question sur votre organisation : données visibles, actions proposées ou état des démarches.</value></data>
+  <data name="chat.thinking" xml:space="preserve"><value>L'assistant réfléchit…</value></data>
+  <data name="chat.composer.label" xml:space="preserve"><value>Message à l'assistant</value></data>
+  <data name="chat.composer.hint" xml:space="preserve"><value>Entrée envoie, Maj+Entrée ajoute une ligne.</value></data>
+  <data name="chat.stop" xml:space="preserve"><value>Arrêter</value></data>
+  <data name="chat.send" xml:space="preserve"><value>Envoyer</value></data>
+  <data name="chat.notice.localDenied" xml:space="preserve"><value>L'assistant local n'est pas autorisé pour cette organisation : demandez au propriétaire de l'organisation de l'ajouter à la politique IA.</value></data>
+  <data name="chat.notice.openPolicy" xml:space="preserve"><value>Ouvrir la politique IA</value></data>
+  <data name="chat.turn.limitReached" xml:space="preserve"><value>Limite atteinte pour ce tour.</value></data>
+  <data name="chat.turn.stopped" xml:space="preserve"><value>Génération arrêtée.</value></data>
+  <data name="chat.turn.providerError" xml:space="preserve"><value>Erreur du fournisseur.</value></data>
+  <data name="chat.turn.awaitingConfirmation" xml:space="preserve"><value>Confirmation requise avant exécution.</value></data>
+  <data name="chat.turn.disabled" xml:space="preserve"><value>L'assistant est désactivé pour cette organisation.</value></data>
+  <data name="local.section.title" xml:space="preserve"><value>Assistant local, sans clé</value></data>
+  <data name="local.queue" xml:space="preserve"><value>Si l'assistant local est occupé, votre demande peut attendre dans une file avant d'être traitée ou refusée.</value></data>
+  <data name="local.what" xml:space="preserve"><value>Ce que signifie « local »</value></data>
+  <data name="local.card.title" xml:space="preserve"><value>Assistant local</value></data>
+  <data name="local.card.provisional" xml:space="preserve"><value>provisoire, non validé</value></data>
+  <data name="local.card.model" xml:space="preserve"><value>Modèle</value></data>
+  <data name="local.card.version" xml:space="preserve"><value>Version</value></data>
+  <data name="local.card.quantization" xml:space="preserve"><value>Quantification</value></data>
+  <data name="local.card.unverifiedModel" xml:space="preserve"><value>non vérifié</value></data>
+  <data name="local.card.unverifiedVersion" xml:space="preserve"><value>non vérifiée</value></data>
+  <data name="local.card.fact.local" xml:space="preserve"><value>« Local » signifie que le modèle s'exécute dans l'environnement géré par la plateforme, pas nécessairement sur votre poste.</value></data>
+  <data name="local.card.fact.noExternal" xml:space="preserve"><value>Aucune donnée de conversation ni de données de l'organisation n'est envoyée à un fournisseur d'inférence externe.</value></data>
+  <data name="local.card.fact.noOffline" xml:space="preserve"><value>Aucun fonctionnement hors ligne du navigateur n'est promis.</value></data>
+  <data name="local.card.fact.download" xml:space="preserve"><value>L'image du service et les poids du modèle se téléchargent à l'installation ; cette dépendance réseau est documentée séparément de l'usage.</value></data>
+  <data name="local.card.noKey" xml:space="preserve"><value>Aucune clé API ni aucun compte IA à saisir : l'accès est fourni par la plateforme.</value></data>
+  <data name="local.state.ready" xml:space="preserve"><value>Assistant local prêt.</value></data>
+  <data name="local.state.loading" xml:space="preserve"><value>Chargement du modèle local en cours : réessayez dans quelques instants.</value></data>
+  <data name="local.state.modelMissing" xml:space="preserve"><value>Modèle local absent du service : les poids doivent être préparés puis le service redémarré.</value></data>
+  <data name="local.state.incompatible" xml:space="preserve"><value>Modèle local incompatible : l'empreinte du modèle ne correspond pas à la version attendue.</value></data>
+  <data name="local.state.insufficientResources" xml:space="preserve"><value>Ressources insuffisantes pour le modèle local (mémoire). L'assistant ne peut pas répondre.</value></data>
+  <data name="local.state.busy" xml:space="preserve"><value>Assistant local occupé : réessayez dans un instant.</value></data>
+  <data name="local.state.inferenceError" xml:space="preserve"><value>Assistant local indisponible : erreur du service d'inférence. Aucun autre fournisseur n'est utilisé.</value></data>
+  <data name="local.state.unknown" xml:space="preserve"><value>État de l'assistant local indisponible. Aucun autre fournisseur n'est utilisé.</value></data>
+  <data name="local.notValidated" xml:space="preserve"><value>Le modèle local n'est pas encore validé : activez le mode évaluation ou attendez la sélection validée. Aucun autre fournisseur n'est utilisé.</value></data>
+  <data name="local.disabled" xml:space="preserve"><value>Assistant local non proposé sur cet environnement.</value></data>
+  <data name="local.label.ready" xml:space="preserve"><value>prêt</value></data>
+  <data name="local.label.loading" xml:space="preserve"><value>chargement</value></data>
+  <data name="local.label.modelMissing" xml:space="preserve"><value>modèle absent</value></data>
+  <data name="local.label.incompatible" xml:space="preserve"><value>modèle incompatible</value></data>
+  <data name="local.label.insufficientResources" xml:space="preserve"><value>ressources insuffisantes</value></data>
+  <data name="local.label.busy" xml:space="preserve"><value>occupé</value></data>
+  <data name="local.label.inferenceError" xml:space="preserve"><value>erreur</value></data>
+  <data name="local.label.unknown" xml:space="preserve"><value>état inconnu</value></data>
+  <data name="message.kind.user" xml:space="preserve"><value>Vous</value></data>
+  <data name="message.kind.assistant" xml:space="preserve"><value>Assistant</value></data>
+  <data name="message.kind.toolCall" xml:space="preserve"><value>Consultation</value></data>
+  <data name="message.kind.toolResult" xml:space="preserve"><value>Résultat</value></data>
+  <data name="message.kind.confirmation" xml:space="preserve"><value>Confirmation requise</value></data>
+  <data name="message.kind.proposal" xml:space="preserve"><value>Proposition non vérifiée</value></data>
+  <data name="message.kind.notice" xml:space="preserve"><value>Avis</value></data>
+  <data name="confirm.title" xml:space="preserve"><value>Confirmer : {0}</value></data>
+  <data name="confirm.loadError" xml:space="preserve"><value>Impossible de charger cette action. Rechargez le panneau pour réessayer.</value></data>
+  <data name="confirm.loading" xml:space="preserve"><value>Chargement du récapitulatif…</value></data>
+  <data name="confirm.summary" xml:space="preserve"><value>Récapitulatif de l'action</value></data>
+  <data name="confirm.decision" xml:space="preserve"><value>Ce que vous autorisez</value></data>
+  <data name="confirm.consequences" xml:space="preserve"><value>Conséquences à vérifier</value></data>
+  <data name="confirm.result" xml:space="preserve"><value>Résultat : {0}</value></data>
+  <data name="confirm.expiry" xml:space="preserve"><value>À confirmer avant le {0}</value></data>
+  <data name="confirm.safety" xml:space="preserve"><value>Seul votre accord ici autorise l'exécution. Votre client IA ne peut pas confirmer à votre place.</value></data>
+  <data name="confirm.attest" xml:space="preserve"><value>Je certifie que les montants ci-dessus sont exacts.</value></data>
+  <data name="confirm.approve" xml:space="preserve"><value>Confirmer et exécuter</value></data>
+  <data name="confirm.approving" xml:space="preserve"><value>Traitement en cours…</value></data>
+  <data name="confirm.recheck" xml:space="preserve"><value>Vérifier l'état</value></data>
+  <data name="confirm.error.title" xml:space="preserve"><value>Impossible de traiter votre demande</value></data>
+  <data name="confirm.error.forbidden" xml:space="preserve"><value>Cette action n'est plus autorisée.</value></data>
+  <data name="confirm.error.generic" xml:space="preserve"><value>L'action n'a pas pu être traitée.</value></data>
+  <data name="confirm.error.recheck" xml:space="preserve"><value>La vérification n'a pas pu être faite. Réessayez plus tard.</value></data>
+  <data name="confirm.error.noAnswer" xml:space="preserve"><value>La réponse n'a pas été reçue. L'état réel de l'action est relu.</value></data>
+  <data name="confirm.notFound" xml:space="preserve"><value>Action introuvable. Elle n'existe pas ou n'est pas accessible avec votre compte. Rien n'a été exécuté.</value></data>
+  <data name="confirm.page.title" xml:space="preserve"><value>Confirmer une action IA</value></data>
+  <data name="confirm.page.subtitle" xml:space="preserve"><value>Vérifiez le récapitulatif et les conséquences avant de donner votre accord.</value></data>
+  <data name="confirm.page.loading" xml:space="preserve"><value>Chargement de l'action…</value></data>
+  <data name="confirm.page.back" xml:space="preserve"><value>Retour à l'assistant IA</value></data>
+  <data name="confirm.page.loadError" xml:space="preserve"><value>Impossible de charger cette action. Réessayez plus tard. Rien n'a été exécuté.</value></data>
+  <data name="confirm.finding.title" xml:space="preserve"><value>Rapport de contrôle</value></data>
+  <data name="action.status.proposed" xml:space="preserve"><value>Proposée</value></data>
+  <data name="action.status.awaitingConfirmation" xml:space="preserve"><value>En attente de confirmation</value></data>
+  <data name="action.status.refused" xml:space="preserve"><value>Refusée</value></data>
+  <data name="action.status.running" xml:space="preserve"><value>En cours</value></data>
+  <data name="action.status.succeeded" xml:space="preserve"><value>Réussie</value></data>
+  <data name="action.status.failed" xml:space="preserve"><value>Échouée</value></data>
+  <data name="action.status.needsVerification" xml:space="preserve"><value>À vérifier</value></data>
+  <data name="finding.severity.warning" xml:space="preserve"><value>Avertissement</value></data>
+  <data name="finding.severity.info" xml:space="preserve"><value>Information</value></data>
+  <data name="finding.source.ai" xml:space="preserve"><value>Signalé par l'IA</value></data>
+  <data name="finding.source.server" xml:space="preserve"><value>Contrôle automatique</value></data>
+  <data name="finding.code.unknown" xml:space="preserve"><value>Autre incohérence</value></data>
+  <data name="connections.title" xml:space="preserve"><value>Assistant IA</value></data>
+  <data name="connections.subtitle" xml:space="preserve"><value>Reliez votre compte Claude, OpenAI ou Gemini en quatre étapes simples.</value></data>
+  <data name="connections.loading" xml:space="preserve"><value>Chargement de vos connexions…</value></data>
+  <data name="connections.loadError" xml:space="preserve"><value>Vos connexions IA n'ont pas pu être chargées. Réessayez plus tard.</value></data>
+  <data name="connections.intro" xml:space="preserve"><value>Votre clé reste chiffrée et n'est jamais réaffichée. Vous pouvez supprimer une connexion à tout moment.</value></data>
+  <data name="connections.noProvider" xml:space="preserve"><value>Aucun fournisseur d'IA n'est disponible pour le moment.</value></data>
+  <data name="connections.mcp.title" xml:space="preserve"><value>Connexions MCP</value></data>
+  <data name="connections.mcp.connect" xml:space="preserve"><value>Connecter mon assistant IA (MCP)</value></data>
+  <data name="connections.mcp.loadError" xml:space="preserve"><value>Les connexions MCP n'ont pas pu être chargées.</value></data>
+  <data name="provider.stepper" xml:space="preserve"><value>Étapes de la connexion à {0}</value></data>
+  <data name="provider.step.key" xml:space="preserve"><value>Obtenir ma clé API</value></data>
+  <data name="provider.step.paste" xml:space="preserve"><value>Coller ma clé</value></data>
+  <data name="provider.step.model" xml:space="preserve"><value>Choisir le modèle</value></data>
+  <data name="provider.step.summary" xml:space="preserve"><value>Résumé</value></data>
+  <data name="provider.active" xml:space="preserve"><value>Actif dans l'assistant</value></data>
+  <data name="provider.state.notConfigured" xml:space="preserve"><value>Non configuré</value></data>
+  <data name="provider.state.connected" xml:space="preserve"><value>Connecté</value></data>
+  <data name="provider.state.revoked" xml:space="preserve"><value>Clé refusée</value></data>
+  <data name="provider.state.modelUnavailable" xml:space="preserve"><value>Modèle indisponible</value></data>
+  <data name="provider.state.providerError" xml:space="preserve"><value>Erreur du fournisseur</value></data>
+  <data name="provider.state.connecting" xml:space="preserve"><value>Vérification en cours</value></data>
+  <data name="provider.state.modelIncompatible" xml:space="preserve"><value>Modèle incompatible</value></data>
+  <data name="provider.state.modelToTest" xml:space="preserve"><value>Modèle à tester</value></data>
+  <data name="provider.summary.none" xml:space="preserve"><value>Aucun compte relié. Dépliez la carte pour commencer.</value></data>
+  <data name="provider.summary.connected" xml:space="preserve"><value>Modèle : {0}. Clé enregistrée, se termine par •••• {1}.</value></data>
+  <data name="provider.key.openPage" xml:space="preserve"><value>Ouvrir la page {0}</value></data>
+  <data name="provider.key.newTab" xml:space="preserve"><value> (s'ouvre dans un nouvel onglet)</value></data>
+  <data name="provider.key.step1" xml:space="preserve"><value>Connectez-vous à votre compte sur le site, ou créez-en un.</value></data>
+  <data name="provider.key.step2" xml:space="preserve"><value>Créez une nouvelle clé API et donnez-lui un nom, par exemple « Assistant ».</value></data>
+  <data name="provider.key.step3" xml:space="preserve"><value>Copiez la clé complète. Elle n'est affichée qu'une seule fois.</value></data>
+  <data name="provider.key.step4" xml:space="preserve"><value>Revenez ici : vous la collerez à l'étape suivante.</value></data>
+  <data name="provider.billing" xml:space="preserve"><value>Facturation</value></data>
+  <data name="provider.consent.saved" xml:space="preserve"><value>Accord enregistré le {0}.</value></data>
+  <data name="provider.consent.label" xml:space="preserve"><value>J'accepte que les messages et les données nécessaires à l'assistant soient transmis à {0}.</value></data>
+  <data name="provider.consent.help" xml:space="preserve"><value>Cochez cette case pour continuer.</value></data>
+  <data name="provider.consent.error" xml:space="preserve"><value>Cochez la case d'accord à l'étape 1 avant d'enregistrer.</value></data>
+  <data name="provider.key.label" xml:space="preserve"><value>Clé API de {0}</value></data>
+  <data name="provider.key.help" xml:space="preserve"><value>Elle est chiffrée et n'est jamais réaffichée après l'enregistrement.</value></data>
+  <data name="provider.key.warning" xml:space="preserve"><value>Ne partagez jamais cette clé.</value></data>
+  <data name="provider.key.show" xml:space="preserve"><value>Afficher la clé</value></data>
+  <data name="provider.key.hide" xml:space="preserve"><value>Masquer la clé</value></data>
+  <data name="provider.key.empty" xml:space="preserve"><value>Collez votre clé API avant d'enregistrer.</value></data>
+  <data name="provider.key.verifying" xml:space="preserve"><value>Vérification de la clé auprès de {0}…</value></data>
+  <data name="provider.key.verifyAndSave" xml:space="preserve"><value>Vérifier et enregistrer</value></data>
+  <data name="provider.key.verifyingButton" xml:space="preserve"><value>Vérification en cours…</value></data>
+  <data name="provider.key.openPageAlt" xml:space="preserve"><value>Si besoin, ouvrez la page de {0}</value></data>
+  <data name="provider.key.saved" xml:space="preserve"><value>Clé enregistrée. Choisissez maintenant le modèle à utiliser.</value></data>
+  <data name="provider.key.error" xml:space="preserve"><value>L'enregistrement n'a pas abouti. Réessayez plus tard.</value></data>
+  <data name="provider.models.loading" xml:space="preserve"><value>Chargement de la liste des modèles…</value></data>
+  <data name="provider.models.empty" xml:space="preserve"><value>Aucun modèle n'a été trouvé pour cette clé. Actualisez la liste, ou remplacez la clé si le problème continue.</value></data>
+  <data name="provider.models.error" xml:space="preserve"><value>La liste des modèles n'a pas pu être chargée.</value></data>
+  <data name="provider.models.pick" xml:space="preserve"><value>Modèle à utiliser</value></data>
+  <data name="provider.models.choose" xml:space="preserve"><value>Choisissez un modèle…</value></data>
+  <data name="provider.models.help" xml:space="preserve"><value>Les modèles compatibles avec l'assistant sont listés en premier.</value></data>
+  <data name="provider.models.recommended" xml:space="preserve"><value>Recommandé</value></data>
+  <data name="provider.models.chosen" xml:space="preserve"><value>Modèle choisi</value></data>
+  <data name="provider.models.refresh" xml:space="preserve"><value>Actualiser la liste</value></data>
+  <data name="provider.models.refreshError" xml:space="preserve"><value>La liste n'a pas pu être actualisée.</value></data>
+  <data name="provider.model.option" xml:space="preserve"><value>{0} — {1}</value></data>
+  <data name="provider.model.testedOn" xml:space="preserve"><value>Testé le {0}. Compatible avec l'assistant.</value></data>
+  <data name="provider.model.compatible" xml:space="preserve"><value>Compatible avec l'assistant.</value></data>
+  <data name="provider.model.incompatible" xml:space="preserve"><value>Ne peut pas être utilisé : ce modèle n'arrive pas à utiliser les outils de l'assistant. Choisissez un autre modèle.</value></data>
+  <data name="provider.model.untested" xml:space="preserve"><value>Pas encore testé. Lancez le test avant de l'activer.</value></data>
+  <data name="provider.compat.compatible" xml:space="preserve"><value>Compatible</value></data>
+  <data name="provider.compat.incompatible" xml:space="preserve"><value>Incompatible</value></data>
+  <data name="provider.compat.notTested" xml:space="preserve"><value>Non testé</value></data>
+  <data name="provider.test" xml:space="preserve"><value>Tester</value></data>
+  <data name="provider.testing" xml:space="preserve"><value>Test en cours…</value></data>
+  <data name="provider.test.error" xml:space="preserve"><value>Le test n'a pas pu être fait.</value></data>
+  <data name="provider.test.errorPrefix" xml:space="preserve"><value>Erreur : {0}</value></data>
+  <data name="provider.activate" xml:space="preserve"><value>Activer ce modèle</value></data>
+  <data name="provider.activate.chooseFirst" xml:space="preserve"><value>Choisissez un modèle dans la liste, puis testez-le pour pouvoir l'activer.</value></data>
+  <data name="provider.activate.incompatible" xml:space="preserve"><value>Le modèle choisi ne peut pas être activé. Choisissez un modèle compatible.</value></data>
+  <data name="provider.activate.testFirst" xml:space="preserve"><value>Testez le modèle choisi pour pouvoir l'activer.</value></data>
+  <data name="provider.activate.done" xml:space="preserve"><value>Modèle activé. L'assistant utilise maintenant ce fournisseur.</value></data>
+  <data name="provider.activate.error" xml:space="preserve"><value>L'activation n'a pas abouti.</value></data>
+  <data name="provider.replaceKey" xml:space="preserve"><value>Remplacer la clé</value></data>
+  <data name="provider.changeModel" xml:space="preserve"><value>Changer de modèle</value></data>
+  <data name="provider.delete" xml:space="preserve"><value>Supprimer la connexion</value></data>
+  <data name="provider.delete.title" xml:space="preserve"><value>Supprimer la connexion à {0} ?</value></data>
+  <data name="provider.delete.confirm" xml:space="preserve"><value>Oui, supprimer la connexion</value></data>
+  <data name="provider.delete.done" xml:space="preserve"><value>Connexion supprimée. La clé enregistrée a été effacée.</value></data>
+  <data name="provider.delete.error" xml:space="preserve"><value>La suppression n'a pas abouti.</value></data>
+  <data name="provider.summary.provider" xml:space="preserve"><value>Fournisseur</value></data>
+  <data name="provider.summary.model" xml:space="preserve"><value>Modèle</value></data>
+  <data name="provider.summary.noModelChosen" xml:space="preserve"><value>Aucun modèle choisi</value></data>
+  <data name="provider.summary.state" xml:space="preserve"><value>État</value></data>
+  <data name="provider.summary.key" xml:space="preserve"><value>Clé</value></data>
+  <data name="provider.summary.noKey" xml:space="preserve"><value>Aucune clé enregistrée</value></data>
+  <data name="provider.summary.keyStored" xml:space="preserve"><value>Enregistrée, se termine par •••• {0}. Elle n'est jamais affichée.</value></data>
+  <data name="provider.summary.assistant" xml:space="preserve"><value>Assistant</value></data>
+  <data name="provider.summary.assistantUses" xml:space="preserve"><value>Ce fournisseur est utilisé par l'assistant.</value></data>
+  <data name="provider.summary.assistantNotUses" xml:space="preserve"><value>Non utilisé par l'assistant pour le moment.</value></data>
+  <data name="mcp.state.connected" xml:space="preserve"><value>Connecté</value></data>
+  <data name="mcp.state.revoked" xml:space="preserve"><value>Révoquée</value></data>
+  <data name="mcp.state.expired" xml:space="preserve"><value>Expirée</value></data>
+  <data name="mcp.state.assistantSuspended" xml:space="preserve"><value>Assistant suspendu par l'organisation</value></data>
+  <data name="mcp.state.assistantDisabled" xml:space="preserve"><value>Assistant désactivé pour l'organisation</value></data>
+  <data name="mcp.state.notAllowed" xml:space="preserve"><value>Accès MCP non autorisé</value></data>
+  <data name="mcp.state.unknown" xml:space="preserve"><value>État inconnu</value></data>
+  <data name="mcp.notConnected" xml:space="preserve"><value>Non connecté</value></data>
+  <data name="mcp.unavailable" xml:space="preserve"><value>Non disponible sur cet environnement.</value></data>
+  <data name="mcp.transferNotice" xml:space="preserve"><value>Vos questions et les données que vos outils lisent sont transmises au fournisseur de votre client IA (Claude, ChatGPT ou autre), selon les conditions de votre abonnement, et non celles du mode par clé API. La plateforme ne contrôle pas ce fournisseur.</value></data>
+  <data name="mcp.scope.read" xml:space="preserve"><value>lecture</value></data>
+  <data name="mcp.scope.write" xml:space="preserve"><value>modification (confirmée dans l'assistant)</value></data>
+  <data name="mcp.mode.mcp" xml:space="preserve"><value>MCP</value></data>
+  <data name="mcp.mode.apiKey" xml:space="preserve"><value>Clé API</value></data>
+  <data name="mcp.empty" xml:space="preserve"><value>Aucune connexion pour le moment.</value></data>
+  <data name="mcp.revoke" xml:space="preserve"><value>Révoquer</value></data>
+  <data name="mcp.revoke.confirm" xml:space="preserve"><value>Révoquer cette connexion ? Son prochain appel sera refusé.</value></data>
+  <data name="mcp.revoke.done" xml:space="preserve"><value>La connexion a été révoquée.</value></data>
+  <data name="mcp.revoke.error" xml:space="preserve"><value>La connexion n'a pas pu être révoquée.</value></data>
+  <data name="mcp.readOnly" xml:space="preserve"><value>Lecture seule. Les droits de chaque connexion sont ceux accordés par son membre, qui peut la révoquer depuis son compte.</value></data>
+  <data name="policy.title" xml:space="preserve"><value>Politique IA de l'organisation</value></data>
+  <data name="policy.subtitle" xml:space="preserve"><value>Ce que l'assistant peut lire et faire dans cette organisation. Rien n'est autorisé par défaut, pas même la lecture.</value></data>
+  <data name="policy.loading" xml:space="preserve"><value>Chargement de la politique IA…</value></data>
+  <data name="policy.forbidden" xml:space="preserve"><value>Seul le propriétaire de l'organisation peut gérer la politique IA. Demandez-lui de l'ajuster.</value></data>
+  <data name="policy.loadError" xml:space="preserve"><value>La politique IA n'a pas pu être chargée.</value></data>
+  <data name="policy.activation" xml:space="preserve"><value>Activation</value></data>
+  <data name="policy.suspendedSince" xml:space="preserve"><value>Suspendu depuis le {0}. Les nouvelles actions IA sont arrêtées.</value></data>
+  <data name="policy.enabled" xml:space="preserve"><value>Activé pour cette organisation.</value></data>
+  <data name="policy.disabled" xml:space="preserve"><value>Désactivé pour cette organisation.</value></data>
+  <data name="policy.resume" xml:space="preserve"><value>Reprendre l'assistant</value></data>
+  <data name="policy.suspend" xml:space="preserve"><value>Suspendre immédiatement</value></data>
+  <data name="policy.resumed" xml:space="preserve"><value>L'assistant est repris pour cette organisation.</value></data>
+  <data name="policy.suspended" xml:space="preserve"><value>L'assistant est suspendu : les nouvelles actions IA sont arrêtées. Les actions déjà exécutées ne sont pas annulées.</value></data>
+  <data name="policy.stateError" xml:space="preserve"><value>Le changement d'état n'a pas pu être fait.</value></data>
+  <data name="policy.settings" xml:space="preserve"><value>Réglages</value></data>
+  <data name="policy.enable" xml:space="preserve"><value>Assistant activé pour cette organisation</value></data>
+  <data name="policy.providers" xml:space="preserve"><value>Fournisseurs autorisés</value></data>
+  <data name="policy.local" xml:space="preserve"><value>Assistant local (sans clé)</value></data>
+  <data name="policy.localHelper" xml:space="preserve"><value>L'assistant local ne demande aucune clé. Il n'est proposé que si la plateforme l'offre sur cet environnement.</value></data>
+  <data name="policy.mcp" xml:space="preserve"><value>Autoriser les clients IA externes (MCP)</value></data>
+  <data name="policy.mcp.warning" xml:space="preserve"><value>Un client IA externe lit les données autorisées au nom de son membre et peut transmettre ces données à son propre fournisseur.</value></data>
+  <data name="policy.rights" xml:space="preserve"><value>Droits par famille et niveau d'action</value></data>
+  <data name="policy.rights.note" xml:space="preserve"><value>Chaque droit est le minimum entre cette politique et les droits du membre. Les niveaux Validation et Transmission exigent toujours une confirmation humaine.</value></data>
+  <data name="policy.rights.region" xml:space="preserve"><value>Grille des droits, défilable</value></data>
+  <data name="policy.rights.caption" xml:space="preserve"><value>Droits de l'assistant par famille et niveau d'action</value></data>
+  <data name="policy.rights.family" xml:space="preserve"><value>Famille</value></data>
+  <data name="policy.rights.alwaysConfirmed" xml:space="preserve"><value>Confirmation humaine toujours requise.</value></data>
+  <data name="policy.rights.notAvailable" xml:space="preserve"><value>Non disponible</value></data>
+  <data name="policy.save" xml:space="preserve"><value>Enregistrer la politique</value></data>
+  <data name="policy.saved" xml:space="preserve"><value>Politique IA enregistrée.</value></data>
+  <data name="policy.saveError" xml:space="preserve"><value>La politique n'a pas pu être enregistrée. Vérifiez les droits sélectionnés.</value></data>
+  <data name="policy.mcpConnections" xml:space="preserve"><value>Connexions MCP de l'organisation</value></data>
+  <data name="policy.actions" xml:space="preserve"><value>Actions IA de l'organisation</value></data>
+  <data name="policy.audit.mode" xml:space="preserve"><value>Mode</value></data>
+  <data name="policy.audit.allModes" xml:space="preserve"><value>Tous les modes</value></data>
+  <data name="policy.audit.findingsOnly" xml:space="preserve"><value>Avec incohérence</value></data>
+  <data name="policy.audit.loading" xml:space="preserve"><value>Chargement de l'audit…</value></data>
+  <data name="policy.audit.empty" xml:space="preserve"><value>Aucune action IA enregistrée pour cette organisation.</value></data>
+  <data name="policy.audit.caption" xml:space="preserve"><value>Audit des actions IA, plus récentes d'abord</value></data>
+  <data name="policy.audit.region" xml:space="preserve"><value>Audit des actions IA, défilable</value></data>
+  <data name="policy.audit.error" xml:space="preserve"><value>L'audit des actions IA n'a pas pu être chargé.</value></data>
+  <data name="policy.audit.date" xml:space="preserve"><value>Date</value></data>
+  <data name="policy.audit.member" xml:space="preserve"><value>Membre</value></data>
+  <data name="policy.audit.declaredClient" xml:space="preserve"><value>Client déclaré</value></data>
+  <data name="policy.audit.providerModel" xml:space="preserve"><value>Fournisseur et modèle</value></data>
+  <data name="policy.audit.capability" xml:space="preserve"><value>Capacité</value></data>
+  <data name="policy.audit.decision" xml:space="preserve"><value>Décision</value></data>
+  <data name="policy.audit.status" xml:space="preserve"><value>Statut</value></data>
+  <data name="policy.audit.summary" xml:space="preserve"><value>Résumé</value></data>
+  <data name="policy.audit.findings" xml:space="preserve"><value>Incohérences</value></data>
+  <data name="policy.audit.none" xml:space="preserve"><value>Aucun</value></data>
+  <data name="level.read" xml:space="preserve"><value>Lecture</value></data>
+  <data name="level.notify" xml:space="preserve"><value>Notification</value></data>
+  <data name="level.propose" xml:space="preserve"><value>Proposition</value></data>
+  <data name="level.prepare" xml:space="preserve"><value>Préparation</value></data>
+  <data name="level.validate" xml:space="preserve"><value>Validation</value></data>
+  <data name="level.transmit" xml:space="preserve"><value>Transmission</value></data>
+  <data name="decision.forbidden" xml:space="preserve"><value>Interdit</value></data>
+  <data name="decision.requireConfirmation" xml:space="preserve"><value>Confirmation requise</value></data>
+  <data name="decision.allowed" xml:space="preserve"><value>Autorisé</value></data>
+  <data name="local.checking" xml:space="preserve">
+    <value>Vérification de l'assistant local en cours…</value>
+  </data>
+  <data name="chat.notice.noTenant" xml:space="preserve">
+    <value>Choisissez une organisation pour utiliser l'assistant.</value>
+  </data>
+  <data name="chat.notice.suspended" xml:space="preserve">
+    <value>L'assistant est suspendu par l'administrateur de cette organisation. Les fonctions manuelles restent disponibles.</value>
+  </data>
+  <data name="chat.notice.disabled" xml:space="preserve">
+    <value>L'assistant n'est pas activé pour cette organisation. Demandez à son administrateur de l'activer.</value>
+  </data>
+  <data name="chat.notice.noConnection" xml:space="preserve">
+    <value>Aucune connexion IA active. Configurez votre clé dans votre compte.</value>
+  </data>
+  <data name="chat.notice.configure" xml:space="preserve">
+    <value>Configurer mon accès IA</value>
+  </data>
+  <data name="chat.error.create" xml:space="preserve">
+    <value>La conversation n'a pas pu être créée.</value>
+  </data>
+  <data name="chat.error.send" xml:space="preserve">
+    <value>Le message n'a pas pu être envoyé.</value>
+  </data>
+  <data name="chat.error.noAnswer" xml:space="preserve">
+    <value>La réponse de l'assistant n'a pas été reçue. Les échanges enregistrés sont relus.</value>
+  </data>
+  <data name="chat.error.stop" xml:space="preserve">
+    <value>L'arrêt n'a pas pu être demandé.</value>
+  </data>
+  <data name="chat.error.delete" xml:space="preserve">
+    <value>La conversation n'a pas pu être supprimée.</value>
+  </data>
+  <data name="chat.error.unavailable" xml:space="preserve">
+    <value>Le service de l'assistant est indisponible. Les autres fonctions restent disponibles.</value>
+  </data>
+  <data name="provider.models.unavailable" xml:space="preserve">
+    <value>La liste des modèles n'a pas pu être chargée : le service IA est indisponible.</value>
+  </data>
+  <data name="provider.models.refreshUnavailable" xml:space="preserve">
+    <value>La liste n'a pas pu être actualisée : le service IA est indisponible.</value>
+  </data>
+  <data name="provider.activate.unavailable" xml:space="preserve">
+    <value>L'activation n'a pas pu être faite : le service IA est indisponible.</value>
+  </data>
+  <data name="provider.delete.unavailable" xml:space="preserve">
+    <value>La suppression n'a pas pu être faite : le service IA est indisponible.</value>
+  </data>
+  <data name="provider.test.unavailable" xml:space="preserve">
+    <value>Le test n'a pas pu être fait : le service IA est indisponible.</value>
+  </data>
+  <data name="provider.test.verdict.compatible" xml:space="preserve">
+    <value>compatible</value>
+  </data>
+  <data name="provider.test.verdict.incompatible" xml:space="preserve">
+    <value>incompatible</value>
+  </data>
+  <data name="provider.test.verdict.notRun" xml:space="preserve">
+    <value>test non effectué</value>
+  </data>
+  <data name="provider.test.result" xml:space="preserve">
+    <value>{0} : {1}. {2}</value>
+  </data>
+  <data name="provider.toggle.collapse" xml:space="preserve">
+    <value>Réduire</value>
+  </data>
+  <data name="provider.toggle.connect" xml:space="preserve">
+    <value>Connecter</value>
+  </data>
+  <data name="provider.toggle.manage" xml:space="preserve">
+    <value>Gérer</value>
+  </data>
+  <data name="confirm.status.awaitingConfirmation" xml:space="preserve">
+    <value>Aucune action n'est exécutée sans votre confirmation.</value>
+  </data>
+  <data name="confirm.status.running" xml:space="preserve">
+    <value>Exécution en cours.</value>
+  </data>
+  <data name="confirm.status.succeeded" xml:space="preserve">
+    <value>Action exécutée : état vérifié par l'application.</value>
+  </data>
+  <data name="confirm.status.failed" xml:space="preserve">
+    <value>L'action a échoué. Aucune autre tentative n'est lancée.</value>
+  </data>
+  <data name="confirm.status.needsVerification" xml:space="preserve">
+    <value>L'état réel n'est pas certain : vérifiez-le avant toute nouvelle action.</value>
+  </data>
+  <data name="confirm.status.refused" xml:space="preserve">
+    <value>L'action a été refusée.</value>
+  </data>
+  <data name="confirm.status.proposed" xml:space="preserve">
+    <value>Proposition enregistrée, en attente de traitement.</value>
+  </data>
+  <data name="confirm.reason.user_declined" xml:space="preserve">
+    <value>Refusée par vous. Aucune écriture ni transmission n'a été faite.</value>
+  </data>
+  <data name="confirm.reason.data_changed" xml:space="preserve">
+    <value>Les données ont changé depuis le récapitulatif. Rien n'a été exécuté : relancez la demande.</value>
+  </data>
+  <data name="confirm.reason.expired" xml:space="preserve">
+    <value>La confirmation a expiré. Rien n'a été exécuté.</value>
+  </data>
+  <data name="confirm.reason.forbidden" xml:space="preserve">
+    <value>Interdite par la politique IA de l'organisation ou par vos droits.</value>
+  </data>
+  <data name="pending.empty" xml:space="preserve">
+    <value>Aucune action en attente de confirmation.</value>
+  </data>
+  <data name="pending.loadError" xml:space="preserve">
+    <value>Les actions en attente n'ont pas pu être chargées.</value>
+  </data>
+  <data name="mcp.loadError" xml:space="preserve">
+    <value>Vos connexions n'ont pas pu être chargées. Réessayez plus tard.</value>
+  </data>
+  <data name="mcp.revoke.message" xml:space="preserve">
+    <value>« {0} » ne pourra plus utiliser l'assistant. Les actions déjà exécutées ne sont pas annulées.</value>
+  </data>
+  <data name="mcp.revoke.status" xml:space="preserve">
+    <value>Connexion révoquée : {0}. Son prochain appel sera refusé.</value>
+  </data>
+  <data name="mcp.revoke.unavailable" xml:space="preserve">
+    <value>Le service IA est indisponible. La connexion n'a pas été révoquée.</value>
+  </data>
+  <data name="policy.unavailable" xml:space="preserve">
+    <value>Le service IA est indisponible. Les autres fonctions restent disponibles.</value>
+  </data>
+  <data name="policy.save.unavailable" xml:space="preserve">
+    <value>Le service IA est indisponible. La politique n'a pas été enregistrée.</value>
+  </data>
+  <data name="policy.save.conflict" xml:space="preserve">
+    <value>La politique a été modifiée entre-temps. Rechargez-la avant d'enregistrer.</value>
+  </data>
+  <data name="policy.state.unavailable" xml:space="preserve">
+    <value>Le service IA est indisponible. Aucun changement n'a été fait.</value>
+  </data>
+  <data name="policy.dirty" xml:space="preserve">
+    <value>Modifications non enregistrées.</value>
+  </data>
+  <data name="chat.model.version" xml:space="preserve">
+    <value>{0}, version {1}</value>
+  </data>
+  <data name="confirm.reject" xml:space="preserve">
+    <value>Refuser</value>
+  </data>
+  <data name="mcp.address" xml:space="preserve">
+    <value>Adresse du serveur MCP</value>
+  </data>
+  <data name="mcp.copy" xml:space="preserve">
+    <value>Copier l'adresse</value>
+  </data>
+  <data name="mcp.copied" xml:space="preserve">
+    <value>Adresse copiée</value>
+  </data>
+  <data name="mcp.copyError" xml:space="preserve">
+    <value>La copie n'a pas fonctionné. Sélectionnez l'adresse et copiez-la.</value>
+  </data>
+  <data name="mcp.neverUsed" xml:space="preserve">
+    <value>Jamais</value>
+  </data>
+  <data name="mcp.table.caption" xml:space="preserve">
+    <value>Connexions de clients IA par MCP, plus récentes d'abord</value>
+  </data>
+  <data name="mcp.table.region" xml:space="preserve">
+    <value>Connexions MCP, défilable</value>
+  </data>
+  <data name="mcp.col.client" xml:space="preserve">
+    <value>Client</value>
+  </data>
+  <data name="mcp.col.tenant" xml:space="preserve">
+    <value>Organisation</value>
+  </data>
+  <data name="mcp.col.created" xml:space="preserve">
+    <value>Créée le</value>
+  </data>
+  <data name="mcp.col.lastUsed" xml:space="preserve">
+    <value>Dernière utilisation</value>
+  </data>
+  <data name="mcp.col.scopes" xml:space="preserve">
+    <value>Droits</value>
+  </data>
+  <data name="mcp.col.state" xml:space="preserve">
+    <value>État</value>
+  </data>
+  <data name="mcp.col.action" xml:space="preserve">
+    <value>Action</value>
+  </data>
+  <data name="provider.delete.message" xml:space="preserve">
+    <value>La clé enregistrée sera effacée. L'assistant n'utilisera plus {0} tant que vous ne refaites pas la connexion.</value>
+  </data>
+  <data name="mcp.intro" xml:space="preserve">
+    <value>{0} donne accès à vos données depuis votre client IA. Chaque connexion choisit une organisation et ne voit que ce que vous et la politique IA de cette organisation autorisez.</value>
+  </data>
+  <data name="mcp.steps.title" xml:space="preserve">
+    <value>Étapes de la connexion</value>
+  </data>
+  <data name="mcp.steps.1" xml:space="preserve">
+    <value>Copiez l'adresse du serveur ci-dessus.</value>
+  </data>
+  <data name="mcp.steps.2" xml:space="preserve">
+    <value>Dans votre client IA, ajoutez un serveur MCP distant, aussi appelé connecteur, avec cette adresse.</value>
+  </data>
+  <data name="mcp.steps.3" xml:space="preserve">
+    <value>Connectez-vous à {0}, choisissez l'organisation, puis autorisez l'accès.</value>
+  </data>
+  <data name="mcp.steps.4" xml:space="preserve">
+    <value>Revenez ici : la connexion apparaît dans la liste « Connexions MCP ».</value>
+  </data>
+  <data name="mcp.checks.title" xml:space="preserve">
+    <value>Avant de connecter, vérifiez :</value>
+  </data>
+  <data name="mcp.checks.1" xml:space="preserve">
+    <value>la politique IA de l'organisation autorise les clients MCP externes ;</value>
+  </data>
+  <data name="mcp.checks.2" xml:space="preserve">
+    <value>votre rôle de membre donne les droits que vous voulez confier au client ;</value>
+  </data>
+  <data name="mcp.checks.3" xml:space="preserve">
+    <value>les réglages d'outils de votre client IA ne demandent que ce qui vous convient.</value>
+  </data>
+  <data name="mcp.guides.title" xml:space="preserve">
+    <value>Connecter un client</value>
+  </data>
+  <data name="mcp.guide.claude.title" xml:space="preserve">
+    <value>Claude</value>
+  </data>
+  <data name="mcp.guide.claude.text" xml:space="preserve">
+    <value>Ajoutez un connecteur personnalisé avec l'adresse ci-dessus, puis autorisez-le. Les libellés des menus dépendent de la version de l'application.</value>
+  </data>
+  <data name="mcp.guide.chatgpt.title" xml:space="preserve">
+    <value>ChatGPT</value>
+  </data>
+  <data name="mcp.guide.chatgpt.text" xml:space="preserve">
+    <value>Dans les réglages de ChatGPT, ouvrez la section des connecteurs ou applications, puis ajoutez un serveur MCP distant avec l'adresse ci-dessus, si votre offre le permet.</value>
+  </data>
+  <data name="mcp.guide.other.title" xml:space="preserve">
+    <value>Autre client MCP</value>
+  </data>
+  <data name="mcp.guide.other.text" xml:space="preserve">
+    <value>Tout client qui prend en charge un serveur MCP distant avec connexion OAuth peut se connecter. Suivez la documentation de votre client.</value>
+  </data>
+  <data name="mcp.guide.docLink" xml:space="preserve">
+    <value>Documentation officielle de {0}</value>
+  </data>
+  <data name="mcp.guide.protocolLink" xml:space="preserve">
+    <value>Site officiel du protocole MCP</value>
+  </data>
+  <data name="consent.send.title" xml:space="preserve">
+    <value>Ce qui sera envoyé à {0}.</value>
+  </data>
+  <data name="consent.send.text" xml:space="preserve">
+    <value>Vos messages et les résultats des outils que vous autorisez, comme la lecture ou la modification d'une donnée. Les données complètes ne sont jamais envoyées. Les appels sont facturés par {0}, à votre charge.</value>
+  </data>
+  <data name="pending.openPage" xml:space="preserve">
+    <value>Ouvrir dans une page</value>
+  </data>
+  <data name="chat.proposal.draft" xml:space="preserve">
+    <value>Créer le brouillon</value>
+  </data>
+  <data name="chat.proposal.draftRequest" xml:space="preserve">
+    <value>Crée le brouillon de cette proposition.</value>
+  </data>
+</root>
