@@ -24,11 +24,14 @@ public sealed class AiWebFixture : TestContext
 {
     public const string LocalProvider = "LocalCompta";
 
+    private const string _clipboardModule = "./_content/Dif.Common.AiHarness.Web/js/aih-clipboard.js";
+
     private readonly AiHarnessWebOptions _options = new();
     private readonly FakeAiWebHost _host = new();
     private readonly AiScriptedHttp _http = new();
     private readonly AiKeyTexts _keyTexts = new();
     private readonly BunitJSModuleInterop _clipboard;
+    private readonly BunitJSModuleInterop _focus;
 
     public AiWebFixture(bool frenchTexts = false)
     {
@@ -46,9 +49,9 @@ public sealed class AiWebFixture : TestContext
         Services.AddScoped<AiChatSession>();
 
         JSInterop.Mode = JSRuntimeMode.Loose;
-        JSInterop.SetupModule("./_content/Dif.Common.AiHarness.Web/js/aih-focus.js");
+        _focus = JSInterop.SetupModule("./_content/Dif.Common.AiHarness.Web/js/aih-focus.js");
         JSInterop.SetupModule("./_content/Dif.Common.AiHarness.Web/js/aih-chat.js");
-        _clipboard = JSInterop.SetupModule("./_content/Dif.Common.AiHarness.Web/js/aih-clipboard.js");
+        _clipboard = JSInterop.SetupModule(_clipboardModule);
         _clipboard.Mode = JSRuntimeMode.Loose;
     }
 
@@ -141,6 +144,16 @@ public sealed class AiWebFixture : TestContext
         return this;
     }
 
+    /// <summary>The clipboard module cannot be loaded.</summary>
+    public AiWebFixture WithClipboardModuleMissing()
+    {
+        JSInterop.AddInvocationHandler(new MissingModule(_clipboardModule));
+        return this;
+    }
+
+    /// <summary>The elements a screen gave the focus to, in order.</summary>
+    public IReadOnlyList<string?> FocusedIds => _focus.Invocations["focusId"].Select(call => call.Arguments[0]?.ToString()).ToList();
+
     /// <summary>The calls made to the clipboard module.</summary>
     public IReadOnlyList<string> ClipboardCalls => _clipboard.Invocations.Select(call => $"{call.Identifier} {call.Arguments[0]}").ToList();
 
@@ -157,6 +170,14 @@ public sealed class AiWebFixture : TestContext
         Session.Open();
         return this;
     }
+}
+
+/// <summary>A JavaScript module whose import fails.</summary>
+public sealed class MissingModule : JSRuntimeInvocationHandlerBase<IJSObjectReference>
+{
+    public MissingModule(string path)
+        : base(call => call.Identifier == "import" && Equals(call.Arguments[0], path), isCatchAllHandler: false) =>
+        SetExceptionBase(new JSException("not found"));
 }
 
 /// <summary>The host tenant of the tests: a value that the test changes and that can raise the change notification.</summary>

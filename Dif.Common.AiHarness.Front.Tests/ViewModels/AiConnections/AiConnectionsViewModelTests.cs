@@ -217,4 +217,85 @@ public sealed class AiConnectionsViewModelTests
             () => Assert.Null(scenario.Page.LocalStatus),
             () => Assert.EndsWith($"{AiTestData.OtherTenant:D}/ai/local/status", Assert.Single(scenario.Requests.Skip(before)).Path));
     }
+
+    [Fact]
+    public async Task ChangeTenantAsync_WhenTheNewStateIsNotReadYet_ShouldAlreadyHideTheOldOne()
+    {
+        var gate = new TaskCompletionSource();
+        var scenario = _fixture.CreatePage().WithLocalStatus(AiTestData.LocalStatus()).WithLocalStatusHeld(AiTestData.OtherTenant, gate.Task);
+        await scenario.LoadedWithActiveProviderAsync();
+        var shown = new List<bool>();
+        scenario.Page.PropertyChanged += (_, _) => shown.Add(scenario.Page.LocalStatus is not null);
+
+        var change = scenario.Page.ChangeTenantAsync(AiTestData.OtherTenant);
+        var whileReading = shown.ToArray();
+        gate.SetResult();
+        await change;
+
+        Assert.Multiple(
+            () => Assert.NotEmpty(whileReading),
+            () => Assert.DoesNotContain(true, whileReading),
+            () => Assert.NotNull(scenario.Page.LocalStatus));
+    }
+
+    [Fact]
+    public async Task UseModelAsync_WhenTheConnectionsCannotBeReadAgain_ShouldKeepOneActiveProvider_AC5_7()
+    {
+        var scenario = _fixture.CreatePage()
+            .WithProviders(AiTestData.AnthropicInfo(), AiTestData.OpenAiInfo())
+            .WithConnections(AiTestData.Connection("Anthropic", active: true, tools: true), AiTestData.Connection("OpenAI", modelId: "gpt", tools: true))
+            .WithConnectionsRejected()
+            .WithActivateAnswer("OpenAI", AiTestData.Connection("OpenAI", active: true, modelId: "gpt", tools: true))
+            .WithModels("Anthropic", AiTestData.Models("Anthropic", "claude-small", AiTestData.Model("claude-small", "Compatible")))
+            .WithModels("OpenAI", AiTestData.Models("OpenAI", "gpt", AiTestData.Model("gpt", "Compatible")));
+        await scenario.ActAsync(page => page.LoadAsync());
+        var openAi = scenario.Page.CardFor("OpenAI")!;
+        await scenario.ActAsync(page => page.OpenAsync(openAi));
+
+        await scenario.ActAsync(page => page.UseModelAsync(openAi));
+
+        Assert.Multiple(
+            () => Assert.Equal("OpenAI", Assert.Single(scenario.Page.Cards, card => card.IsActive).Provider),
+            () => Assert.Equal("OpenAI", scenario.Page.ActiveProvider),
+            () => Assert.Equal("connections.activated|OpenAI|gpt", scenario.Page.Message));
+    }
+
+    [Fact]
+    public async Task Message_WhenAConnectionIsRevokedAfterAnotherResult_ShouldBeTheLatestResult_AC10_3()
+    {
+        var connection = AiTestData.McpConnection("Claude");
+        var scenario = _fixture.CreatePage()
+            .WithActivateAnswer("Anthropic", AiTestData.Connection("Anthropic", active: true, tools: true))
+            .WithRevocableConnection(connection);
+        await scenario.LoadedWithActiveProviderAsync();
+        await scenario.ActAsync(page => page.OpenAsync(page.ActiveCard!, AiProviderStep.Model));
+        await scenario.ActAsync(page => page.UseModelAsync(page.ActiveCard!));
+        var first = scenario.Page.Message;
+
+        scenario.Page.Mcp.AskRevoke(connection);
+        await scenario.ActAsync(page => page.Mcp.ConfirmRevokeAsync());
+        var second = scenario.Page.Message;
+        scenario.Page.ClearMessage();
+
+        Assert.Multiple(
+            () => Assert.Equal("connections.activated|Claude|Claude petit", first),
+            () => Assert.Equal("mcp.revoke.status|Claude", second),
+            () => Assert.Null(scenario.Page.Message));
+    }
+
+    [Fact]
+    public async Task OpenAsync_WhenTheKeyStepIsAlreadyOpen_ShouldKeepTheTypedKeyAndFocusTheStep()
+    {
+        var scenario = await _fixture.CreatePage().LoadedWithActiveProviderAsync();
+        var card = scenario.Page.ActiveCard!;
+        await scenario.ActAsync(page => page.OpenAsync(card, AiProviderStep.Key));
+        card.OnKeyInput("sk-ant-secret");
+        scenario.Page.TakeFocusTarget();
+
+        await scenario.ActAsync(page => page.OpenAsync(card, AiProviderStep.Key));
+
+        Assert.Multiple(
+            () => Assert.Equal("sk-ant-secret", card.ApiKey),
+            () => Assert.Equal("aih-step-Anthropic", scenario.Page.TakeFocusTarget()));
+    }
 }

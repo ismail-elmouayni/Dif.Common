@@ -312,6 +312,11 @@ public sealed class AiProviderCardViewModel : AiViewModelBase
     /// <summary>Reads the list from the provider again. The picked model is kept when it is still listed.</summary>
     public async Task RefreshModelsAsync(CancellationToken ct = default)
     {
+        if (Busy || ModelsLoading)
+        {
+            return;
+        }
+
         Busy = true;
         ActionError = null;
         Result = null;
@@ -340,9 +345,9 @@ public sealed class AiProviderCardViewModel : AiViewModelBase
     }
 
     /// <summary>
-    /// Makes the picked model the one the assistant uses. A compatible model is selected and activated without a new test; an untested one is
-    /// tested first and activated only when it is compatible. When the test does not allow it, the previous compatible model is selected again (the
-    /// server selects the tested model before the verdict). The stored state is read again whatever the outcome.
+    /// Makes the picked model the one the assistant uses. A compatible model is selected and activated without a new test; an untested one, or one
+    /// whose connection is in error, is tested first and activated only when the test succeeds. When it does not, the previous compatible model is
+    /// put back (the server selects the tested model before the verdict). The stored state is read again whatever the outcome.
     /// </summary>
     /// <returns>True when the provider is active with the picked model; the step is then closed.</returns>
     public async Task<bool> UseModelAsync(CancellationToken ct = default)
@@ -352,7 +357,8 @@ public sealed class AiProviderCardViewModel : AiViewModelBase
             return false;
         }
 
-        var previousId = SelectedModel is { Compatibility: AiNames.Compatibilities.Compatible } previous ? previous.Id : null;
+        var known = picked.Compatibility == AiNames.Compatibilities.Compatible;
+        var previous = SelectedModel is { Compatibility: AiNames.Compatibilities.Compatible } selected && selected.Id != picked.Id ? selected : null;
         Busy = true;
         ActionError = null;
         Result = null;
@@ -360,9 +366,15 @@ public sealed class AiProviderCardViewModel : AiViewModelBase
         Refresh();
         try
         {
-            var ready = picked.Compatibility == AiNames.Compatibilities.Compatible
-                ? await SelectAsync(picked.Id, ct)
-                : await ProbeAsync(picked, previousId, ct);
+            var ready = false;
+            var lost = false;
+            if (!known || await SelectAsync(picked.Id, ct))
+            {
+                // The server refuses to activate a connection in error, even with a compatible model: only a test clears the error.
+                ready = (known && IsConnectedTo(picked.Id)) || await ProbeAsync(picked, ct);
+                lost = !ready && previous is not null && !await RestoreAsync(previous, ct);
+            }
+
             var active = ready && await ActivateAsync(ct);
             PickedModelId = null;
             await LoadModelsAsync(ct);
@@ -372,13 +384,34 @@ public sealed class AiProviderCardViewModel : AiViewModelBase
                 Step = AiProviderStep.None;
             }
 
+            var beforeReload = Connection;
             await RaiseConnectionChangedAsync();
+            var reloaded = !ReferenceEquals(beforeReload, Connection);
+            if (lost && !(reloaded && IsConnectedTo(previous!.Id)))
+            {
+                // The state is the stored one, so it is read with nothing running here.
+                Busy = false;
+                ActionError = reloaded
+                    ? Format("provider.restore.error", previous!.DisplayName, StateLabel)
+                    : Format("provider.restore.unknown", previous!.DisplayName);
+            }
+
             return active;
         }
         finally
         {
             Busy = false;
             Testing = false;
+            Refresh();
+        }
+    }
+
+    /// <summary>Another provider became the active one: the server keeps only one.</summary>
+    internal void Deactivate()
+    {
+        if (Connection is { IsActive: true } active)
+        {
+            Connection = active with { IsActive = false };
             Refresh();
         }
     }
@@ -511,6 +544,10 @@ public sealed class AiProviderCardViewModel : AiViewModelBase
         }
     }
 
+    /// <summary>True when the connection is verified with this model.</summary>
+    private bool IsConnectedTo(string modelId) =>
+        Connection is { Status: AiNames.ConnectionStatuses.Connected } connection && connection.ModelId == modelId;
+
     /// <summary>Selects a model that already has a compatible verdict: the server restores the verdict, so no test runs.</summary>
     private async Task<bool> SelectAsync(string modelId, CancellationToken ct)
     {
@@ -529,34 +566,65 @@ public sealed class AiProviderCardViewModel : AiViewModelBase
         return false;
     }
 
-    /// <summary>Probes one model with no accounting or member data. True when it is compatible; otherwise the previous model is selected again.</summary>
-    private async Task<bool> ProbeAsync(AiConnectionModelResponse model, string? previousId, CancellationToken ct)
+    /// <summary>Probes one model with no accounting or member data. True when it can be used; otherwise the result line says why.</summary>
+    private async Task<bool> ProbeAsync(AiConnectionModelResponse model, CancellationToken ct)
     {
-        Testing = true;
-        Refresh();
-        var result = await _client.TestConnectionAsync(_info.Provider, model.Id, ct);
-        Testing = false;
-        if (result.IsSuccess && result.Value is { Compatibility: AiNames.Compatibilities.Compatible })
+        var result = await TestAsync(model.Id, ct);
+        if (IsPassed(result))
         {
             return true;
         }
 
+        // A provider in error answers with the verdict of an earlier test: this one was not run.
         ResultIsError = true;
         Result = result.IsSuccess && result.Value is { } test
-            ? Format("provider.test.result", model.DisplayName, Text(AiStatePresentation.TestVerdictKey(test.Compatibility)), test.Message)
+            ? Format(
+                "provider.test.result",
+                model.DisplayName,
+                Text(AiStatePresentation.TestVerdictKey(test.Status == AiNames.ConnectionStatuses.Connected ? test.Compatibility : null)),
+                test.Message)
             : Failure(result, "provider.test.unavailable", "provider.test.error");
-        if (previousId is not null && previousId != model.Id)
-        {
-            // A failed restore is not hidden: the state is read again right after and the card shows it.
-            await SaveSelectionAsync(previousId, ct);
-        }
-
         return false;
     }
 
+    /// <summary>
+    /// Puts the previous compatible model back after a failed test. Selecting it is not enough when the failed test left its connection in error, or
+    /// when the selection fails: it is then tested, once. True when it can be used again.
+    /// </summary>
+    private async Task<bool> RestoreAsync(AiConnectionModelResponse previous, CancellationToken ct)
+    {
+        var saved = await SaveSelectionAsync(previous.Id, ct);
+        return (saved.IsSuccess && IsConnectedTo(previous.Id)) || IsPassed(await TestAsync(previous.Id, ct));
+    }
+
+    private async Task<AiApiResult<AiConnectionTestResponse>> TestAsync(string modelId, CancellationToken ct)
+    {
+        Testing = true;
+        Refresh();
+        var result = await _client.TestConnectionAsync(_info.Provider, modelId, ct);
+        Testing = false;
+        return result;
+    }
+
+    /// <summary>A test succeeds when the provider answered (connected) and the model is compatible: the verdict alone can be an earlier one.</summary>
+    private static bool IsPassed(AiApiResult<AiConnectionTestResponse> result) => result is
+    {
+        IsSuccess: true,
+        Value: { Status: AiNames.ConnectionStatuses.Connected, Compatibility: AiNames.Compatibilities.Compatible },
+    };
+
     /// <summary>Changes the stored model without a key. The consent sent is the stored one: this call never gives a consent.</summary>
-    private Task<AiApiResult<AiConnectionResponse>> SaveSelectionAsync(string modelId, CancellationToken ct) =>
-        _client.SaveConnectionAsync(_info.Provider, new SaveAiConnectionRequest(null, modelId, Connection?.MonthlyTokenBudget, HasStoredConsent), ct);
+    private async Task<AiApiResult<AiConnectionResponse>> SaveSelectionAsync(string modelId, CancellationToken ct)
+    {
+        var request = new SaveAiConnectionRequest(null, modelId, Connection?.MonthlyTokenBudget, HasStoredConsent);
+        var result = await _client.SaveConnectionAsync(_info.Provider, request, ct);
+        if (result.IsSuccess && result.Value is { } saved)
+        {
+            Connection = saved;
+        }
+
+        return result;
+    }
 
     private async Task<bool> ActivateAsync(CancellationToken ct)
     {

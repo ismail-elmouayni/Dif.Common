@@ -10,6 +10,9 @@ namespace Dif.Common.AiHarness.Front.Tests.ViewModels.AiProviderCard;
 public sealed class AiProviderCardViewModelTests
 {
     private const string _validKey = "sk-ant-api03-secret";
+    private const string _save = $"PUT {AiProviderCardFixture.Route}";
+    private const string _test = $"POST {AiProviderCardFixture.Route}/test";
+    private const string _activate = $"POST {AiProviderCardFixture.Route}/activate";
 
     private static readonly JsonSerializerOptions _json = new(JsonSerializerDefaults.Web);
 
@@ -413,6 +416,124 @@ public sealed class AiProviderCardViewModelTests
             () => Assert.Equal(1, scenario.ConnectionChanges),
             () => Assert.False(scenario.Card.Busy));
     }
+
+    [Fact]
+    public async Task UseModelAsync_WhenTheFailedTestLeavesThePreviousModelInError_ShouldTestThePreviousModelOnce_AC5_6()
+    {
+        // The provider refuses the list, so the error is recorded on the model still selected; selecting it again changes nothing on the server.
+        var scenario = await WithActiveModelAndUntestedOne()
+            .WithTestAnswer(HttpStatusCode.OK, AiTestData.TestResult("Compatible", "Quota dépassé.", "ProviderError"))
+            .WithTestAnswer(HttpStatusCode.OK, AiTestData.TestResult("Compatible"))
+            .WithSaveAnswer(HttpStatusCode.OK, AiTestData.Connection(status: "ProviderError", active: true))
+            .WithReloadedConnection(AiTestData.Connection(active: true, tools: true))
+            .WithPickedModelAsync("claude-new", AiTestData.Connection(active: true, tools: true));
+
+        await scenario.ActAsync(card => card.UseModelAsync());
+
+        Assert.Multiple(
+            () => Assert.Equal(new[] { _test, _save, _test }, Writes(scenario)),
+            () => Assert.Equal(new[] { "?modelId=claude-new", "?modelId=claude-small" }, TestedModels(scenario)),
+            () => Assert.Equal("provider.test.result|Claude neuf|provider.test.verdict.notRun|Quota dépassé.", scenario.Card.Result),
+            () => Assert.Null(scenario.Card.ActionError),
+            () => Assert.True(scenario.Card.IsUsable),
+            () => Assert.Equal(AiProviderStep.Model, scenario.Card.Step));
+    }
+
+    [Fact]
+    public async Task UseModelAsync_WhenThePreviousModelCannotBeRestored_ShouldShowTheRealStateAndStop_AC5_6()
+    {
+        var scenario = await WithActiveModelAndUntestedOne()
+            .WithTestAnswer(HttpStatusCode.OK, AiTestData.TestResult("NotTested", "Quota dépassé.", "ProviderError"))
+            .WithSaveAnswer(HttpStatusCode.BadGateway, new { message = "Fournisseur indisponible." })
+            .WithReloadedConnection(AiTestData.Connection(status: "ProviderError", active: true))
+            .WithPickedModelAsync("claude-new", AiTestData.Connection(active: true, tools: true));
+
+        await scenario.ActAsync(card => card.UseModelAsync());
+
+        Assert.Multiple(
+            () => Assert.Equal(new[] { _test, _save, _test }, Writes(scenario)),
+            () => Assert.Equal("provider.restore.error|Claude petit|provider.state.providerError", scenario.Card.ActionError),
+            () => Assert.Equal("provider.state.providerError", scenario.Card.StateLabel),
+            () => Assert.Equal("claude-small", scenario.Card.PickedModelId),
+            () => Assert.True(scenario.Card.CanUse));
+    }
+
+    [Fact]
+    public async Task UseModelAsync_WhenNothingAnswersAndAModelWasInUse_ShouldSayItsStateIsUnknown_AC5_6()
+    {
+        var scenario = await WithActiveModelAndUntestedOne()
+            .WithTestNoAnswer()
+            .WithSaveNoAnswer()
+            .WithPickedModelAsync("claude-new", AiTestData.Connection(active: true, tools: true));
+
+        await scenario.ActAsync(card => card.UseModelAsync());
+
+        Assert.Multiple(
+            () => Assert.Equal("provider.test.unavailable", scenario.Card.Result),
+            () => Assert.Equal("provider.restore.unknown|Claude petit", scenario.Card.ActionError),
+            () => Assert.Equal(new[] { _test, _save, _test }, Writes(scenario)),
+            () => Assert.False(scenario.Card.Busy));
+    }
+
+    [Fact]
+    public async Task UseModelAsync_WhenTestHasNoAnswerAndThePreviousModelIsRestored_ShouldOnlyReportTheTest_AC5_6()
+    {
+        var scenario = await WithActiveModelAndUntestedOne()
+            .WithTestNoAnswer()
+            .WithSaveAnswer(HttpStatusCode.OK, AiTestData.Connection(active: true, tools: true))
+            .WithReloadedConnection(AiTestData.Connection(active: true, tools: true))
+            .WithPickedModelAsync("claude-new", AiTestData.Connection(active: true, tools: true));
+
+        await scenario.ActAsync(card => card.UseModelAsync());
+
+        Assert.Multiple(
+            () => Assert.Equal("provider.test.unavailable", scenario.Card.Result),
+            () => Assert.Null(scenario.Card.ActionError),
+            () => Assert.Equal(new[] { _test, _save }, Writes(scenario)),
+            () => Assert.True(scenario.Card.IsUsable));
+    }
+
+    [Theory]
+    [InlineData("Connected", true)]
+    [InlineData("ProviderError", false)]
+    public async Task UseModelAsync_WhenTheStoredCompatibleModelIsInError_ShouldTestItAndActivateOnlyWhenConnected_AC5_4(string testStatus, bool activated)
+    {
+        var scenario = await _fixture.CreateCard()
+            .WithModels("claude-small", AiTestData.Model("claude-small", "Compatible", "Claude petit"))
+            .WithTestAnswer(HttpStatusCode.OK, AiTestData.TestResult("Compatible", status: testStatus))
+            .WithActivateAnswer(HttpStatusCode.OK, AiTestData.Connection(active: true, tools: true))
+            .WithPickedModelAsync("claude-small", AiTestData.Connection(status: "ProviderError", active: true));
+
+        await scenario.ActAsync(card => card.UseModelAsync());
+
+        Assert.Multiple(
+            () => Assert.Equal(activated ? [_test, _activate] : new[] { _test }, Writes(scenario)),
+            () => Assert.Equal(activated, scenario.Card.IsUsable),
+            () => Assert.Equal(!activated, scenario.Card.ResultIsError));
+    }
+
+    [Fact]
+    public async Task RefreshModelsAsync_WhenThePickedModelIsStillListed_ShouldKeepIt_AC5_3()
+    {
+        var scenario = await WithActiveModelAndUntestedOne()
+            .WithRefreshAnswer(HttpStatusCode.OK, AiTestData.Models("Anthropic", "claude-small", AiTestData.Model("claude-new", "NotTested"), AiTestData.Model("claude-small", "Compatible")))
+            .WithPickedModelAsync("claude-new");
+
+        await scenario.ActAsync(card => card.RefreshModelsAsync());
+
+        Assert.Multiple(
+            () => Assert.Equal("claude-new", scenario.Card.PickedModelId),
+            () => Assert.Equal("provider.models.refreshed", scenario.Card.Result));
+    }
+
+    /// <summary>The assistant uses a compatible model, and another one is not tested yet.</summary>
+    private AiProviderCardScenario WithActiveModelAndUntestedOne() => _fixture.CreateCard()
+        .WithModels("claude-small", AiTestData.Model("claude-small", "Compatible", "Claude petit"), AiTestData.Model("claude-new", "NotTested", "Claude neuf"));
+
+    private static string[] TestedModels(AiProviderCardScenario scenario) => scenario.Requests
+        .Where(request => request.Path.EndsWith("/test", StringComparison.Ordinal))
+        .Select(request => request.Query)
+        .ToArray();
 
     /// <summary>The calls that change something on the server, in order.</summary>
     private static string[] Writes(AiProviderCardScenario scenario) =>

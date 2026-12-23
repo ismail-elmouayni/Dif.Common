@@ -18,6 +18,7 @@ public sealed class AiConnectionsViewModel : AiViewModelBase
     private IReadOnlyList<AiConnectionResponse> _connections = [];
     private string? _focusTarget;
     private string? _message;
+    private string? _mcpStatus;
     private bool _wasBusy;
 
     public AiConnectionsViewModel(IAiHarnessClient client, IAiTexts texts, AiViewModelOptions? options = null)
@@ -27,7 +28,7 @@ public sealed class AiConnectionsViewModel : AiViewModelBase
         _client = client;
         _options = options ?? new AiViewModelOptions();
         Mcp = new AiMcpConnectionsViewModel(client, texts, _options);
-        Mcp.PropertyChanged += (_, _) => Refresh();
+        Mcp.PropertyChanged += (_, _) => OnMcpChanged();
     }
 
     /// <summary>The providers with a card, in the order the server lists them.</summary>
@@ -48,8 +49,8 @@ public sealed class AiConnectionsViewModel : AiViewModelBase
     /// <summary>True while an action of a provider runs. No other provider can be opened then.</summary>
     public bool Busy => Cards.Any(card => card.Busy);
 
-    /// <summary>The result of the last action of either tab, announced by the page; null when there is none.</summary>
-    public string? Message => _message ?? Mcp.Status;
+    /// <summary>The result of the last action of either tab (the latest wins), announced by the page; null when there is none.</summary>
+    public string? Message => _message;
 
     /// <summary>The caller's external MCP connections (the list of the MCP card).</summary>
     public AiMcpConnectionsViewModel Mcp { get; }
@@ -148,6 +149,9 @@ public sealed class AiConnectionsViewModel : AiViewModelBase
             OpenCard?.Close();
         }
 
+        // Nothing of the previous tenant stays on the screen while the state of the new one is read.
+        LocalStatus = null;
+        Refresh();
         if (!Loading)
         {
             // A load in progress reads the state of the current tenant itself.
@@ -184,7 +188,12 @@ public sealed class AiConnectionsViewModel : AiViewModelBase
             {
                 if (step == AiProviderStep.Key)
                 {
-                    card.OpenKey();
+                    // The step already open keeps the typed key: only the focus goes back to it.
+                    if (card.Step != AiProviderStep.Key)
+                    {
+                        card.OpenKey();
+                    }
+
                     return Task.CompletedTask;
                 }
 
@@ -233,6 +242,7 @@ public sealed class AiConnectionsViewModel : AiViewModelBase
         _message = null;
         if (await card.UseModelAsync(ct))
         {
+            KeepOnlyActive(card);
             _message = Format("connections.activated", card.Info.DisplayName, card.SelectedModelName);
             _focusTarget = AiConnectionElementIds.Card(card.Provider);
         }
@@ -313,6 +323,21 @@ public sealed class AiConnectionsViewModel : AiViewModelBase
         while (asked != TenantId);
     }
 
+    /// <summary>The server keeps one active connection. The other cards follow even when the connections could not be read again.</summary>
+    private void KeepOnlyActive(AiProviderCardViewModel card)
+    {
+        if (card.Connection is not { IsActive: true } active)
+        {
+            return;
+        }
+
+        _connections = [.. _connections.Where(item => item.Provider != card.Provider).Select(item => item with { IsActive = false }), active];
+        foreach (var other in Cards.Where(other => other != card))
+        {
+            other.Deactivate();
+        }
+    }
+
     private AiConnectionResponse? ConnectionOf(string provider) => _connections.FirstOrDefault(connection => connection.Provider == provider);
 
     private async Task BuildCardsAsync(IReadOnlyList<AiProviderOnboardingResponse> providers, CancellationToken ct)
@@ -326,6 +351,22 @@ public sealed class AiConnectionsViewModel : AiViewModelBase
             await card.SyncConnectionAsync(ConnectionOf(info.Provider), ct);
             Cards.Add(card);
         }
+    }
+
+    /// <summary>A new result of the MCP list replaces the page message; a cleared one leaves with its own message only.</summary>
+    private void OnMcpChanged()
+    {
+        if (Mcp.Status != _mcpStatus)
+        {
+            if (Mcp.Status is not null || _message == _mcpStatus)
+            {
+                _message = Mcp.Status;
+            }
+
+            _mcpStatus = Mcp.Status;
+        }
+
+        Refresh();
     }
 
     /// <summary>A card that starts or ends an action changes what the other cards allow.</summary>

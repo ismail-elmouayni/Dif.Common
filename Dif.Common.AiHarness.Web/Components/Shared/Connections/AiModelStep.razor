@@ -2,9 +2,10 @@
    the step. *@
 <form class="aih-panel" aria-labelledby="@AiConnectionElementIds.Step(Provider)" data-testid="aih-model-step-@Provider"
       @onsubmit="() => OnUse.InvokeAsync()" @onsubmit:preventDefault>
+    @* The refresh button is not disabled while it works: it would lose the focus. The ViewModel ignores a second click. *@
     <div class="aih-buttons">
         <h3 id="@AiConnectionElementIds.Step(Provider)" class="aih-panel-title" tabindex="-1">@Texts["provider.models.title"]</h3>
-        <button type="button" class="aih-button aih-button--quiet aih-button--edge" disabled="@(Card.Busy || Card.ModelsLoading)" data-testid="aih-models-refresh-@Provider"
+        <button type="button" class="aih-button aih-button--quiet" aria-disabled="@(Card.Busy || Card.ModelsLoading ? "true" : null)" data-testid="aih-models-refresh-@Provider"
                 @onclick="() => Card.RefreshModelsAsync()">@Texts["provider.models.refresh"]</button>
     </div>
 

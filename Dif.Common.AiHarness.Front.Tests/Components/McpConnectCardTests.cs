@@ -15,7 +15,7 @@ public sealed class McpConnectCardTests : IDisposable
         _fixture.RenderComponent<McpConnectCard>(parameters => parameters.Add(p => p.Info, new McpServerInfoResponse("https://mcp.test/", enabled)));
 
     [Fact]
-    public void McpConnectCard_WhenAddressIsCopied_ShouldSayIt_AC8_2()
+    public void McpConnectCard_WhenAddressIsCopied_ShouldSayItNextToTheTransferSentence_AC8_2_AC8_3()
     {
         var card = Render();
 
@@ -25,6 +25,7 @@ public sealed class McpConnectCardTests : IDisposable
             () => Assert.Equal("writeText https://mcp.test/", Assert.Single(_fixture.ClipboardCalls)),
             () => Assert.Equal("mcp.copied", card.Find("[data-testid='aih-mcp-copy']").TextContent),
             () => Assert.Equal("mcp.copied", card.Find("[role='status']").TextContent),
+            () => Assert.Equal("mcp.transfer.short", card.Find("[data-testid='aih-mcp-transfer']").TextContent),
             () => Assert.Equal(3, card.FindAll("input[type='radio']").Count));
     }
 
@@ -64,5 +65,18 @@ public sealed class McpConnectCardTests : IDisposable
         Assert.Multiple(
             () => Assert.Equal("mcp.address.error", card.Find("[role='alert'] .aih-error").TextContent),
             () => Assert.Equal(1, retries));
+    }
+
+    [Fact]
+    public void McpConnectCard_WhenTheClipboardModuleIsMissing_ShouldExplainInsteadOfFailing_AC8_2()
+    {
+        _fixture.WithClipboardModuleMissing();
+        var card = Render();
+
+        card.Find("[data-testid='aih-mcp-copy']").Click();
+
+        Assert.Multiple(
+            () => Assert.Equal("mcp.copyError", card.Find("[data-testid='aih-mcp-copy-status']").TextContent),
+            () => Assert.Equal("mcp.copy", card.Find("[data-testid='aih-mcp-copy']").TextContent));
     }
 }

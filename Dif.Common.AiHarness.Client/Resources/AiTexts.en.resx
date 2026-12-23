@@ -165,6 +165,8 @@
   <data name="provider.compat.notTested" xml:space="preserve"><value>Not tested</value></data>
   <data name="provider.testing" xml:space="preserve"><value>Testing…</value></data>
   <data name="provider.test.error" xml:space="preserve"><value>The test could not be run.</value></data>
+  <data name="provider.restore.error" xml:space="preserve"><value>The model {0} could not be put back into use. Current state: {1}. Try again later with “Use this model”.</value></data>
+  <data name="provider.restore.unknown" xml:space="preserve"><value>The model {0} could not be put back into use and its state could not be checked. Try again later with “Use this model”.</value></data>
   <data name="provider.activate.error" xml:space="preserve"><value>The activation did not succeed.</value></data>
   <data name="provider.replaceKey" xml:space="preserve"><value>Replace the key</value></data>
   <data name="provider.changeModel" xml:space="preserve"><value>Change the model</value></data>

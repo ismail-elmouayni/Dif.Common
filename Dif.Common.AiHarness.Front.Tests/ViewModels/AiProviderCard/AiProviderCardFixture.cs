@@ -20,6 +20,7 @@ public sealed class AiProviderCardScenario
     private readonly AiScriptedHttp _http = new();
     private readonly AiKeyTexts _texts = new();
     private AiConnectionResponse? _initial;
+    private AiConnectionResponse? _reloaded;
     private AiProviderCardViewModel? _card;
 
     public AiProviderCardViewModel Card => _card ??= Build();
@@ -32,6 +33,13 @@ public sealed class AiProviderCardScenario
     public AiProviderCardScenario WithSavedConnection(AiConnectionResponse connection)
     {
         _initial = connection;
+        return this;
+    }
+
+    /// <summary>The connection the host reads again after a change. Without it, the host could not read it.</summary>
+    public AiProviderCardScenario WithReloadedConnection(AiConnectionResponse connection)
+    {
+        _reloaded = connection;
         return this;
     }
 
@@ -103,7 +111,7 @@ public sealed class AiProviderCardScenario
         card.ConnectionChanged += () =>
         {
             ConnectionChanges++;
-            return Task.CompletedTask;
+            return _reloaded is null ? Task.CompletedTask : card.SyncConnectionAsync(_reloaded);
         };
         return card;
     }

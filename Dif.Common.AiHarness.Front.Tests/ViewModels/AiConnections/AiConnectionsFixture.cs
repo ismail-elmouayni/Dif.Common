@@ -57,6 +57,17 @@ public sealed class AiConnectionsScenario
     public AiConnectionsScenario WithModels(string provider, AiConnectionModelsResponse models) =>
         Script(() => _http.Answer("GET", $"/ai/connections/{provider}/models", HttpStatusCode.OK, models));
 
+    /// <summary>The local state of another tenant is held back until <paramref name="gate"/> completes.</summary>
+    public AiConnectionsScenario WithLocalStatusHeld(Guid tenant, Task gate) =>
+        Script(() => _http.AnswerAfter("GET", $"/companies/{tenant:D}/ai/local/status", HttpStatusCode.OK, gate, AiTestData.LocalStatus()));
+
+    /// <summary>One external connection, which can be revoked.</summary>
+    public AiConnectionsScenario WithRevocableConnection(McpConnectionResponse connection) => Script(() =>
+    {
+        _http.Answer("GET", "/ai/mcp/connections", HttpStatusCode.OK, AiTestData.Paged(1, connection));
+        _http.Answer("DELETE", $"/ai/mcp/connections/{connection.Id:D}", HttpStatusCode.NoContent);
+    });
+
     public async Task<AiConnectionsScenario> ActAsync(Func<AiConnectionsViewModel, Task> action)
     {
         await action(Page);

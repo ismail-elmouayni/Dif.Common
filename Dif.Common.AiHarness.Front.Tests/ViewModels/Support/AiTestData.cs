@@ -45,8 +45,8 @@ public static class AiTestData
     public static AiConnectionModelsResponse Models(string provider, string selectedModelId, params AiConnectionModelResponse[] models) =>
         new(provider, selectedModelId, Now, models);
 
-    public static AiConnectionTestResponse TestResult(string compatibility, string message = "Réponse reçue.") =>
-        new("Tested", message, "claude-small", compatibility);
+    public static AiConnectionTestResponse TestResult(string compatibility, string message = "Réponse reçue.", string status = "Connected") =>
+        new(status, message, "claude-small", compatibility);
 
     public static AiConversationResponse Conversation(Guid id, string provider = "Anthropic") =>
         new(id, Tenant, provider, "claude-small", Now, Now.AddDays(1));

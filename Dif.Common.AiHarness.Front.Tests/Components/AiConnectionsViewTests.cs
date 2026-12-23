@@ -66,7 +66,7 @@ public sealed class AiConnectionsViewTests : IDisposable
     }
 
     [Fact]
-    public void AiConnectionsView_WhenAProviderIsOpened_ShouldShowItsStepAndTheHelpForItsKey_AC7_2()
+    public void AiConnectionsView_WhenAProviderIsOpened_ShouldFocusItsStepAndShowTheHelpForItsKey_AC7_2_AC13_2()
     {
         var view = _fixture.WithAccountPage(AiTestData.Connection(active: true, tools: true)).RenderAccountPage();
 
@@ -75,6 +75,7 @@ public sealed class AiConnectionsViewTests : IDisposable
         var link = view.Find("[data-testid='aih-key-page-OpenAI']");
         Assert.Multiple(
             () => Assert.Single(view.FindAll("[data-testid='aih-key-step-OpenAI']")),
+            () => Assert.Equal("aih-step-OpenAI", Assert.Single(_fixture.FocusedIds)),
             () => Assert.Equal("help.key.title|OpenAI", view.Find("[data-testid='aih-help-top'] h2").TextContent),
             () => Assert.Equal("https://keys.test/openai", link.GetAttribute("href")),
             () => Assert.Equal("noopener noreferrer", link.GetAttribute("rel")),
@@ -165,7 +166,7 @@ public sealed class AiConnectionsViewTests : IDisposable
     }
 
     [Fact]
-    public void AiConnectionsView_WhenAnotherMcpClientIsChosen_ShouldChangeTheLabelAndTheSteps_AC8_1_AC9_1()
+    public void AiConnectionsView_WhenAnotherMcpClientIsChosen_ShouldChangeTheLabelAndTheSteps_AC8_1_AC9_1_AC9_3()
     {
         var view = _fixture.WithProductName("Produit test").WithAccountPage().RenderAccountPage("#mcp");
 
@@ -176,6 +177,8 @@ public sealed class AiConnectionsViewTests : IDisposable
             () => Assert.Equal("mcp.help.how|mcp.client.chatgpt", view.Find("[data-testid='aih-mcp-steps'] h2").TextContent),
             () => Assert.Contains("mcp.help.step2.chatgpt", view.Find("[data-testid='aih-mcp-steps']").TextContent),
             () => Assert.Contains("mcp.help.step3|Produit test", view.Find("[data-testid='aih-mcp-steps']").TextContent),
+            () => Assert.Equal("mcp.help.sees.text|Produit test", view.Find("[data-testid='aih-mcp-sees'] p").TextContent),
+            () => Assert.Equal("mcp.transferNotice", view.Find("[data-testid='aih-mcp-data'] p").TextContent),
             () => Assert.StartsWith("https://help.openai.com", view.Find("[data-testid='aih-mcp-doc']").GetAttribute("href")));
     }
 }

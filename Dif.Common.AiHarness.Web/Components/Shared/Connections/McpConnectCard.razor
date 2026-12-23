@@ -114,9 +114,10 @@
             return;
         }
 
-        await using var clipboard = await Js.InvokeAsync<IJSObjectReference>("import", "./_content/Dif.Common.AiHarness.Web/js/aih-clipboard.js");
+        IJSObjectReference? clipboard = null;
         try
         {
+            clipboard = await Js.InvokeAsync<IJSObjectReference>("import", "./_content/Dif.Common.AiHarness.Web/js/aih-clipboard.js");
             await clipboard.InvokeVoidAsync("writeText", info.ServerUrl);
             _copied = true;
             _copyFailed = false;
@@ -125,7 +126,17 @@
         {
             _copied = false;
             _copyFailed = true;
-            await clipboard.InvokeVoidAsync("selectField", _urlId);
+            if (clipboard is not null)
+            {
+                await clipboard.InvokeVoidAsync("selectField", _urlId);
+            }
+        }
+        finally
+        {
+            if (clipboard is not null)
+            {
+                await clipboard.DisposeAsync();
+            }
         }
     }
 }
