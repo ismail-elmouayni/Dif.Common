@@ -536,5 +536,15 @@
   <data name="policy.audit.reason.user_declined" xml:space="preserve"><value>Le membre a refusé.</value></data>
   <data name="policy.audit.reason.expired" xml:space="preserve"><value>La confirmation a expiré. Rien n'a été exécuté.</value></data>
   <data name="policy.audit.reason.data_changed" xml:space="preserve"><value>Les données ont changé avant la confirmation. Rien n'a été exécuté.</value></data>
+  <data name="policy.audit.reason.connection_revoked" xml:space="preserve"><value>La connexion du client était révoquée.</value></data>
+  <data name="policy.audit.reason.connection_expired" xml:space="preserve"><value>La connexion du client avait expiré.</value></data>
+  <data name="policy.audit.reason.budget_exceeded" xml:space="preserve"><value>Le budget mensuel du membre était atteint.</value></data>
+  <data name="policy.audit.reason.tool_call_limit" xml:space="preserve"><value>L'assistant avait atteint le nombre d'actions permis pour une réponse.</value></data>
+  <data name="policy.audit.reason.company_mismatch" xml:space="preserve"><value>La demande ne concernait pas la bonne organisation.</value></data>
+  <data name="policy.audit.reason.impersonation" xml:space="preserve"><value>L'assistant n'est pas disponible pendant une session d'administration.</value></data>
+  <data name="policy.audit.reason.tool_unavailable" xml:space="preserve"><value>Cette action n'était pas disponible.</value></data>
+  <data name="policy.audit.reason.invalid_arguments" xml:space="preserve"><value>La demande de l'assistant était incomplète ou incorrecte.</value></data>
+  <data name="policy.audit.reason.execution_failed" xml:space="preserve"><value>L'action a échoué.</value></data>
+  <data name="policy.audit.reason.other" xml:space="preserve"><value>Autre raison (code {0}).</value></data>
   <data name="mcp.loadError.tenant" xml:space="preserve"><value>Les connexions n'ont pas pu être chargées. Réessayez plus tard.</value></data>
 </root>

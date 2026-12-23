@@ -144,6 +144,13 @@ public sealed class AiPolicyScenario
         return this;
     }
 
+    /// <summary>The form in conflict: loaded, the assistant switched off, and the save refused because the policy changed in the meantime.</summary>
+    public async Task<AiPolicyScenario> InConflictAsync()
+    {
+        await WithSaveAnswer(HttpStatusCode.Conflict).LoadedAsync(policy => policy.Enabled = false);
+        return await ActAsync(policy => policy.SaveAsync());
+    }
+
     public AiPolicyScenario WithResumeNoAnswer()
     {
         _http.NoAnswer("POST", $"{AiPolicyFixture.PolicyPath}/resume");

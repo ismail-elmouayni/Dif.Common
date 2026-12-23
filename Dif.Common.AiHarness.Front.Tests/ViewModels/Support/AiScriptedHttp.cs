@@ -14,6 +14,7 @@ public sealed class AiScriptedHttp : HttpMessageHandler
     private static readonly JsonSerializerOptions _json = new(JsonSerializerDefaults.Web);
     private readonly Dictionary<(string Method, string Path), Queue<Scripted>> _routes = [];
     private readonly List<AiRecordedRequest> _requests = [];
+    private readonly List<AiRecordedRequest> _cancelled = [];
 
     public AiScriptedHttp()
     {
@@ -25,6 +26,9 @@ public sealed class AiScriptedHttp : HttpMessageHandler
 
     /// <summary>Every request the client sent, in order.</summary>
     public IReadOnlyList<AiRecordedRequest> Requests => _requests;
+
+    /// <summary>The held back requests the client gave up before their answer.</summary>
+    public IReadOnlyList<AiRecordedRequest> Cancelled => _cancelled;
 
     /// <summary>Scripts an answer of a route. The body is serialized with the web options of the client; a null body is an empty answer.</summary>
     public AiScriptedHttp Answer(string method, string path, HttpStatusCode status, object? body = null)
@@ -47,7 +51,8 @@ public sealed class AiScriptedHttp : HttpMessageHandler
     {
         var body = request.Content is null ? null : await request.Content.ReadAsStringAsync(cancellationToken);
         var uri = request.RequestUri ?? throw new InvalidOperationException("The request has no address.");
-        _requests.Add(new AiRecordedRequest(request.Method.Method, uri.AbsolutePath, uri.Query, body));
+        var sent = new AiRecordedRequest(request.Method.Method, uri.AbsolutePath, uri.Query, body);
+        _requests.Add(sent);
         if (!_routes.TryGetValue((request.Method.Method, uri.AbsolutePath), out var queue))
         {
             return Reply(HttpStatusCode.NotFound, JsonSerializer.Serialize(new { message = $"unscripted {request.Method.Method} {uri.AbsolutePath}" }, _json));
@@ -56,7 +61,15 @@ public sealed class AiScriptedHttp : HttpMessageHandler
         var answer = queue.Count > 1 ? queue.Dequeue() : queue.Peek();
         if (answer.Gate is { } gate)
         {
-            await gate.WaitAsync(cancellationToken);
+            try
+            {
+                await gate.WaitAsync(cancellationToken);
+            }
+            catch (OperationCanceledException)
+            {
+                _cancelled.Add(sent);
+                throw;
+            }
         }
 
         if (answer.NoAnswer)

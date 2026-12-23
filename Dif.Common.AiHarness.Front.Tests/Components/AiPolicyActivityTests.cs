@@ -68,6 +68,69 @@ public sealed class AiPolicyActivityTests : IDisposable
     }
 
     [Fact]
+    public void AiActivityTab_WhenTheReasonHasNoText_ShouldGiveItsCode()
+    {
+        var failed = _action with { Status = "Failed", ReasonCode = "from_a_newer_server", ResultSummary = null };
+
+        var view = _fixture.WithPolicyPage(_policy, actions: [failed]).RenderPolicyPage("#activite");
+
+        Assert.Equal("policy.audit.reason.other|from_a_newer_server", Values(view.Find("[data-testid='aih-audit-row']")).ElementAt(1));
+    }
+
+    [Fact]
+    public void AiActivityTab_WhenShown_ShouldUseTheWholeWidthWithoutHelp_AC7_6()
+    {
+        var view = _fixture.WithPolicyPage(_policy, actions: [_action]).RenderPolicyPage("#activite");
+
+        Assert.Multiple(
+            () => Assert.Empty(view.FindAll("[role='tabpanel']:not([hidden]) :is(aside, .aih-cols)")),
+            () => Assert.Equal(2, view.FindAll("[role='tabpanel'][hidden] aside").Count));
+    }
+
+    [Fact]
+    public void AiActivityTab_WhenAPageLoads_ShouldKeepTheRowsAndIgnoreTheButtons_AC7_4_AC9_1()
+    {
+        var gate = new TaskCompletionSource();
+        _fixture.Http.Answer("GET", AiTestData.TenantPath("/actions"), HttpStatusCode.OK, AiTestData.Paged(45, _action));
+        _fixture.Http.AnswerAfter("GET", AiTestData.TenantPath("/actions"), HttpStatusCode.OK, gate.Task, AiTestData.Paged(45, _action));
+        var view = _fixture.WithPolicyPage(_policy).RenderPolicyPage("#activite");
+
+        view.Find("#aih-policy-panel-activity .aih-pagination button:last-child").Click();
+        view.Find("#aih-policy-panel-activity .aih-pagination button:last-child").Click();
+
+        var next = view.Find("#aih-policy-panel-activity .aih-pagination button:last-child");
+        Assert.Multiple(
+            () => Assert.Equal("true", view.Find(".aih-log").GetAttribute("aria-busy")),
+            () => Assert.Equal("true", next.GetAttribute("aria-disabled")),
+            () => Assert.False(next.HasAttribute("disabled")),
+            () => Assert.Single(view.FindAll("[data-testid='aih-audit-row']")),
+            () => Assert.Equal(2, _fixture.Http.RequestsTo("GET", AiTestData.TenantPath("/actions")).Count));
+
+        gate.SetResult();
+        view.WaitForAssertion(() => Assert.Empty(view.FindAll("#aih-policy-panel-activity .aih-pagination [aria-disabled]")));
+    }
+
+    [Fact]
+    public void AiActivityTab_WhenTheTenantChanges_ShouldShowOnlyTheRowsAndNamesOfTheOther_AC8_3()
+    {
+        // The second action is of a member the first tenant knows and the other does not.
+        _fixture.Host.MemberNames[_action.UserId] = "Camille Martin";
+        var other = _action with { Id = Guid.NewGuid(), UserId = Guid.NewGuid(), Capability = "list_invoices" };
+        _fixture.Host.OtherMemberNames[other.UserId] = "Nadia Benali";
+        var view = _fixture.WithPolicyPage(_policy, actions: [_action]).RenderPolicyPage("#activite");
+        var before = Lines(view);
+        _fixture.Http.Answer("GET", $"/companies/{AiTestData.OtherTenant:D}/ai/policy", HttpStatusCode.OK, _policy);
+        _fixture.Http.Answer("GET", $"/companies/{AiTestData.OtherTenant:D}/ai/actions", HttpStatusCode.OK, AiTestData.Paged(2, other, _action with { Id = Guid.NewGuid() }));
+
+        view.SetParametersAndRender(parameters => parameters.Add(p => p.TenantId, AiTestData.OtherTenant));
+
+        view.WaitForAssertion(() => Assert.Equal(2, view.FindAll("[data-testid='aih-audit-row']").Count));
+        Assert.Multiple(
+            () => Assert.Equal(["categorize: Camille Martin"], before),
+            () => Assert.Equal(["list_invoices: Nadia Benali", $"categorize: {_action.UserId.ToString()[..8]}"], Lines(view)));
+    }
+
+    [Fact]
     public void AiActivityTab_WhenTheFilterMatchesNothing_ShouldSayItApartFromAnEmptyLog_AC7_3_AC7_5()
     {
         var view = _fixture.WithPolicyPage(_policy, actions: []).RenderPolicyPage("#activite");
@@ -95,6 +158,10 @@ public sealed class AiPolicyActivityTests : IDisposable
             () => Assert.Equal(1, rights),
             () => Assert.Single(view.FindAll("[data-testid='aih-audit-row']")));
     }
+
+    private static IEnumerable<string> Lines(IRenderedFragment view) => view.FindAll("[data-testid='aih-audit-row'] summary")
+        .Select(row => $"{row.QuerySelector("h3")!.TextContent}: {row.QuerySelector("p")!.TextContent.Split('|')[1]}")
+        .ToList();
 
     private static IEnumerable<string> Values(IElement row) => row.QuerySelectorAll("dd").Select(value => value.TextContent);
 }

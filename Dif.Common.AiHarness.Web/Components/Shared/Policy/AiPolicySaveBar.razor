@@ -1,22 +1,29 @@
-@* The unsaved changes, at the bottom of the window until they are saved or dropped. The page announces the bar; a refusal is announced here. The
-   buttons keep the focus while the save runs. *@
+@* The unsaved changes, at the bottom of the window until they are saved or dropped, and a conflict until the policy is read again. The page announces
+   the bar; a refusal is announced here. The buttons keep the focus while the save runs. *@
 <div class="aih-savebar" id="@Id" data-testid="aih-savebar">
     <div class="aih-savebar-error" role="alert" data-testid="aih-save-error">
         @if (Vm.SaveError is { } error)
         {
-            <p class="aih-error">@error</p>
+            <p class="aih-error" id="@_errorId">@error</p>
+        }
+        @if (Vm.ReloadError is { } reloadError)
+        {
+            <p class="aih-error" data-testid="aih-reload-error">@reloadError</p>
         }
     </div>
-    <p class="aih-savebar-text">@Texts["policy.dirty"]</p>
+    <p class="aih-savebar-text">@(Vm.IsDirty ? Texts["policy.dirty"] : null)</p>
     @if (Vm.HasConflict)
     {
         <button type="button" class="aih-button aih-button--secondary" aria-disabled="@Inert" data-testid="aih-policy-reload" @onclick="OnReload">@Texts["policy.reload"]</button>
     }
     <button type="button" class="aih-button aih-button--secondary" aria-disabled="@Inert" data-testid="aih-policy-cancel" @onclick="OnCancel">@Texts["policy.cancel"]</button>
-    <button type="button" class="aih-button aih-button--primary" aria-disabled="@Inert" data-testid="aih-policy-save" @onclick="OnSave">@Texts["policy.save"]</button>
+    <button type="button" class="aih-button aih-button--primary" aria-disabled="@(Vm.HasConflict ? "true" : Inert)"
+            aria-describedby="@(Vm.HasConflict ? _errorId : null)" data-testid="aih-policy-save" @onclick="OnSave">@Texts["policy.save"]</button>
 </div>
 
 @code {
+    private const string _errorId = "aih-policy-save-error";
+
     [Inject]
     private IAiTexts Texts { get; set; } = default!;
 

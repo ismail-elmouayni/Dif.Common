@@ -65,7 +65,8 @@
                     <AiReviewReport Items="item.Findings ?? []" />
                 </details>
             }
-            <AiPagination Page="Vm.AuditPage" PageSize="AiPolicyViewModel.AuditPageSize" TotalCount="Vm.AuditTotal" PageChanged="page => Vm.ChangeAuditPageAsync(page)" />
+            <AiPagination Page="Vm.AuditPage" PageSize="AiPolicyViewModel.AuditPageSize" TotalCount="Vm.AuditTotal" Busy="Vm.AuditLoading"
+                          PageChanged="page => Vm.ChangeAuditPageAsync(page)" />
         }
         else
         {
@@ -95,10 +96,10 @@
 
     private string When(AiActionAuditResponse item) => AiStatePresentation.RelativeDateTime(Texts, item.CreatedAt, ViewOptions.Clock, timeWhenOlder: true);
 
-    /// <summary>What was asked, what came out of it, and why it was refused when the reason has a text.</summary>
+    /// <summary>What was asked, what came out of it, and why it ended that way. A reason without a text gives its code.</summary>
     private IEnumerable<string> Summary(AiActionAuditResponse item)
     {
-        var reason = item.ReasonCode is { } code ? Texts.TextOr($"policy.audit.reason.{code}", string.Empty) : string.Empty;
+        var reason = item.ReasonCode is { } code ? Texts.TextOr($"policy.audit.reason.{code}", Texts.Format("policy.audit.reason.other", code)) : null;
         var lines = new[] { item.ArgsSummary, item.ResultSummary, reason }.Where(line => !string.IsNullOrWhiteSpace(line)).Select(line => line!).Distinct().ToList();
         return lines.Count > 0 ? lines : [Texts["common.none"]];
     }

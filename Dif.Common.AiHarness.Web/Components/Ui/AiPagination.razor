@@ -1,12 +1,13 @@
-@* Previous and next page of a paged list. Renders nothing when everything fits on one page. *@
+@* Previous and next page of a paged list. Renders nothing when everything fits on one page. While a page loads
+   the buttons do nothing, but they keep the focus. *@
 @if (PageCount > 1)
 {
     <nav class="aih-pagination">
-        <button type="button" class="aih-button aih-button--secondary aih-button--sm" disabled="@(Page <= 1 || Busy)"
-                @onclick="() => PageChanged.InvokeAsync(Page - 1)">@Texts["common.previous"]</button>
+        <button type="button" class="aih-button aih-button--secondary aih-button--sm" disabled="@(Page <= 1)" aria-disabled="@Inert"
+                @onclick="() => ChangeAsync(Page - 1)">@Texts["common.previous"]</button>
         <span class="aih-pagination-status" role="status">@Texts.Format("common.page", Page, PageCount)</span>
-        <button type="button" class="aih-button aih-button--secondary aih-button--sm" disabled="@(Page >= PageCount || Busy)"
-                @onclick="() => PageChanged.InvokeAsync(Page + 1)">@Texts["common.next"]</button>
+        <button type="button" class="aih-button aih-button--secondary aih-button--sm" disabled="@(Page >= PageCount)" aria-disabled="@Inert"
+                @onclick="() => ChangeAsync(Page + 1)">@Texts["common.next"]</button>
     </nav>
 }
 
@@ -29,5 +30,9 @@
     [Parameter]
     public EventCallback<int> PageChanged { get; set; }
 
+    private string? Inert => Busy ? "true" : null;
+
     private int PageCount => Math.Max(1, (int)Math.Ceiling(TotalCount / (double)Math.Max(1, PageSize)));
+
+    private Task ChangeAsync(int page) => Busy ? Task.CompletedTask : PageChanged.InvokeAsync(page);
 }

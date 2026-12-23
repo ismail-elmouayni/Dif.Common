@@ -401,6 +401,11 @@ input[type="text"], input[type="password"], select, textarea { min-height: var(-
 .aih-savebar-error { flex: 1 0 100%; }
 .aih-savebar-error:empty { position: absolute; }
 .aih-page .aih-savebar-text { flex: 1 1 12.5rem; font-weight: 600; }
+/* A conflict without any change left: the message takes the place of the text, beside the buttons. */
+.aih-page .aih-savebar-text:empty { display: none; }
+@media (min-width: 47.51rem) {
+    .aih-savebar-error:has(+ .aih-savebar-text:empty) { flex: 1 1 12.5rem; }
+}
 .aih-policy :is(input, button, summary) { scroll-margin-block: 5rem 6rem; }
 
 @media (max-width: 47.5rem) {

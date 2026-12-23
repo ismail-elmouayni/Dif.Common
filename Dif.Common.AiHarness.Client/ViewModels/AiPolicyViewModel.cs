@@ -7,7 +7,7 @@ namespace Dif.Common.AiHarness.Client.ViewModels;
 /// The tenant AI policy for its administrator: the enable switch, the providers allowed, the external MCP permission, the rights (two choices per
 /// family and level pair: allowed, and with a confirmation), suspend and resume, and the action log with its filters, its paging and the names of
 /// the members. Always-confirmed levels cannot be allowed without a confirmation. The form is compared with the saved policy: suspend and resume act
-/// at once and keep it, a save sends it whole, and a save that hits a version conflict is reported as such.
+/// at once and keep it, and a save sends it whole. After a version conflict nothing can be saved until the policy is read again.
 /// </summary>
 public sealed class AiPolicyViewModel : AiViewModelBase
 {
@@ -70,8 +70,17 @@ public sealed class AiPolicyViewModel : AiViewModelBase
     /// <summary>Why the last save did not go through, or null. The changes are still in the form.</summary>
     public string? SaveError { get; private set; }
 
-    /// <summary>True when the last save was refused because the policy changed in the meantime: it must be read again.</summary>
+    /// <summary>
+    /// True once a save was refused because the policy changed in the meantime. Only a successful <see cref="ReloadAsync"/> ends it: until then a save
+    /// would overwrite what the other administrator did.
+    /// </summary>
     public bool HasConflict { get; private set; }
+
+    /// <summary>Why the last reload did not go through, or null. The conflict, and its message, stay.</summary>
+    public string? ReloadError { get; private set; }
+
+    /// <summary>True when there is something to settle: unsaved changes, or a conflict, even without any change left in the form.</summary>
+    public bool NeedsAction => IsDirty || HasConflict;
 
     /// <summary>The state of the assistant, from the saved policy: the unsaved changes do not count.</summary>
     public AiAssistantState AssistantState => _policy switch
@@ -80,6 +89,9 @@ public sealed class AiPolicyViewModel : AiViewModelBase
         { Enabled: true } => AiAssistantState.Active,
         _ => AiAssistantState.Disabled,
     };
+
+    /// <summary>Changes each time the server gives the policy: what depends on it must then be read again.</summary>
+    public int Revision { get; private set; }
 
     public DateTimeOffset? SuspendedAt => _policy?.SuspendedAt;
 
@@ -129,7 +141,7 @@ public sealed class AiPolicyViewModel : AiViewModelBase
 
     public int AuditTotal => _audit?.TotalCount ?? 0;
 
-    public int AuditPageCount => Math.Max(1, (int)Math.Ceiling(AuditTotal / (double)AuditPageSize));
+    public int AuditPageCount => PageCountOf(_audit);
 
     public bool AuditLoading { get; private set; }
 
@@ -233,7 +245,7 @@ public sealed class AiPolicyViewModel : AiViewModelBase
             }
             else if (result.IsSuccess && result.Value is { } policy)
             {
-                Apply(policy);
+                Accept(policy, keepForm: false);
             }
             else
             {
@@ -258,15 +270,16 @@ public sealed class AiPolicyViewModel : AiViewModelBase
 
     /// <summary>
     /// Saves the form as the tenant policy: every right and every allowed provider, shown or not. What the owner changed while the save ran is kept as
-    /// unsaved. On a refusal the changes stay in the form.
+    /// unsaved. On a refusal the changes stay in the form. Refused after a conflict, until the policy is read again.
     /// </summary>
     public async Task SaveAsync(CancellationToken ct = default)
     {
-        if (Busy || _tenantId is not { } tenant)
+        if (Busy || HasConflict || _tenantId is not { } tenant)
         {
             return;
         }
 
+        SaveError = null;
         Start();
         var sent = Snapshot();
         try
@@ -289,20 +302,29 @@ public sealed class AiPolicyViewModel : AiViewModelBase
         }
     }
 
-    /// <summary>Gives the form its saved values back, without a call.</summary>
-    public void Cancel()
+    /// <summary>Drops the changes: the form takes its saved values back, without a call. After a conflict these are outdated, so the policy is read again.</summary>
+    public Task CancelAsync(CancellationToken ct = default)
     {
-        if (Busy || _policy is not { } policy)
+        if (HasConflict)
         {
-            return;
+            return ReloadAsync(ct);
         }
 
-        ClearResult();
-        Apply(policy);
-        Refresh();
+        if (!Busy && _policy is { } policy)
+        {
+            Message = null;
+            SaveError = null;
+            Fill(policy);
+            Refresh();
+        }
+
+        return Task.CompletedTask;
     }
 
-    /// <summary>Reads the policy again after a conflict and drops the local changes. The log keeps its filters and its page.</summary>
+    /// <summary>
+    /// Reads the policy again after a conflict and drops the local changes. The log keeps its filters and its page. On a failure the conflict and the
+    /// changes stay.
+    /// </summary>
     public async Task ReloadAsync(CancellationToken ct = default)
     {
         if (Busy || _tenantId is not { } tenant)
@@ -310,15 +332,16 @@ public sealed class AiPolicyViewModel : AiViewModelBase
             return;
         }
 
-        Busy = true;
-        Refresh();
+        ReloadError = null;
+        Start();
         try
         {
             var result = await _client.GetPolicyAsync(tenant, ct);
             if (result.IsSuccess && result.Value is { } policy)
             {
-                ClearResult();
-                Apply(policy);
+                HasConflict = false;
+                SaveError = null;
+                Accept(policy, keepForm: false);
                 Message = (Text("policy.reloaded"), false);
             }
             else if (result.IsForbidden)
@@ -327,7 +350,7 @@ public sealed class AiPolicyViewModel : AiViewModelBase
             }
             else
             {
-                SaveError = Failure(result, "policy.unavailable", "policy.loadError");
+                ReloadError = Failure(result, "policy.unavailable", "policy.loadError");
             }
         }
         finally
@@ -336,8 +359,10 @@ public sealed class AiPolicyViewModel : AiViewModelBase
         }
     }
 
+    /// <summary>Suspends the assistant at once. Without effect when it already is: a repeated click is harmless.</summary>
     public Task SuspendAsync(CancellationToken ct = default) => ChangeStateAsync(suspend: true, ct);
 
+    /// <summary>Resumes the assistant at once. Without effect when it is not suspended.</summary>
     public Task ResumeAsync(CancellationToken ct = default) => ChangeStateAsync(suspend: false, ct);
 
     /// <summary>Clears the result of the last change (the owner moved on). An error stays until the next try.</summary>
@@ -379,6 +404,9 @@ public sealed class AiPolicyViewModel : AiViewModelBase
     public string MemberName(Guid userId) =>
         _memberNames is not null && _memberNames.TryGetValue(userId, out var name) && !string.IsNullOrWhiteSpace(name) ? name : userId.ToString()[..8];
 
+    private static int PageCountOf(AiPagedResponse<AiActionAuditResponse>? log) =>
+        Math.Max(1, (int)Math.Ceiling((log?.TotalCount ?? 0) / (double)AuditPageSize));
+
     private static AiRightGroupKind? GroupOf(string level) => level switch
     {
         "Read" => AiRightGroupKind.Consult,
@@ -396,33 +424,31 @@ public sealed class AiPolicyViewModel : AiViewModelBase
 
     private string Snapshot() => Snapshot(_enabled, _allowMcp, _providers, _rules);
 
-    /// <summary>Shows a policy as the saved one and as the form.</summary>
-    private void Apply(AiPolicyResponse policy)
+    /// <summary>Gives the form the values of a policy.</summary>
+    private void Fill(AiPolicyResponse policy)
     {
         _enabled = policy.Enabled;
         _allowMcp = policy.AllowExternalMcpClients;
         _providers = policy.AllowedProviders.ToList();
         _rules = policy.Rules.ToList();
         _confirmationChoices.Clear();
-        Accept(policy, keepForm: true);
     }
 
     /// <summary>Takes the policy the server answered as the saved one. The form follows it, unless it holds changes to keep.</summary>
     private void Accept(AiPolicyResponse policy, bool keepForm)
     {
-        if (!keepForm)
-        {
-            Apply(policy);
-            return;
-        }
-
         _policy = policy;
         _saved = Snapshot(policy.Enabled, policy.AllowExternalMcpClients, policy.AllowedProviders, policy.Rules);
+        Revision++;
+        if (!keepForm)
+        {
+            Fill(policy);
+        }
     }
 
     private async Task ChangeStateAsync(bool suspend, CancellationToken ct)
     {
-        if (Busy || _tenantId is not { } tenant)
+        if (Busy || suspend == IsSuspended || _tenantId is not { } tenant)
         {
             return;
         }
@@ -451,7 +477,7 @@ public sealed class AiPolicyViewModel : AiViewModelBase
         }
     }
 
-    /// <summary>Reads the current page of the action log. The last request asked wins.</summary>
+    /// <summary>Reads the current page of the action log. The last request asked wins. A page that no longer exists gives way to the last one.</summary>
     private async Task ReadAuditAsync(CancellationToken ct)
     {
         if (_tenantId is not { } tenant)
@@ -473,6 +499,13 @@ public sealed class AiPolicyViewModel : AiViewModelBase
                 ct: ct);
             if (request != _auditRequest)
             {
+                return;
+            }
+
+            if (result is { IsSuccess: true, Value: { } log } && _auditPage > PageCountOf(log))
+            {
+                _auditPage = PageCountOf(log);
+                await ReadAuditAsync(ct);
                 return;
             }
 
@@ -512,7 +545,7 @@ public sealed class AiPolicyViewModel : AiViewModelBase
     private void Start()
     {
         Busy = true;
-        ClearResult();
+        Message = null;
         Refresh();
     }
 
@@ -522,22 +555,22 @@ public sealed class AiPolicyViewModel : AiViewModelBase
         Refresh();
     }
 
-    /// <summary>A change of the form. Back to the saved values, there is nothing left to save: the last refusal goes too.</summary>
+    /// <summary>
+    /// A change of the form. The last success is over. Back to the saved values, there is nothing left to save: the last refusal goes too, except a
+    /// conflict, because the saved values are then outdated.
+    /// </summary>
     private void Edited()
     {
-        if (!IsDirty)
+        if (Message is { IsError: false })
+        {
+            Message = null;
+        }
+
+        if (!IsDirty && !HasConflict)
         {
             SaveError = null;
-            HasConflict = false;
         }
 
         Refresh();
-    }
-
-    private void ClearResult()
-    {
-        Message = null;
-        SaveError = null;
-        HasConflict = false;
     }
 }

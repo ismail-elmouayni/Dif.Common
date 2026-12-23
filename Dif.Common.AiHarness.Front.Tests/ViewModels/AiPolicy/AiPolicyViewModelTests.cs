@@ -131,7 +131,7 @@ public sealed class AiPolicyViewModelTests
             .LoadedAsync(policy => policy.Enabled = false, policy => policy.AllowExternalMcp = true, policy => policy.SetAllowed(_banking, "Read", false));
         var calls = scenario.Requests.Count;
 
-        scenario.Act(policy => policy.Cancel());
+        await scenario.ActAsync(policy => policy.CancelAsync());
 
         Assert.Multiple(
             () => Assert.False(scenario.Policy.IsDirty),
@@ -202,17 +202,17 @@ public sealed class AiPolicyViewModelTests
             () => Assert.False(scenario.Policy.Enabled));
     }
 
-    [Fact]
-    public async Task ReloadAsync_WhenAfterAConflict_ShouldReadThePolicyAgainAndDropTheChanges_AC9_3()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ReloadAsync_WhenAfterAConflict_ShouldReadThePolicyAgainAndDropTheChanges_AC9_3(bool cancel)
     {
         var scenario = await _fixture.CreatePolicy()
             .WithPolicy(AiPolicyFixture.DefaultPolicy())
             .WithPolicy(AiPolicyFixture.DefaultPolicy() with { AllowExternalMcpClients = true })
-            .WithSaveAnswer(HttpStatusCode.Conflict)
-            .LoadedAsync(policy => policy.Enabled = false);
-        await scenario.ActAsync(policy => policy.SaveAsync());
+            .InConflictAsync();
 
-        await scenario.ActAsync(policy => policy.ReloadAsync());
+        await scenario.ActAsync(policy => cancel ? policy.CancelAsync() : policy.ReloadAsync());
 
         Assert.Multiple(
             () => Assert.False(scenario.Policy.HasConflict),
@@ -220,6 +220,69 @@ public sealed class AiPolicyViewModelTests
             () => Assert.False(scenario.Policy.IsDirty),
             () => Assert.True(scenario.Policy.Enabled),
             () => Assert.True(scenario.Policy.AllowExternalMcp));
+    }
+
+    [Theory]
+    [InlineData("suspend")]
+    [InlineData("suspend refused")]
+    [InlineData("undo by hand")]
+    [InlineData("reload failed")]
+    [InlineData("cancel failed")]
+    public async Task HasConflict_WhenThePolicyWasNotReadAgain_ShouldStayAndRefuseTheSave_AC9_3(string then)
+    {
+        var scenario = await _fixture.CreatePolicy()
+            .WithPolicy(AiPolicyFixture.DefaultPolicy())
+            .WithPolicyNoAnswer()
+            .WithSuspendAnswer(
+                then == "suspend" ? HttpStatusCode.OK : HttpStatusCode.InternalServerError,
+                then == "suspend" ? AiPolicyFixture.DefaultPolicy(AiTestData.Now) : null)
+            .InConflictAsync();
+        var saves = scenario.Requests.Count(request => request.Method == "PUT");
+
+        await scenario.ActAsync(policy => then switch
+        {
+            "undo by hand" => Task.FromResult(policy.Enabled = true),
+            "reload failed" => policy.ReloadAsync(),
+            "cancel failed" => policy.CancelAsync(),
+            _ => policy.SuspendAsync(),
+        });
+        await scenario.ActAsync(policy => policy.SaveAsync());
+
+        var readAgain = then is "reload failed" or "cancel failed";
+        Assert.Multiple(
+            () => Assert.True(scenario.Policy.HasConflict),
+            () => Assert.Equal("policy.save.conflict", scenario.Policy.SaveError),
+            () => Assert.Equal(readAgain ? "policy.unavailable" : null, scenario.Policy.ReloadError),
+            () => Assert.True(scenario.Policy.NeedsAction),
+            () => Assert.Equal(then != "undo by hand", scenario.Policy.IsDirty),
+            () => Assert.Equal(saves, scenario.Requests.Count(request => request.Method == "PUT")));
+    }
+
+    [Fact]
+    public async Task Message_WhenTheFormChangesAgain_ShouldDisappear()
+    {
+        var scenario = await _fixture.CreatePolicy()
+            .WithPolicy(AiPolicyFixture.DefaultPolicy())
+            .WithSaveAnswer(HttpStatusCode.OK, AiPolicyFixture.DefaultPolicy() with { Enabled = false })
+            .LoadedAsync(policy => policy.Enabled = false);
+        await scenario.ActAsync(policy => policy.SaveAsync());
+
+        scenario.Act(policy => policy.Enabled = true);
+
+        Assert.Null(scenario.Policy.Message);
+    }
+
+    [Fact]
+    public async Task SuspendAsync_WhenAlreadySuspended_ShouldDoNothing_AC1_3()
+    {
+        var scenario = await _fixture.CreatePolicy().WithPolicy(AiPolicyFixture.DefaultPolicy(AiTestData.Now)).LoadedAsync();
+        var calls = scenario.Requests.Count;
+
+        await scenario.ActAsync(policy => policy.SuspendAsync());
+
+        Assert.Multiple(
+            () => Assert.Equal(calls, scenario.Requests.Count),
+            () => Assert.True(scenario.Policy.IsSuspended));
     }
 
     [Fact]
@@ -270,6 +333,24 @@ public sealed class AiPolicyViewModelTests
             () => Assert.Equal(3, scenario.Policy.AuditPage),
             () => Assert.Equal(3, scenario.Policy.AuditPageCount),
             () => Assert.Contains("page=3", scenario.Requests[^1].Query));
+    }
+
+    [Fact]
+    public async Task ChangeAuditPageAsync_WhenThePageNoLongerExists_ShouldReturnToTheLastOne_AC7_4()
+    {
+        var scenario = await _fixture.CreatePolicy()
+            .WithPolicy(AiPolicyFixture.DefaultPolicy())
+            .WithAudit(25)
+            .WithAudit(25, AiPolicyFixture.AuditRow())
+            .LoadedAsync();
+
+        await scenario.ActAsync(policy => policy.ChangeAuditPageAsync(3));
+
+        Assert.Multiple(
+            () => Assert.Equal(2, scenario.Policy.AuditPage),
+            () => Assert.Contains("page=2", scenario.Requests[^1].Query),
+            () => Assert.Single(scenario.Policy.AuditRows),
+            () => Assert.False(scenario.Policy.AuditLoading));
     }
 
     [Fact]

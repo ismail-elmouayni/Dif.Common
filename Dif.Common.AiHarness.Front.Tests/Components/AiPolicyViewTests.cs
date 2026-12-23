@@ -49,6 +49,23 @@ public sealed class AiPolicyViewTests : IDisposable
         Assert.Equal(0, tabs);
     }
 
+    [Fact]
+    public void AiPolicyView_WhenLoading_ShouldSayItWithoutTabsOrActions_AC9_1()
+    {
+        var gate = new TaskCompletionSource();
+        _fixture.Http.AnswerAfter("GET", AiTestData.TenantPath("/policy"), HttpStatusCode.OK, gate.Task, _policy);
+
+        var view = _fixture.WithPolicyPage(_policy).RenderComponent<AiPolicyView>(parameters => parameters.Add(p => p.TenantId, AiTestData.Tenant));
+
+        var loading = view.Find("[role='status'][aria-busy='true']").TextContent;
+        var others = view.FindAll("[role='tab'], button, .aih-state").Count;
+        gate.SetResult();
+        view.WaitForAssertion(() => Assert.Equal(3, view.FindAll("[role='tab']").Count));
+        Assert.Multiple(
+            () => Assert.Equal("policy.loading", loading),
+            () => Assert.Equal(0, others));
+    }
+
     [Theory]
     [InlineData("", "rights")]
     [InlineData("#droits", "rights")]
@@ -81,6 +98,53 @@ public sealed class AiPolicyViewTests : IDisposable
             () => Assert.Null(notice.Closest("[role='tabpanel']")),
             () => Assert.Single(view.FindAll("[data-testid='aih-resume']")),
             () => Assert.Empty(view.FindAll("[data-testid='aih-savebar'], [role='dialog']")));
+    }
+
+    [Fact]
+    public void AiPolicyView_WhenSuspendIsDoubleClicked_ShouldNotResume_AC1_3()
+    {
+        _fixture.Http.Answer("POST", AiTestData.TenantPath("/policy/suspend"), HttpStatusCode.OK, _policy with { SuspendedAt = AiTestData.Now });
+        _fixture.Http.Answer("POST", AiTestData.TenantPath("/policy/resume"), HttpStatusCode.OK, _policy);
+        var view = _fixture.WithPolicyPage(_policy).RenderPolicyPage();
+
+        view.Find("[data-testid='aih-suspend']").Click(detail: 1);
+        view.Find("[data-testid='aih-resume']").Click(detail: 2);
+        var resumes = _fixture.Http.RequestsTo("POST", AiTestData.TenantPath("/policy/resume")).Count;
+        view.Find("[data-testid='aih-resume']").Click(detail: 1);
+
+        Assert.Multiple(
+            () => Assert.Equal(0, resumes),
+            () => Assert.Single(_fixture.Http.RequestsTo("POST", AiTestData.TenantPath("/policy/resume"))),
+            () => Assert.Single(view.FindAll("[data-testid='aih-suspend']")));
+    }
+
+    [Theory]
+    [InlineData("PUT", "/policy", "aih-policy-save")]
+    [InlineData("POST", "/policy/suspend", "aih-suspend")]
+    public void AiPolicyView_WhenTheTenantIsLeftDuringAChange_ShouldFinishItWithoutTouchingTheOther(string method, string path, string button)
+    {
+        var gate = new TaskCompletionSource();
+        var tenantConnections = AiTestData.TenantPath("/mcp/connections");
+        _fixture.Http.AnswerAfter(method, AiTestData.TenantPath(path), HttpStatusCode.OK, gate.Task, _policy with { Enabled = false });
+        _fixture.Http.Answer("GET", $"/companies/{AiTestData.OtherTenant:D}/ai/policy", HttpStatusCode.OK, _policy);
+        var view = _fixture.WithPolicyPage(_policy).RenderPolicyPage("#acces");
+        view.Find("[data-testid='aih-enabled']").Change(false);
+        view.Find($"[data-testid='{button}']").Click();
+
+        view.SetParametersAndRender(parameters => parameters.Add(p => p.TenantId, AiTestData.OtherTenant));
+        view.WaitForState(() => view.FindAll("[aria-busy='true']").Count == 0);
+        var requests = _fixture.Http.Requests.Count;
+        gate.SetResult();
+        view.Render();
+
+        Assert.Multiple(
+            () => Assert.Single(_fixture.Http.RequestsTo(method, AiTestData.TenantPath(path))),
+            () => Assert.Empty(_fixture.Http.Cancelled),
+            () => Assert.Equal(requests, _fixture.Http.Requests.Count),
+            () => Assert.Single(_fixture.Http.RequestsTo("GET", tenantConnections)),
+            () => Assert.Empty(_fixture.FocusedIds),
+            () => Assert.Equal(string.Empty, view.Find("[data-testid='aih-page-message']").TextContent),
+            () => Assert.Equal("policy.state.active", view.Find(".aih-state").TextContent));
     }
 
     [Fact]
@@ -202,6 +266,50 @@ public sealed class AiPolicyViewTests : IDisposable
     }
 
     [Fact]
+    public void AiPolicyView_WhenTheSaveRuns_ShouldIgnoreTheButtonsAndKeepThemFocusable_AC3_4()
+    {
+        var gate = new TaskCompletionSource();
+        _fixture.Http.AnswerAfter("PUT", AiTestData.TenantPath("/policy"), HttpStatusCode.OK, gate.Task, _policy with { Enabled = false });
+        var view = _fixture.WithPolicyPage(_policy).RenderPolicyPage("#acces");
+        view.Find("[data-testid='aih-enabled']").Change(false);
+        view.Find("[data-testid='aih-policy-save']").Click();
+
+        string[] buttons = ["aih-policy-save", "aih-policy-cancel", "aih-suspend"];
+        var inert = buttons.Select(id => view.Find($"[data-testid='{id}']")).Select(button => (button.GetAttribute("aria-disabled"), button.HasAttribute("disabled"))).ToList();
+        foreach (var id in buttons)
+        {
+            view.Find($"[data-testid='{id}']").Click();
+        }
+
+        var (writes, enabled) = (_fixture.Http.Requests.Count(request => request.Method != "GET"), view.Find("[data-testid='aih-enabled']").HasAttribute("checked"));
+        gate.SetResult();
+
+        view.WaitForAssertion(() => Assert.Empty(view.FindAll("[data-testid='aih-savebar']")));
+        Assert.Multiple(
+            () => Assert.All(inert, state => Assert.Equal(("true", false), state)),
+            () => Assert.Equal(1, writes),
+            () => Assert.False(enabled));
+    }
+
+    [Fact]
+    public void AiPolicyView_WhenAConflictIsUndoneByHand_ShouldKeepTheBarAndSayWhyTheSaveIsRefused_AC9_3()
+    {
+        _fixture.Http.Answer("PUT", AiTestData.TenantPath("/policy"), HttpStatusCode.Conflict);
+        var view = _fixture.WithPolicyPage(_policy).RenderPolicyPage("#acces");
+        view.Find("[data-testid='aih-enabled']").Change(false);
+        view.Find("[data-testid='aih-policy-save']").Click();
+
+        view.Find("[data-testid='aih-enabled']").Change(true);
+
+        var save = view.Find("[data-testid='aih-policy-save']");
+        Assert.Multiple(
+            () => Assert.Equal("true", save.GetAttribute("aria-disabled")),
+            () => Assert.Equal("policy.save.conflict", view.Find($"#{save.GetAttribute("aria-describedby")}").TextContent),
+            () => Assert.Equal(string.Empty, view.Find(".aih-savebar-text").TextContent),
+            () => Assert.Null(view.Find("[data-testid='aih-policy-reload']").GetAttribute("aria-disabled")));
+    }
+
+    [Fact]
     public void AiPolicyView_WhenTheSaveMeetsAConflict_ShouldOfferToReload_AC9_3()
     {
         _fixture.Http.Answer("PUT", AiTestData.TenantPath("/policy"), HttpStatusCode.Conflict);
@@ -209,11 +317,13 @@ public sealed class AiPolicyViewTests : IDisposable
         view.Find("[data-testid='aih-enabled']").Change(false);
         view.Find("[data-testid='aih-policy-save']").Click();
         var error = view.Find("[data-testid='aih-save-error'][role='alert']").TextContent;
+        var reads = _fixture.Http.RequestsTo("GET", AiTestData.TenantPath("/mcp/connections")).Count;
 
         view.Find("[data-testid='aih-policy-reload']").Click();
 
         Assert.Multiple(
             () => Assert.Equal("policy.save.conflict", error),
+            () => Assert.Equal(reads + 1, _fixture.Http.RequestsTo("GET", AiTestData.TenantPath("/mcp/connections")).Count),
             () => Assert.Empty(view.FindAll("[data-testid='aih-savebar']")),
             () => Assert.True(view.Find("[data-testid='aih-enabled']").HasAttribute("checked")));
     }

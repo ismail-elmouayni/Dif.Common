@@ -225,11 +225,14 @@ public sealed class FakeAiWebHost : IAiWebHost
 
     public string ConfirmationUrl(Guid tenantId, Guid actionId) => $"/companies/{tenantId:D}/ai/actions/{actionId:D}/confirm";
 
-    /// <summary>The names the host knows, by user identifier.</summary>
+    /// <summary>The names the host knows in <see cref="AiTestData.Tenant"/>, by user identifier.</summary>
     public Dictionary<Guid, string> MemberNames { get; } = [];
 
+    /// <summary>The names the host knows in the other tenants.</summary>
+    public Dictionary<Guid, string> OtherMemberNames { get; } = [];
+
     public Task<IReadOnlyDictionary<Guid, string>> ListMemberNamesAsync(Guid tenantId, CancellationToken cancellationToken) =>
-        Task.FromResult<IReadOnlyDictionary<Guid, string>>(MemberNames);
+        Task.FromResult<IReadOnlyDictionary<Guid, string>>(tenantId == AiTestData.Tenant ? MemberNames : OtherMemberNames);
 
     public void RaiseTenantChanged() => TenantChanged?.Invoke();
 }

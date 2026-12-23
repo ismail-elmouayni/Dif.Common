@@ -51,9 +51,9 @@
             <AiActivityTab Vm="_vm" />
         </div>
 
-        @if (_vm.IsDirty)
+        @if (_vm.NeedsAction)
         {
-            <AiPolicySaveBar Id="@_saveBarId" Vm="_vm" OnSave="SaveAsync" OnCancel="Cancel" OnReload="ReloadAsync" />
+            <AiPolicySaveBar Id="@_saveBarId" Vm="_vm" OnSave="SaveAsync" OnCancel="CancelAsync" OnReload="ReloadAsync" />
         }
     }
 </div>
@@ -121,12 +121,13 @@
         _ => ("policy.state.disabled", AiTone.Muted),
     };
 
-    // One button for the two actions: it keeps the focus when its text changes.
+    // One button for the two actions: it keeps the focus when its text changes. Its handler carries the action it shows.
     private RenderFragment HeaderActions => @<div class="aih-head-state" data-testid="aih-policy-state">
+        @{ var suspend = !_vm.IsSuspended; }
         <AiStateText Label="@Texts[State.Key]" Tone="@State.Tone" />
         <button type="button" class="aih-button aih-button--secondary" aria-disabled="@(_vm.Busy ? "true" : null)"
-                data-testid="@(_vm.IsSuspended ? "aih-resume" : "aih-suspend")" @onclick="ToggleSuspensionAsync">
-            @Texts[_vm.IsSuspended ? "policy.resume" : "policy.suspend"]
+                data-testid="@(suspend ? "aih-suspend" : "aih-resume")" @onclick="args => ChangeSuspensionAsync(suspend, args)">
+            @Texts[suspend ? "policy.suspend" : "policy.resume"]
         </button>
     </div>;
 
@@ -151,7 +152,7 @@
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        var bar = Ready && _vm.IsDirty;
+        var bar = Ready && _vm.NeedsAction;
         var appeared = bar && !_barShown;
         _barShown = bar;
         if (_focusTab)
@@ -179,43 +180,43 @@
         }
     });
 
-    private Task ToggleSuspensionAsync() => RunAsync(async ct =>
-    {
-        var before = _vm.AssistantState;
-        await (_vm.IsSuspended ? _vm.ResumeAsync(ct) : _vm.SuspendAsync(ct));
-        if (_vm.AssistantState != before)
-        {
-            await RefreshConnectionsAsync(ct);
-        }
-    });
+    /// <summary>
+    /// Suspends or resumes, as the button said when it was clicked. The second click of a double click comes when the button already shows the opposite
+    /// action: it is not a new decision.
+    /// </summary>
+    private Task ChangeSuspensionAsync(bool suspend, MouseEventArgs args) => args.Detail > 1
+        ? Task.CompletedTask
+        : ChangePolicyAsync(vm => suspend ? vm.SuspendAsync(CancellationToken.None) : vm.ResumeAsync(CancellationToken.None), leavesSaveBar: false);
 
-    private Task SaveAsync() => RunAsync(async ct =>
-    {
-        await _vm.SaveAsync(ct);
-        LeaveSaveBar();
-        if (_vm.SaveError is null)
-        {
-            await RefreshConnectionsAsync(ct);
-        }
-    });
+    private Task SaveAsync() => ChangePolicyAsync(vm => vm.SaveAsync(CancellationToken.None), leavesSaveBar: true);
 
-    private void Cancel()
+    private Task CancelAsync() => RunAsync(ct => FollowAsync(vm => vm.CancelAsync(ct), leavesSaveBar: true, ct));
+
+    private Task ReloadAsync() => RunAsync(ct => FollowAsync(vm => vm.ReloadAsync(ct), leavesSaveBar: true, ct));
+
+    /// <summary>Runs a change of the policy to its end, even when the page or the tenant is left meanwhile: only what follows it stops with the page.</summary>
+    private Task ChangePolicyAsync(Func<AiPolicyViewModel, Task> change, bool leavesSaveBar) => RunAsync(ct => FollowAsync(change, leavesSaveBar, ct));
+
+    /// <summary>
+    /// Runs a call on the policy shown now. When the page still shows it afterwards, the focus leaves the save bar with it, and the connections are read
+    /// again if the saved policy was: their state follows it.
+    /// </summary>
+    private async Task FollowAsync(Func<AiPolicyViewModel, Task> call, bool leavesSaveBar, CancellationToken ct)
     {
-        _vm.Cancel();
-        LeaveSaveBar();
+        var (vm, mcp, before) = (_vm, _mcp, _vm.Revision);
+        await call(vm);
+        if (ct.IsCancellationRequested)
+        {
+            return;
+        }
+
+        // The save bar left with the button that had the focus: the focus goes to the open tab.
+        _focusTab = leavesSaveBar && Ready && !vm.NeedsAction;
+        if (vm.Revision != before)
+        {
+            await mcp.ChangePageAsync(mcp.PageNumber, ct);
+        }
     }
-
-    private Task ReloadAsync() => RunAsync(async ct =>
-    {
-        await _vm.ReloadAsync(ct);
-        LeaveSaveBar();
-    });
-
-    /// <summary>The state of a connection follows the policy.</summary>
-    private Task RefreshConnectionsAsync(CancellationToken ct) => _mcp.ChangePageAsync(_mcp.PageNumber, ct);
-
-    /// <summary>The save bar left with the button that had the focus: the focus goes to the open tab.</summary>
-    private void LeaveSaveBar() => _focusTab = Ready && !_vm.IsDirty;
 
     private void SelectTab(string tab)
     {
@@ -223,7 +224,7 @@
         _vm.ClearMessage();
     }
 
-    /// <summary>Runs a call that stops with the page.</summary>
+    /// <summary>Runs a call with the token of the page shown now, which stops the reads when the page or the tenant is left.</summary>
     private async Task RunAsync(Func<CancellationToken, Task> call)
     {
         var lifetime = _lifetime;
