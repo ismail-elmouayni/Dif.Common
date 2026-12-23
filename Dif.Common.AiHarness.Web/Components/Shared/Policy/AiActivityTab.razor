@@ -1,79 +1,93 @@
-@* What the assistant did: one line per action (what, who, when, how it ended), opened for the rest. The filters and the pages are the server's. *@
+@* What the assistant did: one line per action (what, who, when, how it ended), opened for the rest. The filters and the pages are the server's.
+   The rows scroll inside the box, between the filters and the pages. A host whose API filters on more adds its own filters. *@
 <div class="aih-log" aria-busy="@(Vm.AuditLoading ? "true" : "false")">
     <AiBox Title="@Texts["policy.audit.title"]">
-        <div class="aih-filters">
-            <fieldset class="aih-seg">
-                <legend class="aih-visually-hidden">@Texts["policy.audit.mode"]</legend>
-                @foreach (var (value, key) in _modes)
-                {
-                    <label>
-                        <input type="radio" name="aih-audit-mode" value="@value" checked="@(value == (Vm.AuditMode ?? string.Empty))"
-                               data-testid="@($"aih-audit-mode-{value}")" @onchange="() => Vm.SetAuditModeAsync(value)" />
-                        <span>@Texts[key]</span>
-                    </label>
-                }
-            </fieldset>
-            <label class="aih-filter-check">
-                <input type="checkbox" checked="@Vm.AuditFindingsOnly" data-testid="aih-audit-findings"
-                       @onchange="args => Vm.SetAuditFindingsOnlyAsync(args.Value is true)" />
-                <span>@Texts["policy.audit.findingsOnly"]</span>
-            </label>
-        </div>
-
-        @if (Vm.AuditError is { } error)
-        {
-            <div class="aih-box-note" role="alert" data-testid="aih-audit-error">
-                <p class="aih-error">@error</p>
-                <button type="button" class="aih-button aih-button--secondary" data-testid="aih-audit-retry" @onclick="() => Vm.LoadAuditAsync()">@Texts["common.retry"]</button>
-            </div>
-        }
-        else if (Vm.AuditRows.Count > 0)
-        {
-            @foreach (var item in Vm.AuditRows)
+        <End>
+            <span class="aih-small" role="status" data-testid="aih-audit-count">@Count</span>
+            @if (Filtered)
             {
-                <details class="aih-log-row" @key="item.Id" data-testid="aih-audit-row">
-                    <summary class="aih-line">
-                        <div class="aih-line-main">
-                            <h3>@Texts.TextOr($"capability.{item.Capability}", item.Capability)</h3>
-                            <p class="aih-small" title="@item.UserId">@Texts.Format("policy.audit.line", Vm.MemberName(item.UserId), When(item))</p>
-                        </div>
-                        @if (item.Findings is { Count: > 0 } found)
-                        {
-                            <span class="aih-flag" data-testid="aih-audit-flag">@(found.Count == 1 ? Texts["policy.audit.finding.one"] : Texts.Format("policy.audit.finding.many", found.Count))</span>
-                        }
-                        @if (AiStatePresentation.ActionLogStatusKey(item.Status) is { } statusKey)
-                        {
-                            <AiStateText Label="@Texts[statusKey]" Tone="@AiStatePresentation.ActionLogTone(item.Status)" />
-                        }
-                        <AiIcon Name="chevron-down" />
-                    </summary>
-                    <dl class="aih-log-body">
-                        <div>
-                            <dt>@Texts["policy.audit.summary"]</dt>
-                            @foreach (var line in Summary(item))
-                            {
-                                <dd>@line</dd>
-                            }
-                        </div>
-                        <div><dt>@Texts["policy.audit.mode"]</dt><dd>@Texts[AiStatePresentation.McpModeKey(item.AccessMode)]</dd></div>
-                        <div><dt>@Texts["policy.audit.client"]</dt><dd>@ClientOrModel(item)</dd></div>
-                        <div>
-                            <dt>@Texts["policy.audit.rule"]</dt>
-                            <dd>@Texts.Format("policy.audit.ruleOf", Texts[AiStatePresentation.DecisionKey(item.PolicyDecision)], Texts[AiStatePresentation.LevelKey(item.EffectLevel)])</dd>
-                        </div>
-                    </dl>
-                    <AiReviewReport Items="item.Findings ?? []" />
-                </details>
+                <button type="button" class="aih-link-button" data-testid="aih-audit-reset" @onclick="ResetAsync">@Texts["policy.audit.reset"]</button>
             }
-            <AiPagination Page="Vm.AuditPage" PageSize="AiPolicyViewModel.AuditPageSize" TotalCount="Vm.AuditTotal" Busy="Vm.AuditLoading"
-                          PageChanged="page => Vm.ChangeAuditPageAsync(page)" />
-        }
-        else
-        {
-            <p class="aih-box-note aih-small" role="status" data-testid="aih-audit-empty">
-                @Texts[Vm.AuditLoading ? "policy.audit.loading" : Vm.HasAuditFilter ? "policy.audit.filteredEmpty" : "policy.audit.empty"]
-            </p>
-        }
+        </End>
+        <ChildContent>
+            <div class="aih-filters">
+                <fieldset class="aih-seg">
+                    <legend class="aih-visually-hidden">@Texts["policy.audit.mode"]</legend>
+                    @foreach (var (value, key) in _modes)
+                    {
+                        <label>
+                            <input type="radio" name="aih-audit-mode" value="@value" checked="@(value == (Vm.AuditMode ?? string.Empty))"
+                                   data-testid="@($"aih-audit-mode-{value}")" @onchange="() => Vm.SetAuditModeAsync(value)" />
+                            <span>@Texts[key]</span>
+                        </label>
+                    }
+                </fieldset>
+                @Filters
+                <label class="aih-filter-check">
+                    <input type="checkbox" checked="@Vm.AuditFindingsOnly" data-testid="aih-audit-findings"
+                           @onchange="args => Vm.SetAuditFindingsOnlyAsync(args.Value is true)" />
+                    <span>@Texts["policy.audit.findingsOnly"]</span>
+                </label>
+            </div>
+
+            @if (Vm.AuditError is { } error)
+            {
+                <div class="aih-box-note" role="alert" data-testid="aih-audit-error">
+                    <p class="aih-error">@error</p>
+                    <button type="button" class="aih-button aih-button--secondary" data-testid="aih-audit-retry" @onclick="() => Vm.LoadAuditAsync()">@Texts["common.retry"]</button>
+                </div>
+            }
+            else if (Vm.AuditRows.Count > 0)
+            {
+                @* Another answer is another element: the list starts again from its top. *@
+                <div class="aih-log-list" tabindex="0" role="region" aria-label="@Texts["policy.audit.title"]" @key="Vm.AuditRows">
+                    @foreach (var item in Vm.AuditRows)
+                    {
+                        <details class="aih-log-row" @key="item.Id" data-testid="aih-audit-row">
+                            <summary class="aih-line">
+                                <div class="aih-line-main">
+                                    <h3>@Texts.TextOr($"capability.{item.Capability}", item.Capability)</h3>
+                                    <p class="aih-small" title="@item.UserId">@Texts.Format("policy.audit.line", Vm.MemberName(item.UserId), When(item))</p>
+                                </div>
+                                @if (item.Findings is { Count: > 0 } found)
+                                {
+                                    <span class="aih-flag" data-testid="aih-audit-flag">@(found.Count == 1 ? Texts["policy.audit.finding.one"] : Texts.Format("policy.audit.finding.many", found.Count))</span>
+                                }
+                                @if (AiStatePresentation.ActionLogStatusKey(item.Status) is { } statusKey)
+                                {
+                                    <AiStateText Label="@Texts[statusKey]" Tone="@AiStatePresentation.ActionLogTone(item.Status)" />
+                                }
+                                <AiIcon Name="chevron-down" />
+                            </summary>
+                            <dl class="aih-log-body">
+                                <div>
+                                    <dt>@Texts["policy.audit.summary"]</dt>
+                                    @foreach (var line in Summary(item))
+                                    {
+                                        <dd>@line</dd>
+                                    }
+                                </div>
+                                <div><dt>@Texts["policy.audit.mode"]</dt><dd>@Texts[AiStatePresentation.McpModeKey(item.AccessMode)]</dd></div>
+                                <div><dt>@Texts["policy.audit.client"]</dt><dd>@ClientOrModel(item)</dd></div>
+                                <div>
+                                    <dt>@Texts["policy.audit.rule"]</dt>
+                                    <dd>@Texts.Format("policy.audit.ruleOf", Texts[AiStatePresentation.DecisionKey(item.PolicyDecision)], Texts[AiStatePresentation.LevelKey(item.EffectLevel)])</dd>
+                                </div>
+                            </dl>
+                            <AiReviewReport Items="item.Findings ?? []" />
+                        </details>
+                    }
+                </div>
+                <AiPageNumbers Label="@Texts["policy.audit.pages"]" Page="Vm.AuditPage" PageSize="AiPolicyViewModel.AuditPageSize" TotalCount="Vm.AuditTotal"
+                               Busy="Vm.AuditLoading" PageChanged="page => Vm.ChangeAuditPageAsync(page)" />
+            }
+            else
+            {
+                <p class="aih-box-note aih-small" role="status" data-testid="aih-audit-empty">
+                    @Texts[Vm.AuditLoading ? "policy.audit.loading" : Filtered ? "policy.audit.filteredEmpty" : "policy.audit.empty"]
+                </p>
+            }
+        </ChildContent>
     </AiBox>
 </div>
 
@@ -93,6 +107,35 @@
 
     [Parameter, EditorRequired]
     public AiPolicyViewModel Vm { get; set; } = null!;
+
+    /// <summary>The filters of the host, between the mode and the findings.</summary>
+    [Parameter]
+    public RenderFragment? Filters { get; set; }
+
+    /// <summary>True while a filter of the host is set.</summary>
+    [Parameter]
+    public bool HasHostFilter { get; set; }
+
+    /// <summary>The host clears its filters. The log is read again after it.</summary>
+    [Parameter]
+    public EventCallback OnReset { get; set; }
+
+    private bool Filtered => Vm.HasAuditFilter || HasHostFilter;
+
+    /// <summary>How many actions match. Nothing until the log is known.</summary>
+    private string? Count => Vm.AuditError is not null || (Vm.AuditLoading && Vm.AuditRows.Count == 0) ? null
+        : Vm.AuditTotal switch
+        {
+            0 => Texts["policy.audit.count.none"],
+            1 => Texts["policy.audit.count.one"],
+            _ => Texts.Format("policy.audit.count.many", Vm.AuditTotal),
+        };
+
+    private async Task ResetAsync()
+    {
+        await OnReset.InvokeAsync();
+        await Vm.ClearAuditFiltersAsync();
+    }
 
     private string When(AiActionAuditResponse item) => AiStatePresentation.RelativeDateTime(Texts, item.CreatedAt, ViewOptions.Clock, timeWhenOlder: true);
 

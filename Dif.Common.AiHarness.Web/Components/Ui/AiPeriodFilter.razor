@@ -1,0 +1,92 @@
+@* A period filter: a button that says the current period, and a panel with ready-made choices, applied at once, and two dates, applied by a button.
+   Escape and a click outside close the panel. *@
+<div class="aih-period" @onkeydown="OnKeyDownAsync">
+    <button type="button" class="@(Value.IsAll ? "aih-control" : "aih-control aih-control--active")" aria-expanded="@(_open ? "true" : "false")"
+            aria-label="@($"{Texts["period.label"]}, {Label}")" data-testid="aih-period" @ref="_button" @onclick="Toggle">
+        <AiIcon Name="calendar" />
+        <span>@Label</span>
+        <AiIcon Name="chevron-down" />
+    </button>
+    @if (_open)
+    {
+        <div class="aih-scrim" @onclick="Close"></div>
+        <div class="aih-pop" role="group" aria-label="@Texts["period.label"]" data-testid="aih-period-panel">
+            @foreach (var choice in AiPeriod.Choices(Today))
+            {
+                <button type="button" class="aih-option" aria-pressed="@(choice.Id == Value.Id ? "true" : "false")" data-testid="@($"aih-period-{choice.Id}")"
+                        @onclick="() => ChooseAsync(choice)">
+                    <span>@Texts[$"period.{choice.Id}"]</span>
+                    @if (choice.Id == Value.Id)
+                    {
+                        <AiIcon Name="check" />
+                    }
+                </button>
+            }
+            <div class="aih-period-dates">
+                <h3>@Texts["period.custom"]</h3>
+                <label>@Texts["period.from"]<input type="date" data-testid="aih-period-from" @bind="_from" /></label>
+                <label>@Texts["period.through"]<input type="date" data-testid="aih-period-through" @bind="_through" /></label>
+                @if (Reversed)
+                {
+                    <p class="aih-error" role="alert" data-testid="aih-period-error">@Texts["period.reversed"]</p>
+                }
+                <button type="button" class="aih-button aih-button--primary" disabled="@(Reversed || (_from is null && _through is null))"
+                        data-testid="aih-period-apply" @onclick="() => ChooseAsync(new AiPeriod(AiPeriod.CustomId, _from, _through))">@Texts["period.apply"]</button>
+            </div>
+        </div>
+    }
+</div>
+
+@code {
+    private ElementReference _button;
+    private bool _open;
+    private DateOnly? _from;
+    private DateOnly? _through;
+
+    [Inject]
+    private IAiTexts Texts { get; set; } = default!;
+
+    [Parameter]
+    public AiPeriod Value { get; set; } = AiPeriod.All;
+
+    [Parameter]
+    public EventCallback<AiPeriod> ValueChanged { get; set; }
+
+    /// <summary>The current day in the time zone the screen shows.</summary>
+    [Parameter, EditorRequired]
+    public DateOnly Today { get; set; }
+
+    private bool Reversed => _from > _through;
+
+    private string Label => Value switch
+    {
+        { Id: not AiPeriod.CustomId } => Texts[$"period.{Value.Id}"],
+        { From: { } from, Through: { } through } => Texts.Format("period.between", from.ToString("d"), through.ToString("d")),
+        { From: { } from } => Texts.Format("period.since", from.ToString("d")),
+        _ => Texts.Format("period.until", Value.Through?.ToString("d") ?? string.Empty),
+    };
+
+    private void Toggle()
+    {
+        _open = !_open;
+        (_from, _through) = (Value.From, Value.Through);
+    }
+
+    private void Close() => _open = false;
+
+    private async Task ChooseAsync(AiPeriod period)
+    {
+        Close();
+        await _button.FocusAsync();
+        await ValueChanged.InvokeAsync(period);
+    }
+
+    private async Task OnKeyDownAsync(KeyboardEventArgs args)
+    {
+        if (_open && args.Key == "Escape")
+        {
+            Close();
+            await _button.FocusAsync();
+        }
+    }
+}

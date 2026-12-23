@@ -159,6 +159,40 @@ public sealed class AiPolicyActivityTests : IDisposable
             () => Assert.Single(view.FindAll("[data-testid='aih-audit-row']")));
     }
 
+    [Fact]
+    public void AiActivityTab_WhenReset_ShouldRemoveEveryFilterAndHideTheButton_AC7_3()
+    {
+        var view = _fixture.WithPolicyPage(_policy, actions: [_action]).RenderPolicyPage("#activite");
+        var before = view.FindAll("[data-testid='aih-audit-reset']").Count;
+        view.Find("[data-testid='aih-audit-mode-Mcp']").Change("Mcp");
+        view.Find("[data-testid='aih-audit-findings']").Change(true);
+
+        view.Find("[data-testid='aih-audit-reset']").Click();
+
+        var query = _fixture.Http.RequestsTo("GET", AiTestData.TenantPath("/actions"))[^1].Query;
+        Assert.Multiple(
+            () => Assert.Equal(0, before),
+            () => Assert.DoesNotContain("accessMode", query),
+            () => Assert.DoesNotContain("withFindings=true", query),
+            () => Assert.Equal("policy.audit.count.one", view.Find("[data-testid='aih-audit-count']").TextContent),
+            () => Assert.Empty(view.FindAll("[data-testid='aih-audit-reset']")));
+    }
+
+    [Fact]
+    public void AiActivityTab_WhenTheLogHasPages_ShouldScrollTheRowsOnlyAndOpenThePageAsked_AC7_4_AC7_7()
+    {
+        _fixture.Http.Answer("GET", AiTestData.TenantPath("/actions"), HttpStatusCode.OK, AiTestData.Paged(45, _action));
+        var view = _fixture.WithPolicyPage(_policy).RenderPolicyPage("#activite");
+
+        view.Find("#aih-policy-panel-activity .aih-page-button:nth-of-type(3)").Click();
+
+        Assert.Multiple(
+            () => Assert.Equal("0", view.Find(".aih-log-list").GetAttribute("tabindex")),
+            () => Assert.Empty(view.FindAll(".aih-log-list :is(.aih-filters, .aih-pagination)")),
+            () => Assert.Contains("page=2", _fixture.Http.RequestsTo("GET", AiTestData.TenantPath("/actions"))[^1].Query),
+            () => Assert.Equal("common.range|21|40|45", view.Find(".aih-pagination-range").TextContent));
+    }
+
     private static IEnumerable<string> Lines(IRenderedFragment view) => view.FindAll("[data-testid='aih-audit-row'] summary")
         .Select(row => $"{row.QuerySelector("h3")!.TextContent}: {row.QuerySelector("p")!.TextContent.Split('|')[1]}")
         .ToList();

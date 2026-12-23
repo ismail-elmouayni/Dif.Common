@@ -547,4 +547,27 @@
   <data name="policy.audit.reason.execution_failed" xml:space="preserve"><value>The action failed.</value></data>
   <data name="policy.audit.reason.other" xml:space="preserve"><value>Other reason (code {0}).</value></data>
   <data name="mcp.loadError.tenant" xml:space="preserve"><value>The connections could not be loaded. Try again later.</value></data>
+  <data name="common.previousPage" xml:space="preserve"><value>Previous page</value></data>
+  <data name="common.nextPage" xml:space="preserve"><value>Next page</value></data>
+  <data name="common.pageNumber" xml:space="preserve"><value>Page {0}</value></data>
+  <data name="common.range" xml:space="preserve"><value>{0} to {1} of {2}</value></data>
+  <data name="period.label" xml:space="preserve"><value>Period</value></data>
+  <data name="period.all" xml:space="preserve"><value>All dates</value></data>
+  <data name="period.today" xml:space="preserve"><value>Today</value></data>
+  <data name="period.last7" xml:space="preserve"><value>Last 7 days</value></data>
+  <data name="period.last30" xml:space="preserve"><value>Last 30 days</value></data>
+  <data name="period.month" xml:space="preserve"><value>This month</value></data>
+  <data name="period.custom" xml:space="preserve"><value>Exact dates</value></data>
+  <data name="period.from" xml:space="preserve"><value>From</value></data>
+  <data name="period.through" xml:space="preserve"><value>To</value></data>
+  <data name="period.apply" xml:space="preserve"><value>Apply</value></data>
+  <data name="period.reversed" xml:space="preserve"><value>The start date must be on or before the end date.</value></data>
+  <data name="period.between" xml:space="preserve"><value>{0} to {1}</value></data>
+  <data name="period.since" xml:space="preserve"><value>Since {0}</value></data>
+  <data name="period.until" xml:space="preserve"><value>Until {0}</value></data>
+  <data name="policy.audit.count.none" xml:space="preserve"><value>0 actions</value></data>
+  <data name="policy.audit.count.one" xml:space="preserve"><value>1 action</value></data>
+  <data name="policy.audit.count.many" xml:space="preserve"><value>{0} actions</value></data>
+  <data name="policy.audit.reset" xml:space="preserve"><value>Reset</value></data>
+  <data name="policy.audit.pages" xml:space="preserve"><value>Pages of the log</value></data>
 </root>

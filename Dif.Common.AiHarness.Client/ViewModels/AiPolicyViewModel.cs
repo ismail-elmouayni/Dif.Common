@@ -400,6 +400,15 @@ public sealed class AiPolicyViewModel : AiViewModelBase
         await LoadAuditAsync(ct);
     }
 
+    /// <summary>Removes the filters of the log and reads its first page.</summary>
+    public async Task ClearAuditFiltersAsync(CancellationToken ct = default)
+    {
+        _auditMode = null;
+        _auditFindingsOnly = false;
+        _auditPage = 1;
+        await LoadAuditAsync(ct);
+    }
+
     /// <summary>The display name of a member, or the start of the identifier when the host does not know it (a former member, for example).</summary>
     public string MemberName(Guid userId) =>
         _memberNames is not null && _memberNames.TryGetValue(userId, out var name) && !string.IsNullOrWhiteSpace(name) ? name : userId.ToString()[..8];

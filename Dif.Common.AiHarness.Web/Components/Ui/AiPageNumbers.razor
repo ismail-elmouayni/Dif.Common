@@ -1,0 +1,66 @@
+@* The pages of a long list: the rows shown, then the page numbers between the previous and next arrows. A phone shows the status instead of the numbers.
+   Renders nothing when everything fits on one page. While a page loads the buttons do nothing, but they keep the focus. *@
+@if (PageCount > 1)
+{
+    <nav class="aih-pagination aih-pagination--numbers" aria-label="@Label">
+        <span class="aih-pagination-range">@Texts.Format("common.range", (Page - 1) * PageSize + 1, Math.Min(Page * PageSize, TotalCount), TotalCount)</span>
+        <div class="aih-pages">
+            <button type="button" class="aih-page-button aih-page-button--previous" aria-label="@Texts["common.previousPage"]" disabled="@(Page <= 1)" aria-disabled="@Inert"
+                    @onclick="() => ChangeAsync(Page - 1)"><AiIcon Name="chevron-down" /></button>
+            <span class="aih-pagination-status" role="status">@Texts.Format("common.page", Page, PageCount)</span>
+            @foreach (var (number, slot) in Numbers(Page, PageCount).Select((number, slot) => (number, slot)))
+            {
+                @if (number is { } target)
+                {
+                    <button type="button" class="aih-page-button aih-page-number" @key="@($"page-{target}")" aria-label="@Texts.Format("common.pageNumber", target)"
+                            aria-current="@(target == Page ? "page" : null)" aria-disabled="@Inert" @onclick="() => ChangeAsync(target)">@target</button>
+                }
+                else
+                {
+                    <span class="aih-page-number aih-page-gap" @key="@($"gap-{slot}")" aria-hidden="true">…</span>
+                }
+            }
+            <button type="button" class="aih-page-button aih-page-button--next" aria-label="@Texts["common.nextPage"]" disabled="@(Page >= PageCount)" aria-disabled="@Inert"
+                    @onclick="() => ChangeAsync(Page + 1)"><AiIcon Name="chevron-down" /></button>
+        </div>
+    </nav>
+}
+
+@code {
+    [Inject]
+    private IAiTexts Texts { get; set; } = default!;
+
+    /// <summary>The accessible name of the navigation.</summary>
+    [Parameter, EditorRequired]
+    public string Label { get; set; } = string.Empty;
+
+    [Parameter]
+    public int Page { get; set; } = 1;
+
+    [Parameter]
+    public int PageSize { get; set; } = 20;
+
+    [Parameter]
+    public int TotalCount { get; set; }
+
+    [Parameter]
+    public bool Busy { get; set; }
+
+    [Parameter]
+    public EventCallback<int> PageChanged { get; set; }
+
+    private string? Inert => Busy ? "true" : null;
+
+    private int PageCount => Math.Max(1, (int)Math.Ceiling(TotalCount / (double)Math.Max(1, PageSize)));
+
+    /// <summary>The first, last, current and neighbouring pages; null is a gap. Beyond seven pages there are always seven places, so the arrows do not move.</summary>
+    private static IEnumerable<int?> Numbers(int page, int count) => count switch
+    {
+        <= 7 => Enumerable.Range(1, count).Select(number => (int?)number),
+        _ when page <= 4 => [1, 2, 3, 4, 5, null, count],
+        _ when page >= count - 3 => [1, null, count - 4, count - 3, count - 2, count - 1, count],
+        _ => [1, null, page - 1, page, page + 1, null, count],
+    };
+
+    private Task ChangeAsync(int page) => Busy || page == Page ? Task.CompletedTask : PageChanged.InvokeAsync(page);
+}
