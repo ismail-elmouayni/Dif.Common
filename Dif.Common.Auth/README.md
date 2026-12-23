@@ -7,6 +7,8 @@ Accounts (registration, confirmation, password reset and change), a sign-in page
 | `Dif.Common.Auth.Contracts` | Requests, responses and texts (French and English) |
 | `Dif.Common.Auth` | Use cases, authorization server, routes and sign-in page |
 | `Dif.Common.Auth.EntityFrameworkCore` | Storage in the EF Core context of the host |
+| `Dif.Common.Auth.Client` | HTTP client of the account routes and token refresh, without ASP.NET Core |
+| `Dif.Common.Auth.Web` | Session and account screens of a Blazor web application |
 
 ## Registration
 

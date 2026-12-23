@@ -1,0 +1,76 @@
+@* Confirms the address when it opens. The page reads the values of the emailed link and passes them. *@
+@inject IAuthClient Client
+@inject IAuthTexts Texts
+@inject AuthWebOptions Options
+
+<PageTitle>@Texts[AuthTextKeys.ConfirmTitle]</PageTitle>
+
+<h1>@Texts[AuthTextKeys.ConfirmTitle]</h1>
+
+@if (_outcome == Outcome.Pending)
+{
+    <p role="status">@Texts[AuthTextKeys.ConfirmPending]</p>
+}
+else if (_outcome == Outcome.Confirmed)
+{
+    <section class="alert alert-success" role="status">
+        <p>@Texts[AuthTextKeys.ConfirmDone]</p>
+    </section>
+
+    <p><a class="btn-primary" href="@AuthWebDefaults.LoginPath">@Texts[AuthTextKeys.SignInLink]</a></p>
+}
+else if (_outcome == Outcome.InvalidLink)
+{
+    <section class="alert alert-error" role="alert">
+        <p>@Texts[AuthTextKeys.ConfirmInvalid]</p>
+    </section>
+
+    <p>@Texts[AuthTextKeys.ConfirmAgainBefore] <a href="@Options.RegisterPath">@Texts[AuthTextKeys.ConfirmAgainLink]</a> @Texts[AuthTextKeys.ConfirmAgainAfter]</p>
+}
+else
+{
+    <section class="alert alert-error" role="alert">
+        <p>@Texts[AuthTextKeys.ConfirmFailed]</p>
+    </section>
+}
+
+@code {
+    [Parameter, EditorRequired]
+    public string? UserId { get; set; }
+
+    [Parameter, EditorRequired]
+    public string? Token { get; set; }
+
+    private Outcome _outcome = Outcome.Pending;
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (string.IsNullOrWhiteSpace(UserId) || string.IsNullOrWhiteSpace(Token))
+        {
+            _outcome = Outcome.InvalidLink;
+            return;
+        }
+
+        try
+        {
+            var result = await Client.ConfirmEmailAsync(new ConfirmEmailRequest(UserId, Token));
+            _outcome = result.IsSuccess
+                ? Outcome.Confirmed
+                : result.StatusCode == HttpStatusCode.BadRequest || result.StatusCode == HttpStatusCode.NotFound
+                    ? Outcome.InvalidLink
+                    : Outcome.Failed;
+        }
+        catch (HttpRequestException)
+        {
+            _outcome = Outcome.Failed;
+        }
+    }
+
+    private enum Outcome
+    {
+        Pending,
+        Confirmed,
+        InvalidLink,
+        Failed,
+    }
+}

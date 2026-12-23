@@ -1,0 +1,100 @@
+@* The registration form. It also works on a static page: the form values reach this component from the request. *@
+@inject IAuthClient Client
+@inject IAuthTexts Texts
+
+<PageTitle>@Texts[AuthTextKeys.RegisterTitle]</PageTitle>
+
+<h1>@Texts[AuthTextKeys.RegisterTitle]</h1>
+
+@if (_submitted)
+{
+    <section class="alert alert-success" role="status">
+        <p>@Texts[AuthTextKeys.RegisterAcknowledgement]</p>
+    </section>
+
+    <p><a href="@AuthWebDefaults.LoginPath">@Texts[AuthTextKeys.SignInLink]</a></p>
+}
+else
+{
+    <EditForm FormName="register" Model="Form" OnValidSubmit="SubmitAsync">
+        <DataAnnotationsValidator />
+
+        @if (_errorMessage is not null)
+        {
+            <div class="alert alert-error" role="alert">@_errorMessage</div>
+        }
+
+        <div class="form-field">
+            <label for="register-email">@Texts[AuthTextKeys.RegisterEmail]</label>
+            <InputText id="register-email" type="email" autocomplete="email" @bind-Value="Form.Email" />
+            <ValidationMessage For="() => Form.Email" />
+        </div>
+
+        <div class="form-field">
+            <label for="register-password">@Texts[AuthTextKeys.RegisterPassword]</label>
+            <PasswordField InputId="register-password">
+                <InputText id="register-password" type="password" autocomplete="new-password" @bind-Value="Form.Password" />
+            </PasswordField>
+            <ValidationMessage For="() => Form.Password" />
+        </div>
+
+        <div class="form-field">
+            <label for="register-display-name">@Texts[AuthTextKeys.RegisterDisplayName]</label>
+            <InputText id="register-display-name" autocomplete="name" maxlength="256" @bind-Value="Form.DisplayName" />
+            <ValidationMessage For="() => Form.DisplayName" />
+        </div>
+
+        <button type="submit" class="btn-primary">@Texts[AuthTextKeys.RegisterSubmit]</button>
+    </EditForm>
+
+    <p>@Texts[AuthTextKeys.RegisterExisting] <a href="@AuthWebDefaults.LoginPath">@Texts[AuthTextKeys.SignInLink]</a></p>
+}
+
+@code {
+    [SupplyParameterFromForm]
+    public RegisterForm Form { get; set; } = new();
+
+    private bool _submitted;
+    private string? _errorMessage;
+
+    private async Task SubmitAsync()
+    {
+        _errorMessage = null;
+        try
+        {
+            var request = new RegisterUserRequest(Form.Email, Form.Password, Form.DisplayName);
+            var result = await Client.RegisterAsync(request);
+            if (result.IsSuccess)
+            {
+                // Same generic outcome for new and already-registered emails (no account enumeration).
+                _submitted = true;
+                return;
+            }
+
+            _errorMessage = FieldErrorText(result.FieldErrors)
+                ?? (result.StatusCode == HttpStatusCode.TooManyRequests
+                    ? Texts[AuthTextKeys.ErrorThrottled]
+                    : Texts[AuthTextKeys.RegisterFailed]);
+        }
+        catch (HttpRequestException)
+        {
+            _errorMessage = Texts[AuthTextKeys.ErrorUnreachable];
+        }
+    }
+
+    private static string? FieldErrorText(IReadOnlyDictionary<string, string[]> fieldErrors) =>
+        fieldErrors.Values.SelectMany(messages => messages).FirstOrDefault();
+
+    public sealed class RegisterForm
+    {
+        [AuthRequired(AuthTextKeys.EmailRequired)]
+        [AuthEmail(AuthTextKeys.EmailInvalid)]
+        public string Email { get; set; } = string.Empty;
+
+        [AuthRequired(AuthTextKeys.PasswordRequired)]
+        public string Password { get; set; } = string.Empty;
+
+        [AuthMaximumLength(256, AuthTextKeys.DisplayNameTooLong)]
+        public string? DisplayName { get; set; }
+    }
+}

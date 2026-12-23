@@ -1,0 +1,9 @@
+@inject NavigationManager Navigation
+@inject IAuthTexts Texts
+
+@* Shown by the router for a protected page when the user is not signed in: starts the sign-in and comes back to the requested page. *@
+<p class="text-muted" aria-live="polite">@Texts[AuthTextKeys.SignInRedirect]</p>
+
+@code {
+    protected override void OnInitialized() => Navigation.NavigateToSignIn();
+}

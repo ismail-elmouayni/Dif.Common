@@ -1,0 +1,13 @@
+@page "/confirm-email"
+@attribute [AllowAnonymous]
+@attribute [StreamRendering]
+
+<EmailConfirmationView UserId="@UserId" Token="@Token" />
+
+@code {
+    [SupplyParameterFromQuery]
+    public string? UserId { get; set; }
+
+    [SupplyParameterFromQuery]
+    public string? Token { get; set; }
+}

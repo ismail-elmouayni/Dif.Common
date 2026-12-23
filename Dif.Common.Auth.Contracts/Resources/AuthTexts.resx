@@ -21,4 +21,48 @@
   <data name="register.displayName.tooLong" xml:space="preserve"><value>Le nom affiché ne doit pas dépasser 256 caractères.</value></data>
   <data name="reset.acknowledgement" xml:space="preserve"><value>Si cette adresse correspond a un compte eligible, vous recevrez un e-mail contenant les instructions de reinitialisation.</value></data>
   <data name="reset.mismatch" xml:space="preserve"><value>Les mots de passe ne correspondent pas.</value></data>
+  <data name="signin.link" xml:space="preserve"><value>Se connecter</value></data>
+  <data name="signin.redirect" xml:space="preserve"><value>Redirection vers la connexion...</value></data>
+  <data name="error.throttled" xml:space="preserve"><value>Trop de tentatives. Réessayez dans quelques minutes.</value></data>
+  <data name="error.unreachable" xml:space="preserve"><value>L'API est injoignable. Réessayez dans quelques instants.</value></data>
+  <data name="validation.email.required" xml:space="preserve"><value>L'adresse e-mail est obligatoire.</value></data>
+  <data name="validation.email.invalid" xml:space="preserve"><value>L'adresse e-mail n'est pas valide.</value></data>
+  <data name="validation.password.required" xml:space="preserve"><value>Le mot de passe est obligatoire.</value></data>
+  <data name="register.title" xml:space="preserve"><value>Créer un compte</value></data>
+  <data name="register.acknowledgement" xml:space="preserve"><value>Si cette adresse peut être utilisée, un e-mail de confirmation vient de lui être envoyé. Ouvrez-le pour activer votre compte.</value></data>
+  <data name="register.email" xml:space="preserve"><value>Adresse e-mail</value></data>
+  <data name="register.password" xml:space="preserve"><value>Mot de passe</value></data>
+  <data name="register.displayName" xml:space="preserve"><value>Nom affiché (facultatif)</value></data>
+  <data name="register.submit" xml:space="preserve"><value>Créer mon compte</value></data>
+  <data name="register.existing" xml:space="preserve"><value>Vous avez déjà un compte ?</value></data>
+  <data name="register.failed" xml:space="preserve"><value>Le compte n'a pas pu être créé. Réessayez plus tard.</value></data>
+  <data name="confirm.title" xml:space="preserve"><value>Confirmation de l'adresse e-mail</value></data>
+  <data name="confirm.pending" xml:space="preserve"><value>Confirmation en cours…</value></data>
+  <data name="confirm.done" xml:space="preserve"><value>Votre adresse e-mail est confirmée. Vous pouvez maintenant vous connecter.</value></data>
+  <data name="confirm.invalid" xml:space="preserve"><value>Ce lien de confirmation est invalide ou a expiré.</value></data>
+  <data name="confirm.again.before" xml:space="preserve"><value>Vous pouvez</value></data>
+  <data name="confirm.again.link" xml:space="preserve"><value>créer un compte</value></data>
+  <data name="confirm.again.after" xml:space="preserve"><value>à nouveau pour recevoir un nouveau lien.</value></data>
+  <data name="confirm.failed" xml:space="preserve"><value>La confirmation n'a pas pu être effectuée. Réessayez plus tard.</value></data>
+  <data name="reset.request.title" xml:space="preserve"><value>Mot de passe oublié</value></data>
+  <data name="reset.request.intro" xml:space="preserve"><value>Indiquez l'adresse e-mail de votre compte. Nous vous enverrons un lien pour choisir un nouveau mot de passe.</value></data>
+  <data name="reset.request.email" xml:space="preserve"><value>Adresse e-mail</value></data>
+  <data name="reset.request.submit" xml:space="preserve"><value>Envoyer le lien</value></data>
+  <data name="reset.request.submitting" xml:space="preserve"><value>Envoi en cours…</value></data>
+  <data name="reset.request.failed" xml:space="preserve"><value>La demande n'a pas pu être envoyée. Réessayez plus tard.</value></data>
+  <data name="reset.request.acknowledgement" xml:space="preserve"><value>Si cette adresse correspond à un compte éligible, vous recevrez un e-mail contenant les instructions de réinitialisation.</value></data>
+  <data name="reset.request.delay" xml:space="preserve"><value>Cet e-mail peut mettre quelques minutes à arriver. Vérifiez aussi vos courriers indésirables. Si rien n'arrive, réessayez plus tard.</value></data>
+  <data name="reset.request.back" xml:space="preserve"><value>Retour à la connexion</value></data>
+  <data name="reset.title" xml:space="preserve"><value>Nouveau mot de passe</value></data>
+  <data name="reset.newPassword" xml:space="preserve"><value>Nouveau mot de passe</value></data>
+  <data name="reset.confirmPassword" xml:space="preserve"><value>Confirmer le mot de passe</value></data>
+  <data name="reset.requirements" xml:space="preserve"><value>Au moins 6 caractères, avec une majuscule, une minuscule, un chiffre et un caractère spécial.</value></data>
+  <data name="reset.submit" xml:space="preserve"><value>Réinitialiser le mot de passe</value></data>
+  <data name="reset.submitting" xml:space="preserve"><value>Réinitialisation en cours…</value></data>
+  <data name="reset.done" xml:space="preserve"><value>Votre mot de passe a été réinitialisé. Vous pouvez maintenant vous connecter.</value></data>
+  <data name="reset.invalidLink" xml:space="preserve"><value>Ce lien de réinitialisation est invalide, a expiré ou a déjà été utilisé.</value></data>
+  <data name="reset.newLink" xml:space="preserve"><value>Demander un nouveau lien</value></data>
+  <data name="reset.uncertain" xml:space="preserve"><value>Nous n'avons pas pu confirmer la réinitialisation. Essayez de vous connecter avec votre nouveau mot de passe. Si la connexion échoue, demandez un nouveau lien.</value></data>
+  <data name="reset.newPassword.required" xml:space="preserve"><value>Le nouveau mot de passe est obligatoire.</value></data>
+  <data name="reset.confirmPassword.required" xml:space="preserve"><value>La confirmation du mot de passe est obligatoire.</value></data>
 </root>

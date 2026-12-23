@@ -32,7 +32,10 @@
   </ItemGroup>
 
   <ItemGroup>
-    <EmbeddedResource Include="Api\Assets\*.css;Api\Assets\*.js" LogicalName="%(Filename)%(Extension)" />
+    <EmbeddedResource Include="Api\Assets\*.css" LogicalName="%(Filename)%(Extension)" />
+    <!-- One copy of the password field: a link to the files of the web package, not a reference to it. -->
+    <EmbeddedResource Include="..\Dif.Common.Auth.Web\Components\PasswordField.razor.css" Link="Api\Assets\password-field.css" LogicalName="password-field.css" />
+    <EmbeddedResource Include="..\Dif.Common.Auth.Web\wwwroot\password-visibility.js" Link="Api\Assets\password-visibility.js" LogicalName="password-visibility.js" />
   </ItemGroup>
 
   <ItemGroup>

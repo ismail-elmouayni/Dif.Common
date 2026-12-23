@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="fr">
+
+<head>
+    <meta charset="utf-8" />
+    <base href="/" />
+    <link rel="stylesheet" href="_content/Dif.Common.Auth.Web/auth.css" />
+    <link rel="stylesheet" href="Dif.Common.Auth.TestHost.styles.css" />
+    <HeadOutlet />
+</head>
+
+<body>
+    <Router AppAssembly="typeof(SampleApp).Assembly">
+        <Found Context="route">
+            <AuthorizeRouteView RouteData="route">
+                <NotAuthorized>
+                    <RedirectToLogin />
+                </NotAuthorized>
+            </AuthorizeRouteView>
+        </Found>
+    </Router>
+    <script src="_content/Dif.Common.Auth.Web/password-visibility.js"></script>
+    <script src="_framework/blazor.web.js"></script>
+</body>
+
+</html>

@@ -15,6 +15,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Dif.Common.Auth.EntityFrameworkCore\Dif.Common.Auth.EntityFrameworkCore.csproj" />
+    <ProjectReference Include="..\Dif.Common.Auth.Web\Dif.Common.Auth.Web.csproj" />
   </ItemGroup>
 
   <ItemGroup>

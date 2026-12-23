@@ -1,0 +1,7 @@
+@page "/"
+@attribute [Authorize]
+
+<h1>Sample App</h1>
+<AuthorizeView>
+    <p id="signed-in-as">@context.User.Identity?.Name</p>
+</AuthorizeView>

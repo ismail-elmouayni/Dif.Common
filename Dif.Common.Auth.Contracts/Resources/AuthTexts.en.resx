@@ -21,4 +21,48 @@
   <data name="register.displayName.tooLong" xml:space="preserve"><value>The display name must not exceed 256 characters.</value></data>
   <data name="reset.acknowledgement" xml:space="preserve"><value>If this address belongs to an eligible account, you will receive an email with the reset instructions.</value></data>
   <data name="reset.mismatch" xml:space="preserve"><value>The passwords do not match.</value></data>
+  <data name="signin.link" xml:space="preserve"><value>Sign in</value></data>
+  <data name="signin.redirect" xml:space="preserve"><value>Redirecting to sign-in...</value></data>
+  <data name="error.throttled" xml:space="preserve"><value>Too many attempts. Try again in a few minutes.</value></data>
+  <data name="error.unreachable" xml:space="preserve"><value>The API cannot be reached. Try again in a moment.</value></data>
+  <data name="validation.email.required" xml:space="preserve"><value>The email address is required.</value></data>
+  <data name="validation.email.invalid" xml:space="preserve"><value>The email address is not valid.</value></data>
+  <data name="validation.password.required" xml:space="preserve"><value>The password is required.</value></data>
+  <data name="register.title" xml:space="preserve"><value>Create an account</value></data>
+  <data name="register.acknowledgement" xml:space="preserve"><value>If this address can be used, a confirmation email has just been sent to it. Open it to activate your account.</value></data>
+  <data name="register.email" xml:space="preserve"><value>Email address</value></data>
+  <data name="register.password" xml:space="preserve"><value>Password</value></data>
+  <data name="register.displayName" xml:space="preserve"><value>Display name (optional)</value></data>
+  <data name="register.submit" xml:space="preserve"><value>Create my account</value></data>
+  <data name="register.existing" xml:space="preserve"><value>Already have an account?</value></data>
+  <data name="register.failed" xml:space="preserve"><value>The account could not be created. Try again later.</value></data>
+  <data name="confirm.title" xml:space="preserve"><value>Email address confirmation</value></data>
+  <data name="confirm.pending" xml:space="preserve"><value>Confirming…</value></data>
+  <data name="confirm.done" xml:space="preserve"><value>Your email address is confirmed. You can now sign in.</value></data>
+  <data name="confirm.invalid" xml:space="preserve"><value>This confirmation link is invalid or has expired.</value></data>
+  <data name="confirm.again.before" xml:space="preserve"><value>You can</value></data>
+  <data name="confirm.again.link" xml:space="preserve"><value>create an account</value></data>
+  <data name="confirm.again.after" xml:space="preserve"><value>again to receive a new link.</value></data>
+  <data name="confirm.failed" xml:space="preserve"><value>The confirmation could not be completed. Try again later.</value></data>
+  <data name="reset.request.title" xml:space="preserve"><value>Forgot your password</value></data>
+  <data name="reset.request.intro" xml:space="preserve"><value>Enter the email address of your account. We will send you a link to choose a new password.</value></data>
+  <data name="reset.request.email" xml:space="preserve"><value>Email address</value></data>
+  <data name="reset.request.submit" xml:space="preserve"><value>Send the link</value></data>
+  <data name="reset.request.submitting" xml:space="preserve"><value>Sending…</value></data>
+  <data name="reset.request.failed" xml:space="preserve"><value>The request could not be sent. Try again later.</value></data>
+  <data name="reset.request.acknowledgement" xml:space="preserve"><value>If this address belongs to an eligible account, you will receive an email with the reset instructions.</value></data>
+  <data name="reset.request.delay" xml:space="preserve"><value>This email can take a few minutes to arrive. Check your spam folder too. If nothing arrives, try again later.</value></data>
+  <data name="reset.request.back" xml:space="preserve"><value>Back to sign-in</value></data>
+  <data name="reset.title" xml:space="preserve"><value>New password</value></data>
+  <data name="reset.newPassword" xml:space="preserve"><value>New password</value></data>
+  <data name="reset.confirmPassword" xml:space="preserve"><value>Confirm the password</value></data>
+  <data name="reset.requirements" xml:space="preserve"><value>At least 6 characters, with an uppercase letter, a lowercase letter, a digit and a special character.</value></data>
+  <data name="reset.submit" xml:space="preserve"><value>Reset the password</value></data>
+  <data name="reset.submitting" xml:space="preserve"><value>Resetting…</value></data>
+  <data name="reset.done" xml:space="preserve"><value>Your password has been reset. You can now sign in.</value></data>
+  <data name="reset.invalidLink" xml:space="preserve"><value>This reset link is invalid, has expired or has already been used.</value></data>
+  <data name="reset.newLink" xml:space="preserve"><value>Request a new link</value></data>
+  <data name="reset.uncertain" xml:space="preserve"><value>We could not confirm the reset. Try to sign in with your new password. If sign-in fails, request a new link.</value></data>
+  <data name="reset.newPassword.required" xml:space="preserve"><value>The new password is required.</value></data>
+  <data name="reset.confirmPassword.required" xml:space="preserve"><value>The password confirmation is required.</value></data>
 </root>
