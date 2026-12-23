@@ -48,7 +48,14 @@
             </div>
         </div>
         <div role="tabpanel" id="@($"{_idPrefix}-panel-{_activityTab}")" aria-labelledby="@($"{_idPrefix}-tab-{_activityTab}")" hidden="@(_tab != _activityTab)">
-            <AiActivityTab Vm="_vm" />
+            @if (Activity is { } activity)
+            {
+                @activity(_vm)
+            }
+            else
+            {
+                <AiActivityTab Vm="_vm" />
+            }
         </div>
 
         @if (_vm.NeedsAction)
@@ -94,11 +101,18 @@
     private AiViewModelOptions ViewOptions { get; set; } = default!;
 
     [Inject]
+    private AiChatSession Session { get; set; } = default!;
+
+    [Inject]
     private NavigationManager Navigation { get; set; } = default!;
 
     /// <summary>The tenant whose policy is shown.</summary>
     [Parameter, EditorRequired]
     public Guid TenantId { get; set; }
+
+    /// <summary>Optional host activity filters, composed around the shared activity tab.</summary>
+    [Parameter]
+    public RenderFragment<AiPolicyViewModel>? Activity { get; set; }
 
     /// <summary>The policy is read: the header shows the state, and the tabs are there.</summary>
     private bool Ready => _vm is { Loading: false, Forbidden: false, LoadError: null };
@@ -214,6 +228,7 @@
         _focusTab = leavesSaveBar && Ready && !vm.NeedsAction;
         if (vm.Revision != before)
         {
+            Session.NotifyConfigurationChanged();
             await mcp.ChangePageAsync(mcp.PageNumber, ct);
         }
     }

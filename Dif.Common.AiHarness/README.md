@@ -176,6 +176,22 @@ To test the host side, derive a class from `AiMcpHostContractTests` in `Dif.Comm
 
 The screens are a Razor class library (`Dif.Common.AiHarness.Web`) that talks to the API through `IAiHarnessClient` (`Dif.Common.AiHarness.Client`). The host registers the client over its authenticated `HttpClient`, the web options and its page map.
 
+Provider marks have transparent backgrounds. Coloured marks retain their brand
+colours; the monochrome OpenAI image is black in light mode and white in dark
+mode, including the system theme, without a white tile or a host override.
+
+`AiHeaderButton` combines the provider connection with the saved tenant status.
+Its LED is green (`--aih-led`) when connected and available, grey when disabled,
+and red when suspended or in error. The tooltip and accessible name explain the
+state even when the provider is still connected. The shared policy and connection
+screens notify it after saved changes; a host with custom screens calls
+`AiChatSession.NotifyConfigurationChanged()` after a successful change.
+Responses from an older tenant or refresh are discarded.
+
+`AiPolicyView.Activity` optionally supplies a host activity fragment receiving
+the current `AiPolicyViewModel`. Compose `AiActivityTab` with its `Filters` slot
+to add server-side date or capability filters without duplicating the shared log.
+
 <!-- snippet:snippet-screens -->
 ```csharp
 builder.Services.AddAiHarnessWeb();

@@ -105,6 +105,9 @@
     private AiViewModelOptions ViewOptions { get; set; } = default!;
 
     [Inject]
+    private AiChatSession Session { get; set; } = default!;
+
+    [Inject]
     private NavigationManager Navigation { get; set; } = default!;
 
     private IReadOnlyList<AiTabItem> Tabs =>
@@ -121,6 +124,7 @@
         _tab = AiViewHelpers.TabFromFragment(Navigation.Uri, _tabOfFragment, _apiTab);
         _vm = new AiConnectionsViewModel(Client, Texts, ViewOptions);
         _vm.PropertyChanged += OnChanged;
+        _vm.ConnectionsChanged += Session.NotifyConfigurationChanged;
         Host.TenantChanged += OnTenantChanged;
 
         // The two tabs do not depend on each other: a failure or a slow answer of one leaves the other usable.
@@ -168,6 +172,7 @@
     public async ValueTask DisposeAsync()
     {
         _vm.PropertyChanged -= OnChanged;
+        _vm.ConnectionsChanged -= Session.NotifyConfigurationChanged;
         Host.TenantChanged -= OnTenantChanged;
         _vm.OpenCard?.Close();
         await _lifetime.CancelAsync();

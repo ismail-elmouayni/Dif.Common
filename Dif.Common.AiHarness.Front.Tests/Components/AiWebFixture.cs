@@ -104,6 +104,16 @@ public sealed class AiWebFixture : TestContext
         return this;
     }
 
+    public AiWebFixture WithAssistantHeader(bool enabled = true, bool suspended = false, string status = "Connected", int pendingCount = 0)
+    {
+        _options.ViewModel.LocalProviderId = null;
+        WithTenant(AiTestData.Tenant);
+        _http.Answer("GET", "/ai/connections", HttpStatusCode.OK, new[] { AiTestData.Connection(active: true, status: status) });
+        _http.Answer("GET", AiTestData.TenantPath("/status"), HttpStatusCode.OK, AiTestData.TenantStatus(enabled, suspended, "Anthropic"));
+        _http.Answer("GET", AiTestData.TenantPath("/actions/pending"), HttpStatusCode.OK, new PendingAiActionsResponse(pendingCount, []));
+        return this;
+    }
+
     /// <summary>
     /// Scripts the account page: Claude and OpenAI are offered, <paramref name="connections"/> are saved, one Claude model of each verdict is
     /// listed, and external MCP access is open with two connections on 45.

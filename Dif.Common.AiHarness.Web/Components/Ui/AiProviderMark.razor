@@ -1,4 +1,4 @@
-@* The square logo of a provider, or the first letter of the name for one without logo. Decorative: the name is always written next to it. *@
+@* Decorative: the name is always written next to the mark. *@
 @if (AiViewHelpers.ProviderMark(Provider) is { } mark)
 {
     <img class="@Class" src="@mark" alt="" width="@Size" height="@Size" aria-hidden="true" />
@@ -20,7 +20,7 @@ else
     [Parameter]
     public bool Large { get; set; }
 
-    private string Class => Large ? "aih-mark aih-mark--lg" : "aih-mark";
+    private string Class => $"aih-mark{(Large ? " aih-mark--lg" : null)}{(Provider == "OpenAI" ? " aih-mark--monochrome" : null)}";
 
     private int Size => Large ? 40 : 32;
 }
