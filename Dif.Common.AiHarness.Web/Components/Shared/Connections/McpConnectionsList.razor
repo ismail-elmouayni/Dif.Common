@@ -1,86 +1,64 @@
-@implements IDisposable
+@implements IAsyncDisposable
+@inject IJSRuntime Js
 
-@* The external MCP connections of the caller (revocable, with a confirmation) or of the tenant (read-only, for its administrator). The list never
-   carries or shows a token. Every state is a text badge; a revoked or expired connection has no revoke button. *@
-<div class="aih-list" aria-busy="@(Vm.Loading ? "true" : "false")" data-testid="aih-mcp-list">
+@* The external MCP connections of the caller (revocable, with a confirmation) or of the tenant (read-only, for its administrator), one line each.
+   The list never carries or shows a token. The client name is what the client declares: it is always plain text. Every state is a text; a revoked or
+   expired connection has no revoke button. The page announces the result of a revocation. *@
+<div class="aih-connections" id="@_listId" tabindex="-1" aria-busy="@(Vm.Loading ? "true" : "false")" data-testid="aih-mcp-list">
+    @if (Vm.Error is { } error)
+    {
+        <div class="aih-box-note" role="alert" data-testid="aih-mcp-error">
+            <p class="aih-error">@error</p>
+            <button type="button" class="aih-button aih-button--secondary" @onclick="() => Vm.ChangePageAsync(Vm.PageNumber)">@Texts["common.retry"]</button>
+        </div>
+    }
+
     @if (Vm.Loading && Vm.Items.Count == 0)
     {
-        <p class="aih-hint" role="status">@Texts["connections.loading"]</p>
+        <p class="aih-box-note aih-small" role="status">@Texts["connections.loading"]</p>
     }
-    else if (Vm.Error is { } error)
+    else if (Vm.Items.Count > 0)
     {
-        <p class="aih-alert aih-alert--error" role="alert" data-testid="aih-mcp-error">@error</p>
-    }
-    else if (Vm.Items.Count == 0)
-    {
-        <p class="aih-hint" role="status" data-testid="aih-mcp-empty">@Texts["mcp.empty"]</p>
-    }
-    else
-    {
-        <div class="aih-table-wrap" tabindex="0" role="region" aria-label="@Texts["mcp.table.region"]">
-            <table class="aih-table" data-testid="aih-mcp-table">
-                <caption class="aih-visually-hidden">@Texts["mcp.table.caption"]</caption>
-                <thead>
-                    <tr>
-                        <th scope="col">@Texts["mcp.col.client"]</th>
-                        <th scope="col">@Texts["mcp.col.tenant"]</th>
-                        <th scope="col">@Texts["mcp.col.created"]</th>
-                        <th scope="col">@Texts["mcp.col.lastUsed"]</th>
-                        <th scope="col">@Texts["mcp.col.scopes"]</th>
-                        <th scope="col">@Texts["mcp.col.state"]</th>
-                        @if (!Vm.IsTenantMode)
-                        {
-                            <th scope="col"><span class="aih-visually-hidden">@Texts["mcp.col.action"]</span></th>
-                        }
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach (var connection in Vm.Items)
+        <ul class="aih-lines">
+            @foreach (var connection in Vm.Items)
+            {
+                <li @key="connection.Id" id="@RowId(connection.Id)" class="aih-line" tabindex="-1" data-testid="aih-mcp-row" data-state="@connection.State">
+                    <AiProviderMark Provider="@AiViewHelpers.ClientMarkProvider(connection.ClientName)" Name="@connection.ClientName" />
+                    <div class="aih-line-main">
+                        <h3>@connection.ClientName</h3>
+                        <p class="aih-small">@Summary(connection)</p>
+                    </div>
+                    <AiStateText Label="@Vm.StateText(connection)" Tone="@Vm.StateTone(connection)" />
+                    @if (Vm.CanRevoke(connection))
                     {
-                        <tr @key="connection.Id">
-                            <td class="aih-strong">@connection.ClientName</td>
-                            <td>@connection.TenantName</td>
-                            <td>@AiViewHelpers.FormatDate(connection.CreatedAt)</td>
-                            <td>@(connection.LastUsedAt is { } used ? AiViewHelpers.FormatDateTime(used) : Texts["mcp.neverUsed"])</td>
-                            <td>@Vm.ScopeText(connection)</td>
-                            <td data-state="@connection.State">
-                                <AiStatusPill Label="@Vm.StateText(connection)" Tone="@Vm.StateTone(connection)" />
-                            </td>
-                            @if (!Vm.IsTenantMode)
-                            {
-                                <td>
-                                    @if (Vm.CanRevoke(connection))
-                                    {
-                                        <button type="button" id="@($"aih-revoke-{connection.Id:N}")" class="aih-button aih-button--secondary aih-button--sm"
-                                                data-testid="aih-mcp-revoke" disabled="@Vm.Busy" @onclick="() => Vm.AskRevoke(connection)">
-                                            @Texts["mcp.revoke"]<span class="aih-visually-hidden"> @connection.ClientName</span>
-                                        </button>
-                                    }
-                                </td>
-                            }
-                        </tr>
+                        <button type="button" id="@RevokeId(connection.Id)" class="aih-button aih-button--secondary" data-testid="aih-mcp-revoke" disabled="@Vm.Busy"
+                                aria-haspopup="dialog" @onclick="() => Vm.AskRevoke(connection)">
+                            @Texts["mcp.revoke"]<span class="aih-visually-hidden"> @connection.ClientName</span>
+                        </button>
                     }
-                </tbody>
-            </table>
-        </div>
+                </li>
+            }
+        </ul>
         <AiPagination Page="Vm.PageNumber" PageSize="AiMcpConnectionsViewModel.PageSize" TotalCount="Vm.TotalCount" Busy="Vm.Busy"
                       PageChanged="page => Vm.ChangePageAsync(page)" />
     }
-
-    @if (Vm.Status is { } status)
+    else if (Vm.Error is null)
     {
-        <p class="aih-hint" role="status" data-testid="aih-mcp-status">@status</p>
+        <p class="aih-box-note aih-small" role="status" data-testid="aih-mcp-empty">@Texts["mcp.empty"]</p>
     }
 
     @if (Vm.PendingRevoke is { } pending)
     {
         <AiConfirmDialog Title="@Texts["mcp.revoke.confirm"]" Message="@Vm.RevokeMessage(pending)" ConfirmLabel="@Texts["mcp.revoke"]"
-                         CancelLabel="@Texts["common.cancel"]" Busy="Vm.Busy" Danger="true" ReturnFocusId="@($"aih-revoke-{pending.Id:N}")"
+                         CancelLabel="@Texts["common.cancel"]" Busy="Vm.Busy" Danger="true" ReturnFocusId="@RevokeId(pending.Id)"
                          OnConfirm="() => Vm.ConfirmRevokeAsync()" OnCancel="() => Vm.CancelRevoke()" />
     }
 </div>
 
 @code {
+    private readonly string _listId = $"aih-mcp-list-{Guid.NewGuid():N}";
+    private IJSObjectReference? _focus;
+
     [Inject]
     private IAiTexts Texts { get; set; } = default!;
 
@@ -88,9 +66,41 @@
     [Parameter, EditorRequired]
     public AiMcpConnectionsViewModel Vm { get; set; } = null!;
 
+    private static string RowId(Guid id) => $"aih-mcp-row-{id:N}";
+
+    private static string RevokeId(Guid id) => $"aih-revoke-{id:N}";
+
+    /// <summary>The organisation, the rights and the last use. The tenant list leaves out its own organisation.</summary>
+    private string Summary(McpConnectionResponse connection) => Vm.IsTenantMode
+        ? Texts.Format("mcp.connection.summary.tenant", AiViewHelpers.Capitalize(Vm.ScopeText(connection)), Vm.LastUsedText(connection))
+        : Texts.Format("mcp.connection.summary", connection.TenantName, Vm.ScopeText(connection), Vm.LastUsedText(connection));
+
     protected override void OnInitialized() => Vm.PropertyChanged += OnChanged;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (Vm.TakeFocusRow() is { } row)
+        {
+            _focus ??= await Js.InvokeAsync<IJSObjectReference>("import", "./_content/Dif.Common.AiHarness.Web/js/aih-focus.js");
+            await _focus.InvokeVoidAsync("focusId", RowId(row), _listId);
+        }
+    }
 
     private void OnChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs args) => _ = InvokeAsync(StateHasChanged);
 
-    public void Dispose() => Vm.PropertyChanged -= OnChanged;
+    public async ValueTask DisposeAsync()
+    {
+        Vm.PropertyChanged -= OnChanged;
+        try
+        {
+            if (_focus is not null)
+            {
+                await _focus.DisposeAsync();
+            }
+        }
+        catch (JSDisconnectedException)
+        {
+            // The circuit is gone, and the module with it.
+        }
+    }
 }

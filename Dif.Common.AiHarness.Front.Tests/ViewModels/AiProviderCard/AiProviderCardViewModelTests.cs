@@ -1,54 +1,19 @@
 using System.Net;
+using System.Text.Json;
+using Dif.Common.AiHarness.Client.ViewModels;
+using Dif.Common.AiHarness.Contracts;
 using Dif.Common.AiHarness.Front.Tests.ViewModels.Support;
 
 namespace Dif.Common.AiHarness.Front.Tests.ViewModels.AiProviderCard;
 
-/// <summary>The provider card: the wizard steps, the key entry and its clearing, the model list, the test, the activation and the deletion.</summary>
+/// <summary>The provider card: the key step and the clearing of the key, the model step and its one action, and the deletion.</summary>
 public sealed class AiProviderCardViewModelTests
 {
     private const string _validKey = "sk-ant-api03-secret";
 
+    private static readonly JsonSerializerOptions _json = new(JsonSerializerDefaults.Web);
+
     private readonly AiProviderCardFixture _fixture = new();
-
-    [Fact]
-    public async Task SyncConnectionAsync_WhenNoConnection_ShouldStartAtKeyStepWithoutConsent()
-    {
-        var scenario = await _fixture.CreateCard().ActAsync(card => card.SyncConnectionAsync(null));
-
-        Assert.Multiple(
-            () => Assert.Equal(1, scenario.Card.Step),
-            () => Assert.False(scenario.Card.Consent),
-            () => Assert.Equal("provider.state.notConfigured", scenario.Card.StateLabel),
-            () => Assert.Equal("provider.toggle.connect", scenario.Card.ToggleLabel),
-            () => Assert.Equal("provider.summary.none", scenario.Card.SummaryText));
-    }
-
-    [Fact]
-    public void Constructor_WhenConnectionRevoked_ShouldStartAtKeyStepWithConsentKept()
-    {
-        var scenario = _fixture.CreateCard().WithSavedConnection(AiTestData.Connection(status: "Revoked"));
-
-        Assert.Multiple(
-            () => Assert.Equal(2, scenario.Card.Step),
-            () => Assert.True(scenario.Card.Consent));
-    }
-
-    [Fact]
-    public async Task SyncConnectionAsync_WhenConnected_ShouldShowSummaryWithKeyHintOnly()
-    {
-        var connection = AiTestData.Connection(keyHint: "9876");
-        var scenario = _fixture.CreateCard()
-            .WithSavedConnection(connection)
-            .WithModels("claude-small", AiTestData.Model("claude-small", "Compatible", "Claude petit"));
-
-        await scenario.ActAsync(card => card.SyncConnectionAsync(connection));
-
-        Assert.Multiple(
-            () => Assert.Equal(4, scenario.Card.Step),
-            () => Assert.Equal("provider.state.connected", scenario.Card.StateLabel),
-            () => Assert.Equal("provider.summary.connected|Claude petit|9876", scenario.Card.SummaryText),
-            () => Assert.Equal("provider.toggle.manage", scenario.Card.ToggleLabel));
-    }
 
     [Fact]
     public async Task SaveKeyAsync_WhenKeyIsBlank_ShouldReportKeyErrorAndSendNothing()
@@ -64,28 +29,12 @@ public sealed class AiProviderCardViewModelTests
     }
 
     [Fact]
-    public async Task SaveKeyAsync_WhenConsentIsMissing_ShouldReturnToConsentStepAndSendNothing()
-    {
-        var scenario = _fixture.CreateCard().WithSavedConnection(AiTestData.Connection(status: "NotConfigured", consented: false));
-        scenario.Card.OnKeyInput(_validKey);
-
-        await scenario.ActAsync(card => card.SaveKeyAsync());
-
-        Assert.Multiple(
-            () => Assert.Equal("provider.consent.error", scenario.Card.ConsentError),
-            () => Assert.Equal(1, scenario.Card.Step),
-            () => Assert.Empty(scenario.Requests));
-    }
-
-    [Fact]
     public async Task SaveKeyAsync_WhenAccepted_ShouldClearTheKeyAndMoveToModelStep()
     {
         var scenario = _fixture.CreateCard()
             .WithSaveAnswer(HttpStatusCode.OK, AiTestData.Connection(status: "Connecting"))
             .WithModels("claude-small", AiTestData.Model("claude-small", "NotTested"));
-        scenario.Card.GoToKeyStep();
-        scenario.Card.Consent = true;
-        scenario.Card.OnKeyInput(_validKey);
+        scenario.WithTypedKey(_validKey);
 
         await scenario.ActAsync(card => card.SaveKeyAsync());
 
@@ -93,7 +42,7 @@ public sealed class AiProviderCardViewModelTests
             () => Assert.Contains(_validKey, scenario.Requests.Single(request => request.Method == "PUT").Body!),
             () => Assert.Equal(string.Empty, scenario.Card.ApiKey),
             () => Assert.False(scenario.Card.ShowKey),
-            () => Assert.Equal(3, scenario.Card.Step),
+            () => Assert.Equal(AiProviderStep.Model, scenario.Card.Step),
             () => Assert.Equal("provider.key.saved", scenario.Card.Notice),
             () => Assert.Equal(1, scenario.ConnectionChanges),
             () => Assert.NotNull(scenario.Card.Models));
@@ -104,9 +53,7 @@ public sealed class AiProviderCardViewModelTests
     {
         var scenario = _fixture.CreateCard()
             .WithSaveAnswer(HttpStatusCode.BadRequest, new { message = "La clé est refusée.", errors = new Dictionary<string, string[]> { ["apiKey"] = ["Clé invalide."] } });
-        scenario.Card.GoToKeyStep();
-        scenario.Card.Consent = true;
-        scenario.Card.OnKeyInput(_validKey);
+        scenario.WithTypedKey(_validKey);
 
         await scenario.ActAsync(card => card.SaveKeyAsync());
 
@@ -114,34 +61,15 @@ public sealed class AiProviderCardViewModelTests
             () => Assert.Equal("Clé invalide.", scenario.Card.KeyError),
             () => Assert.Equal("La clé est refusée.", scenario.Card.FormError),
             () => Assert.Equal(_validKey, scenario.Card.ApiKey),
-            () => Assert.Equal(2, scenario.Card.Step),
+            () => Assert.Equal(AiProviderStep.Key, scenario.Card.Step),
             () => Assert.Equal(0, scenario.ConnectionChanges));
-    }
-
-    [Fact]
-    public async Task SaveKeyAsync_WhenServerRefusesConsent_ShouldReturnToConsentStepAndKeepTheKey()
-    {
-        var scenario = _fixture.CreateCard()
-            .WithSaveAnswer(HttpStatusCode.BadRequest, new { errors = new Dictionary<string, string[]> { ["acceptDataSharing"] = ["Accord requis."] } });
-        scenario.Card.GoToKeyStep();
-        scenario.Card.Consent = true;
-        scenario.Card.OnKeyInput(_validKey);
-
-        await scenario.ActAsync(card => card.SaveKeyAsync());
-
-        Assert.Multiple(
-            () => Assert.Equal("Accord requis.", scenario.Card.ConsentError),
-            () => Assert.Equal(1, scenario.Card.Step),
-            () => Assert.Equal(_validKey, scenario.Card.ApiKey));
     }
 
     [Fact]
     public async Task SaveKeyAsync_WhenNoAnswer_ShouldShowUnavailableAndKeepTheKeyForRetry()
     {
         var scenario = _fixture.CreateCard().WithSaveNoAnswer();
-        scenario.Card.GoToKeyStep();
-        scenario.Card.Consent = true;
-        scenario.Card.OnKeyInput(_validKey);
+        scenario.WithTypedKey(_validKey);
 
         await scenario.ActAsync(card => card.SaveKeyAsync());
 
@@ -156,7 +84,7 @@ public sealed class AiProviderCardViewModelTests
     {
         var scenario = _fixture.CreateCard();
 
-        scenario.ActAsync(card => card.OnKeyInput("  xyz-secret  "));
+        scenario.Act(card => card.OnKeyInput("  xyz-secret  "));
 
         Assert.Multiple(
             () => Assert.True(scenario.Card.KeyWarning),
@@ -168,24 +96,9 @@ public sealed class AiProviderCardViewModelTests
     {
         var scenario = _fixture.CreateCard();
 
-        scenario.ActAsync(card => card.OnKeyInput(_validKey));
+        scenario.Act(card => card.OnKeyInput(_validKey));
 
         Assert.False(scenario.Card.KeyWarning);
-    }
-
-    [Fact]
-    public async Task SyncConnectionAsync_WhenModelsLoad_ShouldPickTheSelectedModelAndAllowActivation()
-    {
-        var scenario = _fixture.CreateCard()
-            .WithModels("claude-small", AiTestData.Model("claude-big", "Incompatible"), AiTestData.Model("claude-small", "Compatible"));
-
-        await scenario.ActAsync(card => card.SyncConnectionAsync(AiTestData.Connection(status: "ModelUnavailable")));
-
-        Assert.Multiple(
-            () => Assert.Equal("claude-small", scenario.Card.PickedModelId),
-            () => Assert.True(scenario.Card.CanActivatePicked),
-            () => Assert.Null(scenario.Card.ActivateHint),
-            () => Assert.Equal("claude-small", scenario.Card.RecommendedId));
     }
 
     [Fact]
@@ -212,101 +125,6 @@ public sealed class AiProviderCardViewModelTests
     }
 
     [Fact]
-    public async Task ActivateHint_WhenPickedModelIsIncompatible_ShouldAskForACompatibleModel()
-    {
-        var scenario = _fixture.CreateCard()
-            .WithModels("claude-small", AiTestData.Model("claude-big", "Incompatible"), AiTestData.Model("claude-small", "Compatible"));
-        await scenario.ActAsync(card => card.SyncConnectionAsync(AiTestData.Connection()));
-
-        scenario.Card.PickModel("claude-big");
-
-        Assert.Multiple(
-            () => Assert.Equal("provider.activate.incompatible", scenario.Card.ActivateHint),
-            () => Assert.False(scenario.Card.CanActivatePicked));
-    }
-
-    [Fact]
-    public async Task ActivateHint_WhenPickedModelIsUntested_ShouldAskForATest()
-    {
-        var scenario = _fixture.CreateCard()
-            .WithModels("claude-small", AiTestData.Model("claude-small", "Compatible"), AiTestData.Model("claude-new", "NotTested"));
-        await scenario.ActAsync(card => card.SyncConnectionAsync(AiTestData.Connection()));
-
-        scenario.Card.PickModel("claude-new");
-
-        Assert.Equal("provider.activate.testFirst", scenario.Card.ActivateHint);
-    }
-
-    [Fact]
-    public async Task TestPickedModelAsync_WhenCompatible_ShouldReportTheVerdictAndNotifyTheHost()
-    {
-        var scenario = _fixture.CreateCard()
-            .WithModels("claude-small", AiTestData.Model("claude-small", "NotTested", "Claude petit"))
-            .WithTestAnswer(HttpStatusCode.OK, AiTestData.TestResult("Compatible", "Outils reconnus."))
-            .WithModels("claude-small", AiTestData.Model("claude-small", "Compatible", "Claude petit"));
-        await scenario.ActAsync(card => card.SyncConnectionAsync(AiTestData.Connection()));
-        scenario.Card.PickModel("claude-small");
-
-        await scenario.ActAsync(card => card.TestPickedModelAsync());
-
-        Assert.Multiple(
-            () => Assert.Equal("provider.test.result|Claude petit|provider.test.verdict.compatible|Outils reconnus.", scenario.Card.Result),
-            () => Assert.False(scenario.Card.ResultIsError),
-            () => Assert.False(scenario.Card.Testing),
-            () => Assert.Equal(1, scenario.ConnectionChanges));
-    }
-
-    [Fact]
-    public async Task TestPickedModelAsync_WhenNoAnswer_ShouldReportTheTestUnavailable()
-    {
-        var scenario = _fixture.CreateCard()
-            .WithModels("claude-small", AiTestData.Model("claude-small", "NotTested"))
-            .WithTestNoAnswer();
-        await scenario.ActAsync(card => card.SyncConnectionAsync(AiTestData.Connection()));
-        scenario.Card.PickModel("claude-small");
-
-        await scenario.ActAsync(card => card.TestPickedModelAsync());
-
-        Assert.Multiple(
-            () => Assert.Equal("provider.test.unavailable", scenario.Card.Result),
-            () => Assert.True(scenario.Card.ResultIsError),
-            () => Assert.False(scenario.Card.Busy));
-    }
-
-    [Fact]
-    public async Task ActivateAsync_WhenAccepted_ShouldMoveToSummaryAndNotifyTheHost()
-    {
-        var scenario = _fixture.CreateCard()
-            .WithModels("claude-small", AiTestData.Model("claude-small", "Compatible"))
-            .WithActivateAnswer(HttpStatusCode.OK, AiTestData.Connection(active: true));
-        await scenario.ActAsync(card => card.SyncConnectionAsync(AiTestData.Connection()));
-
-        await scenario.ActAsync(card => card.ActivateAsync());
-
-        Assert.Multiple(
-            () => Assert.True(scenario.Card.Connection!.IsActive),
-            () => Assert.Equal(4, scenario.Card.Step),
-            () => Assert.Equal("provider.activate.done", scenario.Card.Notice),
-            () => Assert.Equal(1, scenario.ConnectionChanges));
-    }
-
-    [Fact]
-    public async Task ActivateAsync_WhenRejected_ShouldKeepTheStepAndShowTheServerMessage()
-    {
-        var scenario = _fixture.CreateCard()
-            .WithModels("claude-small", AiTestData.Model("claude-small", "Compatible"))
-            .WithActivateAnswer(HttpStatusCode.Conflict, new { message = "Modèle non testé." });
-        await scenario.ActAsync(card => card.SyncConnectionAsync(AiTestData.Connection()));
-
-        await scenario.ActAsync(card => card.ActivateAsync());
-
-        Assert.Multiple(
-            () => Assert.Equal("Modèle non testé.", scenario.Card.ActionError),
-            () => Assert.Equal(0, scenario.ConnectionChanges),
-            () => Assert.False(scenario.Card.Busy));
-    }
-
-    [Fact]
     public async Task DeleteAsync_WhenConfirmed_ShouldClearConnectionConsentAndKey()
     {
         var scenario = _fixture.CreateCard()
@@ -320,7 +138,7 @@ public sealed class AiProviderCardViewModelTests
             () => Assert.Null(scenario.Card.Connection),
             () => Assert.False(scenario.Card.Consent),
             () => Assert.False(scenario.Card.ConfirmDelete),
-            () => Assert.Equal(1, scenario.Card.Step),
+            () => Assert.Equal(AiProviderStep.None, scenario.Card.Step),
             () => Assert.Equal("provider.delete.done", scenario.Card.Notice),
             () => Assert.Equal(1, scenario.ConnectionChanges));
     }
@@ -356,26 +174,11 @@ public sealed class AiProviderCardViewModelTests
     }
 
     [Fact]
-    public async Task ToggleAsync_WhenExpandedOnModelStepWithoutModels_ShouldLoadTheModels()
-    {
-        var scenario = _fixture.CreateCard()
-            .WithSavedConnection(AiTestData.Connection(status: "ModelUnavailable"))
-            .WithModels("claude-small", AiTestData.Model("claude-small", "Compatible"));
-
-        await scenario.ActAsync(card => card.ToggleAsync());
-
-        Assert.Multiple(
-            () => Assert.True(scenario.Card.Expanded),
-            () => Assert.Equal("provider.toggle.collapse", scenario.Card.ToggleLabel),
-            () => Assert.NotNull(scenario.Card.Models));
-    }
-
-    [Fact]
     public void AskDelete_WhenCalled_ShouldRequestConfirmationWithoutCallingTheServer()
     {
         var scenario = _fixture.CreateCard().WithSavedConnection(AiTestData.Connection());
 
-        scenario.ActAsync(card => card.AskDelete());
+        scenario.Act(card => card.AskDelete());
 
         Assert.Multiple(
             () => Assert.True(scenario.Card.ConfirmDelete),
@@ -389,9 +192,7 @@ public sealed class AiProviderCardViewModelTests
             .WithSaveAnswer(HttpStatusCode.InternalServerError, new { message = "Indisponible." })
             .WithSaveAnswer(HttpStatusCode.OK, AiTestData.Connection(status: "Connecting"))
             .WithModels("claude-small", AiTestData.Model("claude-small", "NotTested"));
-        scenario.Card.GoToKeyStep();
-        scenario.Card.Consent = true;
-        scenario.Card.OnKeyInput(_validKey);
+        scenario.WithTypedKey(_validKey);
         await scenario.ActAsync(card => card.SaveKeyAsync());
 
         await scenario.ActAsync(card => card.SaveKeyAsync());
@@ -400,6 +201,220 @@ public sealed class AiProviderCardViewModelTests
             () => Assert.Equal(2, scenario.Requests.Count(request => request.Method == "PUT")),
             () => Assert.All(scenario.Requests.Where(request => request.Method == "PUT"), request => Assert.Contains(_validKey, request.Body!)),
             () => Assert.Equal(string.Empty, scenario.Card.ApiKey),
-            () => Assert.Equal(3, scenario.Card.Step));
+            () => Assert.Equal(AiProviderStep.Model, scenario.Card.Step));
     }
+
+    [Fact]
+    public async Task SyncConnectionAsync_WhenActiveAndUsable_ShouldBeUsedByTheAssistantWithTheKeyHintOnly_AC2_1()
+    {
+        var scenario = _fixture.CreateCard().WithModels("claude-small", AiTestData.Model("claude-small", "Compatible", "Claude petit"));
+
+        await scenario.ActAsync(card => card.SyncConnectionAsync(AiTestData.Connection(active: true, tools: true, keyHint: "9876")));
+
+        Assert.Multiple(
+            () => Assert.Equal("provider.used", scenario.Card.StateLabel),
+            () => Assert.Equal(AiTone.Success, scenario.Card.StateTone),
+            () => Assert.Equal("Claude petit", scenario.Card.SelectedModelName),
+            () => Assert.Equal("9876", scenario.Card.Connection!.KeyHint),
+            () => Assert.Equal(string.Empty, scenario.Card.ApiKey),
+            () => Assert.Equal(AiProviderStep.None, scenario.Card.Step));
+    }
+
+    [Fact]
+    public async Task SyncConnectionAsync_WhenActiveButKeyRefused_ShouldNotSayItIsUsed_AC2_3()
+    {
+        var scenario = _fixture.CreateCard();
+
+        await scenario.ActAsync(card => card.SyncConnectionAsync(AiTestData.Connection(status: "Revoked", active: true, tools: true)));
+
+        Assert.Multiple(
+            () => Assert.Equal("provider.state.revoked", scenario.Card.StateLabel),
+            () => Assert.False(scenario.Card.IsUsable));
+    }
+
+    [Fact]
+    public async Task SaveKeyAsync_WhenConsentIsMissing_ShouldAskForItAndSendNothing_AC4_2()
+    {
+        var scenario = _fixture.CreateCard().WithTypedKey(_validKey, consent: false);
+
+        await scenario.ActAsync(card => card.SaveKeyAsync());
+
+        Assert.Multiple(
+            () => Assert.Equal("provider.consent.error", scenario.Card.ConsentError),
+            () => Assert.Equal(AiProviderStep.Key, scenario.Card.Step),
+            () => Assert.Equal(_validKey, scenario.Card.ApiKey),
+            () => Assert.Empty(scenario.Requests));
+    }
+
+    [Fact]
+    public async Task SaveKeyAsync_WhenServerRefusesConsent_ShouldStayInTheStepAndKeepTheKey_AC4_5()
+    {
+        var scenario = _fixture.CreateCard()
+            .WithSaveAnswer(HttpStatusCode.BadRequest, new { errors = new Dictionary<string, string[]> { ["acceptDataSharing"] = ["Accord requis."] } })
+            .WithTypedKey(_validKey);
+
+        await scenario.ActAsync(card => card.SaveKeyAsync());
+
+        Assert.Multiple(
+            () => Assert.Equal("Accord requis.", scenario.Card.ConsentError),
+            () => Assert.Equal(AiProviderStep.Key, scenario.Card.Step),
+            () => Assert.Equal(_validKey, scenario.Card.ApiKey));
+    }
+
+    [Fact]
+    public void Close_WhenAKeyIsTyped_ShouldClearTheKeyAndTheUnsavedConsent_AC3_4()
+    {
+        var scenario = _fixture.CreateCard().WithTypedKey(_validKey);
+
+        scenario.Act(card => card.Close());
+
+        Assert.Multiple(
+            () => Assert.Equal(AiProviderStep.None, scenario.Card.Step),
+            () => Assert.Equal(string.Empty, scenario.Card.ApiKey),
+            () => Assert.False(scenario.Card.Consent),
+            () => Assert.Empty(scenario.Requests));
+    }
+
+    [Fact]
+    public async Task OpenManageAsync_WhenConnectionCallsForAStep_ShouldOpenTheKeyOfARefusedOneElseTheModel_AC3_3()
+    {
+        var refused = _fixture.CreateCard().WithSavedConnection(AiTestData.Connection(status: "Revoked"));
+        var connected = _fixture.CreateCard()
+            .WithSavedConnection(AiTestData.Connection())
+            .WithModels("claude-small", AiTestData.Model("claude-small", "Compatible"));
+
+        await refused.ActAsync(card => card.OpenManageAsync());
+        await connected.ActAsync(card => card.OpenManageAsync());
+
+        Assert.Multiple(
+            () => Assert.Equal(AiProviderStep.Key, refused.Card.Step),
+            () => Assert.Equal(AiProviderStep.Model, connected.Card.Step),
+            () => Assert.Equal("claude-small", connected.Card.PickedModelId));
+    }
+
+    [Theory]
+    [InlineData("b", "b")]
+    [InlineData("a", "c")]
+    [InlineData("", "c")]
+    public async Task OpenModelAsync_WhenOpened_ShouldPickTheStoredModelElseTheRecommendedOne_AC5_2(string stored, string expected)
+    {
+        var scenario = _fixture.CreateCard()
+            .WithSavedConnection(AiTestData.Connection(modelId: stored))
+            .WithModels(stored, AiTestData.Model("a", "Incompatible"), AiTestData.Model("b", "NotTested"), AiTestData.Model("c", "Compatible"));
+
+        await scenario.ActAsync(card => card.OpenModelAsync());
+
+        Assert.Multiple(
+            () => Assert.Equal(expected, scenario.Card.PickedModelId),
+            () => Assert.Equal("c", scenario.Card.RecommendedId),
+            () => Assert.True(scenario.Card.CanUse));
+    }
+
+    [Fact]
+    public async Task UseModelAsync_WhenStoredModelIsCompatible_ShouldActivateWithoutSavingOrTesting_AC5_4()
+    {
+        var scenario = await _fixture.CreateCard()
+            .WithModels("claude-small", AiTestData.Model("claude-small", "Compatible"))
+            .WithActivateAnswer(HttpStatusCode.OK, AiTestData.Connection(active: true, tools: true))
+            .WithPickedModelAsync("claude-small");
+
+        await scenario.ActAsync(card => card.UseModelAsync());
+
+        Assert.Multiple(
+            () => Assert.True(scenario.Card.IsUsable),
+            () => Assert.Equal(AiProviderStep.None, scenario.Card.Step),
+            () => Assert.Equal(1, scenario.ConnectionChanges),
+            () => Assert.Equal(new[] { $"POST {AiProviderCardFixture.Route}/activate" }, Writes(scenario)));
+    }
+
+    [Fact]
+    public async Task UseModelAsync_WhenAnotherModelIsCompatible_ShouldSelectItWithoutAKeyThenActivate_AC5_4()
+    {
+        var scenario = await _fixture.CreateCard()
+            .WithModels("claude-small", AiTestData.Model("claude-small", "Compatible"), AiTestData.Model("claude-big", "Compatible"))
+            .WithSaveAnswer(HttpStatusCode.OK, AiTestData.Connection(modelId: "claude-big", tools: true))
+            .WithActivateAnswer(HttpStatusCode.OK, AiTestData.Connection(active: true, modelId: "claude-big", tools: true))
+            .WithPickedModelAsync("claude-big");
+
+        await scenario.ActAsync(card => card.UseModelAsync());
+
+        var saved = JsonSerializer.Deserialize<SaveAiConnectionRequest>(scenario.Requests.Single(request => request.Method == "PUT").Body!, _json)!;
+        Assert.Multiple(
+            () => Assert.Null(saved.ApiKey),
+            () => Assert.Equal("claude-big", saved.ModelId),
+            () => Assert.Equal(new[] { $"PUT {AiProviderCardFixture.Route}", $"POST {AiProviderCardFixture.Route}/activate" }, Writes(scenario)));
+    }
+
+    [Fact]
+    public async Task UseModelAsync_WhenUntestedModelIsCompatible_ShouldTestItThenActivate_AC5_5()
+    {
+        var scenario = await _fixture.CreateCard()
+            .WithModels("claude-small", AiTestData.Model("claude-small", "NotTested"))
+            .WithTestAnswer(HttpStatusCode.OK, AiTestData.TestResult("Compatible"))
+            .WithActivateAnswer(HttpStatusCode.OK, AiTestData.Connection(active: true, tools: true))
+            .WithPickedModelAsync("claude-small");
+
+        await scenario.ActAsync(card => card.UseModelAsync());
+
+        Assert.Multiple(
+            () => Assert.True(scenario.Card.IsActive),
+            () => Assert.False(scenario.Card.Testing),
+            () => Assert.Equal(new[] { $"POST {AiProviderCardFixture.Route}/test", $"POST {AiProviderCardFixture.Route}/activate" }, Writes(scenario)));
+    }
+
+    [Fact]
+    public async Task UseModelAsync_WhenTestSaysIncompatible_ShouldNotActivateAndSelectThePreviousModelAgain_AC5_6()
+    {
+        var scenario = await _fixture.CreateCard()
+            .WithModels("claude-small", AiTestData.Model("claude-small", "Compatible"), AiTestData.Model("claude-new", "NotTested", "Claude neuf"))
+            .WithTestAnswer(HttpStatusCode.OK, AiTestData.TestResult("Incompatible", "Aucun outil appelé."))
+            .WithSaveAnswer(HttpStatusCode.OK, AiTestData.Connection(tools: true))
+            .WithPickedModelAsync("claude-new");
+
+        await scenario.ActAsync(card => card.UseModelAsync());
+
+        Assert.Multiple(
+            () => Assert.Equal("provider.test.result|Claude neuf|provider.test.verdict.incompatible|Aucun outil appelé.", scenario.Card.Result),
+            () => Assert.True(scenario.Card.ResultIsError),
+            () => Assert.Equal(AiProviderStep.Model, scenario.Card.Step),
+            () => Assert.Contains("claude-small", scenario.Requests.Single(request => request.Method == "PUT").Body!),
+            () => Assert.DoesNotContain(scenario.Requests, request => request.Path.EndsWith("/activate", StringComparison.Ordinal)));
+    }
+
+    [Fact]
+    public async Task UseModelAsync_WhenTestHasNoAnswer_ShouldReportItAndActivateNothing_AC5_6()
+    {
+        var scenario = await _fixture.CreateCard()
+            .WithModels("claude-small", AiTestData.Model("claude-small", "NotTested"))
+            .WithTestNoAnswer()
+            .WithPickedModelAsync("claude-small");
+
+        await scenario.ActAsync(card => card.UseModelAsync());
+
+        Assert.Multiple(
+            () => Assert.Equal("provider.test.unavailable", scenario.Card.Result),
+            () => Assert.False(scenario.Card.Busy),
+            () => Assert.Equal(new[] { $"POST {AiProviderCardFixture.Route}/test" }, Writes(scenario)));
+    }
+
+    [Fact]
+    public async Task UseModelAsync_WhenActivationIsRefused_ShouldKeepTheStepWithTheServerMessageAndReload_AC11_6()
+    {
+        var scenario = await _fixture.CreateCard()
+            .WithModels("claude-small", AiTestData.Model("claude-small", "Compatible"))
+            .WithActivateAnswer(HttpStatusCode.Conflict, new { message = "Modèle non testé." })
+            .WithPickedModelAsync("claude-small");
+
+        await scenario.ActAsync(card => card.UseModelAsync());
+
+        Assert.Multiple(
+            () => Assert.Equal("Modèle non testé.", scenario.Card.ActionError),
+            () => Assert.Equal(AiProviderStep.Model, scenario.Card.Step),
+            () => Assert.Equal(1, scenario.ConnectionChanges),
+            () => Assert.False(scenario.Card.Busy));
+    }
+
+    /// <summary>The calls that change something on the server, in order.</summary>
+    private static string[] Writes(AiProviderCardScenario scenario) =>
+        scenario.Requests.Where(request => request.Method != "GET").Select(request => $"{request.Method} {request.Path}").ToArray();
 }

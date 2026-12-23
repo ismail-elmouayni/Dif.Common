@@ -1,12 +1,14 @@
+using System.Net;
 using Bunit;
 using Dif.Common.AiHarness.Client;
 using Dif.Common.AiHarness.Client.Session;
 using Dif.Common.AiHarness.Client.Texts;
 using Dif.Common.AiHarness.Client.ViewModels;
 using Dif.Common.AiHarness.Contracts;
+using Dif.Common.AiHarness.Contracts.Mcp;
 using Dif.Common.AiHarness.Front.Tests.ViewModels.Support;
 using Dif.Common.AiHarness.Web;
-using Dif.Common.AiHarness.Web.Components.Shared.Connections;
+using Dif.Common.AiHarness.Web.Components.Views;
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.JSInterop;
@@ -26,6 +28,7 @@ public sealed class AiWebFixture : TestContext
     private readonly FakeAiWebHost _host = new();
     private readonly AiScriptedHttp _http = new();
     private readonly AiKeyTexts _keyTexts = new();
+    private readonly BunitJSModuleInterop _clipboard;
 
     public AiWebFixture(bool frenchTexts = false)
     {
@@ -45,7 +48,8 @@ public sealed class AiWebFixture : TestContext
         JSInterop.Mode = JSRuntimeMode.Loose;
         JSInterop.SetupModule("./_content/Dif.Common.AiHarness.Web/js/aih-focus.js");
         JSInterop.SetupModule("./_content/Dif.Common.AiHarness.Web/js/aih-chat.js");
-        JSInterop.SetupModule("./_content/Dif.Common.AiHarness.Web/js/aih-clipboard.js");
+        _clipboard = JSInterop.SetupModule("./_content/Dif.Common.AiHarness.Web/js/aih-clipboard.js");
+        _clipboard.Mode = JSRuntimeMode.Loose;
     }
 
     /// <summary>The scripted API answers of the client.</summary>
@@ -95,13 +99,50 @@ public sealed class AiWebFixture : TestContext
         return this;
     }
 
-    /// <summary>Renders one provider card of the account page, built from the scripted client and the texts.</summary>
-    public IRenderedComponent<AiProviderCard> RenderProviderCard(AiProviderOnboardingResponse info, AiConnectionResponse? connection)
+    /// <summary>
+    /// Scripts the account page: Claude and OpenAI are offered, <paramref name="connections"/> are saved, one Claude model of each verdict is
+    /// listed, and external MCP access is open with two connections on 45.
+    /// </summary>
+    public AiWebFixture WithAccountPage(params AiConnectionResponse[] connections)
     {
-        var client = Services.GetRequiredService<IAiHarnessClient>();
-        var card = new AiProviderCardViewModel(client, Services.GetRequiredService<IAiTexts>(), info, connection);
-        return RenderComponent<AiProviderCard>(parameters => parameters.Add(p => p.Card, card));
+        _http.Answer("GET", "/ai/providers", HttpStatusCode.OK, new[] { AiTestData.AnthropicInfo(), AiTestData.OpenAiInfo() });
+        _http.Answer("GET", "/ai/connections", HttpStatusCode.OK, connections);
+        _http.Answer("GET", "/ai/connections/Anthropic/models", HttpStatusCode.OK, AiTestData.Models(
+            "Anthropic",
+            "claude-small",
+            AiTestData.Model("claude-old", "Incompatible"),
+            AiTestData.Model("claude-new", "NotTested"),
+            AiTestData.Model("claude-small", "Compatible", "Claude petit")));
+        _http.Answer("GET", "/ai/mcp/info", HttpStatusCode.OK, new McpServerInfoResponse("https://mcp.test/", true));
+        _http.Answer("GET", "/ai/mcp/connections", HttpStatusCode.OK, AiTestData.Paged<McpConnectionResponse>(0));
+        return this;
     }
+
+    /// <summary>The local assistant of the current tenant, in one state.</summary>
+    public AiWebFixture WithLocalStatus(LocalAiStatusResponse status)
+    {
+        _http.Answer("GET", AiTestData.TenantPath("/local/status"), HttpStatusCode.OK, status);
+        return this;
+    }
+
+    /// <summary>Renders the account page and waits until it is loaded.</summary>
+    public IRenderedComponent<AiConnectionsView> RenderAccountPage(string fragment = "")
+    {
+        Services.GetRequiredService<NavigationManager>().NavigateTo($"/account/ai{fragment}");
+        var view = RenderComponent<AiConnectionsView>();
+        view.WaitForState(() => view.FindAll("#aih-account-panel-api [aria-busy='true']").Count == 0);
+        return view;
+    }
+
+    /// <summary>The clipboard of the browser refuses the copy.</summary>
+    public AiWebFixture WithClipboardRefused()
+    {
+        _clipboard.SetupVoid("writeText", _ => true).SetException(new JSException("denied"));
+        return this;
+    }
+
+    /// <summary>The calls made to the clipboard module.</summary>
+    public IReadOnlyList<string> ClipboardCalls => _clipboard.Invocations.Select(call => $"{call.Identifier} {call.Arguments[0]}").ToList();
 
     /// <summary>The product name the MCP steps and the consent texts name.</summary>
     public AiWebFixture WithProductName(string name)

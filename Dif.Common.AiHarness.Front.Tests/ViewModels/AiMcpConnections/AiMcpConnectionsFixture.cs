@@ -19,7 +19,10 @@ public sealed class AiMcpConnectionsScenario
     private readonly AiKeyTexts _texts = new();
     private AiMcpConnectionsViewModel? _list;
 
-    public AiMcpConnectionsViewModel List => _list ??= new AiMcpConnectionsViewModel(new AiHarnessClient(_http.Http, new AiHarnessClientOptions()), _texts);
+    public AiMcpConnectionsViewModel List => _list ??= new AiMcpConnectionsViewModel(
+        new AiHarnessClient(_http.Http, new AiHarnessClientOptions()),
+        _texts,
+        new AiViewModelOptions { Clock = new FixedClock(AiTestData.Now) });
 
     public IReadOnlyList<AiRecordedRequest> Requests => _http.Requests;
 

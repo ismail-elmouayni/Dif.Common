@@ -1,0 +1,26 @@
+@* The square logo of a provider, or the first letter of the name for one without logo. Decorative: the name is always written next to it. *@
+@if (AiViewHelpers.ProviderMark(Provider) is { } mark)
+{
+    <img class="@Class" src="@mark" alt="" width="@Size" height="@Size" aria-hidden="true" />
+}
+else
+{
+    <span class="@Class aih-mark--letter" aria-hidden="true">@AiViewHelpers.ProviderMonogram(Name)</span>
+}
+
+@code {
+    /// <summary>The provider identifier, or null when the name has no known provider.</summary>
+    [Parameter]
+    public string? Provider { get; set; }
+
+    [Parameter, EditorRequired]
+    public string Name { get; set; } = string.Empty;
+
+    /// <summary>The size of the first card of the page.</summary>
+    [Parameter]
+    public bool Large { get; set; }
+
+    private string Class => Large ? "aih-mark aih-mark--lg" : "aih-mark";
+
+    private int Size => Large ? 40 : 32;
+}

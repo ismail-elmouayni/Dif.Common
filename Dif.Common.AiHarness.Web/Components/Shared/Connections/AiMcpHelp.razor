@@ -1,0 +1,76 @@
+@* The help of the MCP tab: the steps of the chosen client and its documentation, then what to check, what the client sees and where the data goes. *@
+@if (Available)
+{
+    <div class="aih-help-top" data-testid="aih-mcp-steps">
+        <h2>@(ClientName is { } name ? Texts.Format("mcp.help.how", name) : Texts["mcp.help.howOther"])</h2>
+        <ol class="aih-steps">
+            <li>@Texts["mcp.help.step1"]</li>
+            <li>@ClientStep</li>
+            <li>@Texts.Format("mcp.help.step3", Options.ProductName)</li>
+        </ol>
+        <a class="aih-help-link" href="@DocumentationUrl" target="_blank" rel="noopener noreferrer" data-testid="aih-mcp-doc">@(ClientName is { } client ? Texts.Format("mcp.help.doc", client) : Texts["mcp.help.docOther"])<span class="aih-visually-hidden">@Texts["help.newTab"]</span></a>
+    </div>
+}
+
+<AiHelpFold Title="@Texts["mcp.help.refused"]" TestId="aih-mcp-checks">
+    <p>@Texts["mcp.checks.title"]</p>
+    <ul>
+        <li>@Texts["mcp.checks.1"]</li>
+        <li>@Texts["mcp.checks.2"]</li>
+        <li>@Texts["mcp.checks.3"]</li>
+    </ul>
+    @if (AdministeredTenantId is { } tenant)
+    {
+        <p><a href="@Host.PolicyUrl(tenant)" data-testid="aih-mcp-policy-link">@Texts["mcp.help.admin"]</a></p>
+    }
+</AiHelpFold>
+<AiHelpFold Title="@Texts["mcp.help.sees.title"]" TestId="aih-mcp-sees">
+    <p>@Texts.Format("mcp.help.sees.text", Options.ProductName)</p>
+</AiHelpFold>
+<AiHelpFold Title="@Texts["mcp.help.data.title"]" TestId="aih-mcp-data">
+    <p>@Texts["mcp.transferNotice"]</p>
+</AiHelpFold>
+
+@code {
+    [Inject]
+    private IAiTexts Texts { get; set; } = default!;
+
+    [Inject]
+    private IAiWebHost Host { get; set; } = default!;
+
+    [Inject]
+    private AiHarnessWebOptions Options { get; set; } = default!;
+
+    /// <summary>The client the steps are written for.</summary>
+    [Parameter]
+    public AiMcpClient Client { get; set; }
+
+    /// <summary>The tenant the caller administers: the link to its AI administration is shown then.</summary>
+    [Parameter]
+    public Guid? AdministeredTenantId { get; set; }
+
+    /// <summary>False where external MCP access is not offered: there is no client to connect, so there are no steps.</summary>
+    [Parameter]
+    public bool Available { get; set; } = true;
+
+    private string? ClientName => Client switch
+    {
+        AiMcpClient.Claude => Texts["mcp.client.claude"],
+        AiMcpClient.ChatGpt => Texts["mcp.client.chatgpt"],
+        _ => null,
+    };
+
+    private string ClientStep => Client switch
+    {
+        AiMcpClient.Claude => Texts["mcp.help.step2.claude"],
+        AiMcpClient.ChatGpt => Texts["mcp.help.step2.chatgpt"],
+        _ => Texts["mcp.help.step2.other"],
+    };
+
+    private string DocumentationUrl => Client switch
+    {
+        AiMcpClient.Claude => "https://support.claude.com/",
+        AiMcpClient.ChatGpt => "https://help.openai.com/",
+        _ => "https://modelcontextprotocol.io/",
+    };
+}

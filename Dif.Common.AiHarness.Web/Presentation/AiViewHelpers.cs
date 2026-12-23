@@ -16,9 +16,44 @@ public static class AiViewHelpers
         _ => null,
     };
 
-    /// <summary>The letter that stands for a provider without logo.</summary>
+    /// <summary>The package path of the square logo of a provider, or null for a provider without logo. The name is written next to it.</summary>
+    public static string? ProviderMark(string? provider) => provider switch
+    {
+        "Anthropic" => "_content/Dif.Common.AiHarness.Web/images/ai-claude-mark.png",
+        "OpenAI" => "_content/Dif.Common.AiHarness.Web/images/ai-chatgpt-mark.png",
+        "Gemini" => "_content/Dif.Common.AiHarness.Web/images/ai-gemini-mark.png",
+        _ => null,
+    };
+
+    /// <summary>The provider whose logo stands for an external client, read from the name the client declares; null for any other client.</summary>
+    public static string? ClientMarkProvider(string? clientName) => clientName switch
+    {
+        null => null,
+        _ when clientName.Contains("claude", StringComparison.OrdinalIgnoreCase) => "Anthropic",
+        _ when clientName.Contains("chatgpt", StringComparison.OrdinalIgnoreCase)
+            || clientName.Contains("openai", StringComparison.OrdinalIgnoreCase) => "OpenAI",
+        _ => null,
+    };
+
+    /// <summary>The first letter of a name, for a provider or a client without logo. The name can come from outside: a whole character is kept.</summary>
     public static string ProviderMonogram(string? provider) =>
-        string.IsNullOrEmpty(provider) ? "?" : char.ToUpperInvariant(provider[0]).ToString(CultureInfo.InvariantCulture);
+        string.IsNullOrWhiteSpace(provider) ? "?" : StringInfo.GetNextTextElement(provider.TrimStart()).ToUpperInvariant();
+
+    /// <summary>The tab named by the fragment of an address (<c>#mcp</c>), or the fallback.</summary>
+    /// <param name="uri">The address of the page.</param>
+    /// <param name="tabs">The tab identifier of each fragment, without the number sign.</param>
+    /// <param name="fallback">The tab of an address without a known fragment.</param>
+    public static string TabFromFragment(string uri, IReadOnlyDictionary<string, string> tabs, string fallback)
+    {
+        ArgumentNullException.ThrowIfNull(uri);
+        ArgumentNullException.ThrowIfNull(tabs);
+        var at = uri.IndexOf('#', StringComparison.Ordinal);
+        return at >= 0 && tabs.TryGetValue(uri[(at + 1)..], out var tab) ? tab : fallback;
+    }
+
+    /// <summary>A label used as a sentence: its first letter is a capital.</summary>
+    public static string Capitalize(string text) =>
+        string.IsNullOrEmpty(text) ? text : char.ToUpper(text[0], CultureInfo.CurrentUICulture) + text[1..];
 
     /// <summary>The wire names of the policy decisions (the ones the policy and the delegation carry).</summary>
     public static class Decisions

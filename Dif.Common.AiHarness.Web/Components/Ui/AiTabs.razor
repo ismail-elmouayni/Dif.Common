@@ -1,0 +1,56 @@
+@* Underlined tabs of a page: a title and a one-line description each. One tab stop: the arrows, Home and End move the selection and the focus.
+   The page renders the panels with the ids {IdPrefix}-panel-{id}, and hides the ones that are not selected. *@
+<div class="aih-tabs" role="tablist" aria-label="@Label">
+    @foreach (var item in Items)
+    {
+        <button type="button" class="aih-tab" role="tab" @key="item.Id" id="@($"{IdPrefix}-tab-{item.Id}")" aria-controls="@($"{IdPrefix}-panel-{item.Id}")"
+                aria-selected="@(item.Id == SelectedId ? "true" : "false")" tabindex="@(item.Id == SelectedId ? 0 : -1)"
+                @ref="_tabs[item.Id]" @onclick="() => SelectAsync(item.Id)" @onkeydown="args => OnKeyDownAsync(args, item.Id)">
+            <span class="aih-tab-title">@item.Title</span>
+            <small class="aih-tab-desc">@item.Description</small>
+        </button>
+    }
+</div>
+
+@code {
+    private readonly Dictionary<string, ElementReference> _tabs = new(StringComparer.Ordinal);
+
+    /// <summary>The accessible name of the tab list.</summary>
+    [Parameter, EditorRequired]
+    public string Label { get; set; } = string.Empty;
+
+    /// <summary>The prefix of the tab and panel ids, unique in the page.</summary>
+    [Parameter, EditorRequired]
+    public string IdPrefix { get; set; } = string.Empty;
+
+    [Parameter, EditorRequired]
+    public IReadOnlyList<AiTabItem> Items { get; set; } = [];
+
+    [Parameter]
+    public string SelectedId { get; set; } = string.Empty;
+
+    [Parameter]
+    public EventCallback<string> SelectedIdChanged { get; set; }
+
+    private Task SelectAsync(string id) => SelectedIdChanged.InvokeAsync(id);
+
+    private async Task OnKeyDownAsync(KeyboardEventArgs args, string id)
+    {
+        var index = Items.Select(item => item.Id).ToList().IndexOf(id);
+        var target = args.Key switch
+        {
+            "ArrowRight" => (index + 1) % Items.Count,
+            "ArrowLeft" => (index + Items.Count - 1) % Items.Count,
+            "Home" => 0,
+            "End" => Items.Count - 1,
+            _ => -1,
+        };
+        if (target < 0)
+        {
+            return;
+        }
+
+        await SelectAsync(Items[target].Id);
+        await _tabs[Items[target].Id].FocusAsync();
+    }
+}

@@ -64,6 +64,31 @@ public sealed class AiDialogTests : IDisposable
         Assert.Multiple(
             () => Assert.Equal("Annuler", cancel.TextContent),
             () => Assert.Equal("Supprimer", confirm.TextContent),
-            () => Assert.Contains("Action définitive.", dialog.Markup));
+            () => Assert.Contains("Action définitive.", dialog.Markup),
+            () => Assert.Equal(2, dialog.FindAll("button").Count));
+    }
+
+    [Fact]
+    public void AiConfirmDialog_WhenTheActionRuns_ShouldIgnoreTheButtonsAndKeepThemFocusable()
+    {
+        var calls = 0;
+        var dialog = _fixture.RenderComponent<AiConfirmDialog>(parameters => parameters
+            .Add(p => p.Title, "Supprimer ?")
+            .Add(p => p.Message, "Action définitive.")
+            .Add(p => p.ConfirmLabel, "Supprimer")
+            .Add(p => p.CancelLabel, "Annuler")
+            .Add(p => p.Busy, true)
+            .Add(p => p.OnConfirm, () => calls++)
+            .Add(p => p.OnCancel, () => calls++));
+
+        foreach (var button in dialog.FindAll("button"))
+        {
+            button.Click();
+        }
+
+        Assert.Multiple(
+            () => Assert.Equal(0, calls),
+            () => Assert.All(dialog.FindAll("button"), button => Assert.Equal("true", button.GetAttribute("aria-disabled"))),
+            () => Assert.All(dialog.FindAll("button"), button => Assert.False(button.HasAttribute("disabled"))));
     }
 }

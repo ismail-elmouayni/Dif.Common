@@ -1,4 +1,5 @@
 using System.Net;
+using Dif.Common.AiHarness.Client.ViewModels;
 using Dif.Common.AiHarness.Front.Tests.ViewModels.Support;
 
 namespace Dif.Common.AiHarness.Front.Tests.ViewModels.AiConnections;
@@ -25,16 +26,18 @@ public sealed class AiConnectionsViewModelTests
     }
 
     [Fact]
-    public async Task LoadAsync_WhenProvidersUnreachable_ShouldReportUnavailable()
+    public async Task LoadAsync_WhenProvidersUnreachable_ShouldReportUnavailableAndStillReadTheMcpAddress()
     {
         var scenario = _fixture.CreatePage()
             .WithProvidersNoAnswer()
-            .WithConnections();
+            .WithConnections()
+            .WithMcpInfo("https://mcp.test/mcp");
 
         await scenario.ActAsync(page => page.LoadAsync());
 
         Assert.Multiple(
             () => Assert.Equal("common.unavailable", scenario.Page.LoadError),
+            () => Assert.Equal("https://mcp.test/mcp", scenario.Page.McpServer?.ServerUrl),
             () => Assert.Empty(scenario.Page.Cards));
     }
 
@@ -93,21 +96,125 @@ public sealed class AiConnectionsViewModelTests
     }
 
     [Fact]
-    public async Task ActAsync_WhenACardActivatesAConnection_ShouldReloadTheConnectionsAndShowTheActiveOne()
+    public async Task LoadAsync_WhenOneProviderIsActive_ShouldPutItApartFromTheOthers_AC3()
+    {
+        var scenario = await _fixture.CreatePage().LoadedWithActiveProviderAsync();
+
+        Assert.Multiple(
+            () => Assert.Equal("Anthropic", scenario.Page.ActiveCard?.Provider),
+            () => Assert.Equal("OpenAI", Assert.Single(scenario.Page.OtherCards).Provider),
+            () => Assert.False(scenario.Page.HasNoConnection));
+    }
+
+    [Fact]
+    public async Task OpenAsync_WhenAnotherProviderIsOpen_ShouldCloseItAndClearItsKey_AC3_4()
+    {
+        var scenario = await _fixture.CreatePage().LoadedWithActiveProviderAsync();
+        var openAi = scenario.Page.CardFor("OpenAI")!;
+        await scenario.ActAsync(page => page.OpenAsync(openAi));
+        openAi.OnKeyInput("sk-secret");
+        var stepOfOpenAi = openAi.Step;
+
+        await scenario.ActAsync(page => page.OpenAsync(page.ActiveCard!, AiProviderStep.Model));
+
+        Assert.Multiple(
+            () => Assert.Equal(AiProviderStep.Key, stepOfOpenAi),
+            () => Assert.Equal(AiProviderStep.None, openAi.Step),
+            () => Assert.Equal(string.Empty, openAi.ApiKey),
+            () => Assert.Equal("Anthropic", scenario.Page.OpenCard?.Provider),
+            () => Assert.Equal("aih-step-Anthropic", scenario.Page.TakeFocusTarget()));
+    }
+
+    [Fact]
+    public async Task Cancel_WhenAStepIsOpen_ShouldCloseItAndGiveTheFocusBackToItsButton_AC13_2()
+    {
+        var scenario = await _fixture.CreatePage().LoadedWithActiveProviderAsync();
+        await scenario.ActAsync(page => page.OpenAsync(page.CardFor("OpenAI")!));
+
+        scenario.Page.Cancel();
+
+        Assert.Multiple(
+            () => Assert.Null(scenario.Page.OpenCard),
+            () => Assert.Equal("aih-connect-OpenAI", scenario.Page.TakeFocusTarget()),
+            () => Assert.Null(scenario.Page.TakeFocusTarget()));
+    }
+
+    [Fact]
+    public async Task SaveKeyAsync_WhenRefused_ShouldFocusTheKeyField_AC4_5()
+    {
+        var scenario = _fixture.CreatePage().WithSaveAnswer("OpenAI", HttpStatusCode.BadRequest, new { message = "Clé refusée." });
+        await scenario.LoadedWithActiveProviderAsync();
+        var openAi = scenario.Page.CardFor("OpenAI")!;
+        await scenario.ActAsync(page => page.OpenAsync(openAi));
+        openAi.Consent = true;
+        openAi.OnKeyInput("sk-secret");
+
+        await scenario.ActAsync(page => page.SaveKeyAsync(openAi));
+
+        Assert.Multiple(
+            () => Assert.Equal("aih-key-OpenAI", scenario.Page.TakeFocusTarget()),
+            () => Assert.Null(scenario.Page.Message));
+    }
+
+    [Fact]
+    public async Task UseModelAsync_WhenActivated_ShouldReloadAndAnnounceTheProviderAndTheModel_AC5_7()
     {
         var scenario = _fixture.CreatePage()
             .WithProviders(AiTestData.AnthropicInfo())
-            .WithConnections(AiTestData.Connection("Anthropic"))
-            .WithConnections(AiTestData.Connection("Anthropic", active: true))
-            .WithActivateAnswer("Anthropic", AiTestData.Connection("Anthropic", active: true))
-            .WithModels("Anthropic", AiTestData.Models("Anthropic", "claude-small", AiTestData.Model("claude-small", "Compatible")));
+            .WithConnections(AiTestData.Connection("Anthropic", tools: true))
+            .WithConnections(AiTestData.Connection("Anthropic", active: true, tools: true))
+            .WithActivateAnswer("Anthropic", AiTestData.Connection("Anthropic", active: true, tools: true))
+            .WithModels("Anthropic", AiTestData.Models("Anthropic", "claude-small", AiTestData.Model("claude-small", "Compatible", "Claude petit")));
         await scenario.ActAsync(page => page.LoadAsync());
-        Assert.Null(scenario.Page.ActiveProvider);
+        var card = scenario.Page.CardFor("Anthropic")!;
+        await scenario.ActAsync(page => page.OpenAsync(card));
 
-        await scenario.ActAsync(page => page.CardFor("Anthropic")!.ActivateAsync());
+        await scenario.ActAsync(page => page.UseModelAsync(card));
 
         Assert.Multiple(
             () => Assert.Equal("Anthropic", scenario.Page.ActiveProvider),
+            () => Assert.Null(scenario.Page.OpenCard),
+            () => Assert.Equal("connections.activated|Claude|Claude petit", scenario.Page.Message),
+            () => Assert.Equal("aih-provider-Anthropic", scenario.Page.TakeFocusTarget()),
             () => Assert.Equal(2, scenario.Requests.Count(request => request.Path == "/ai/connections")));
+    }
+
+    [Fact]
+    public async Task DeleteAsync_WhenConfirmed_ShouldAnnounceItAndPutTheProviderBackInTheList_AC14_2()
+    {
+        var scenario = _fixture.CreatePage()
+            .WithProviders(AiTestData.AnthropicInfo())
+            .WithConnections(AiTestData.Connection("Anthropic", active: true, tools: true))
+            .WithConnections()
+            .WithModels("Anthropic", AiTestData.Models("Anthropic", "claude-small", AiTestData.Model("claude-small", "Compatible")))
+            .WithDeleteAnswer("Anthropic");
+        await scenario.ActAsync(page => page.LoadAsync());
+        var card = scenario.Page.ActiveCard!;
+        card.AskDelete();
+        var deletedBeforeTheConfirmation = scenario.Requests.Any(request => request.Method == "DELETE");
+
+        await scenario.ActAsync(page => page.DeleteAsync(card));
+
+        Assert.Multiple(
+            () => Assert.False(deletedBeforeTheConfirmation),
+            () => Assert.Null(scenario.Page.ActiveCard),
+            () => Assert.True(scenario.Page.HasNoConnection),
+            () => Assert.Equal("provider.delete.done", scenario.Page.Message));
+    }
+
+    [Fact]
+    public async Task ChangeTenantAsync_WhenTenantChanges_ShouldCloseTheStepAndReadOnlyTheLocalStateAgain_AC6_4()
+    {
+        var scenario = _fixture.CreatePage().WithLocalStatus(AiTestData.LocalStatus());
+        await scenario.LoadedWithActiveProviderAsync();
+        await scenario.ActAsync(page => page.OpenAsync(page.CardFor("OpenAI")!));
+        var before = scenario.Requests.Count;
+
+        await scenario.ActAsync(page => page.ChangeTenantAsync(AiTestData.OtherTenant));
+
+        Assert.Multiple(
+            () => Assert.Null(scenario.Page.OpenCard),
+            () => Assert.Null(scenario.Page.LocalStatus),
+            () => Assert.EndsWith($"{AiTestData.OtherTenant:D}/ai/local/status", Assert.Single(scenario.Requests.Skip(before)).Path));
     }
 }

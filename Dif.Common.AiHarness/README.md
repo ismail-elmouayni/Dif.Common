@@ -198,10 +198,10 @@ The OAuth consent page is rendered by the package on the server, not by these co
 
 `aih.css` is a static asset of the package (`_content/Dif.Common.AiHarness.Web/aih.css`). Its classes use the `aih-` prefix and read CSS custom properties with fallbacks. The host maps the tokens to its own design tokens in one block:
 
-- Surfaces and text: `--aih-surface`, `--aih-surface-muted`, `--aih-surface-hover`, `--aih-text`, `--aih-text-muted`, `--aih-border`.
+- Surfaces and text: `--aih-surface`, `--aih-surface-muted`, `--aih-surface-hover`, `--aih-text`, `--aih-text-muted`, `--aih-border`, `--aih-border-strong` (fields and hovered borders).
 - Accent and focus: `--aih-accent`, `--aih-accent-text`, `--aih-accent-subtle`, `--aih-focus`.
-- Status: `--aih-success`, `--aih-warning`, `--aih-danger`, `--aih-info` and their `-subtle` variants.
-- Shape and rhythm: `--aih-radius-sm`, `--aih-radius-md`, `--aih-radius-pill`, `--aih-space-1` to `--aih-space-5`, `--aih-font`, `--aih-font-mono`, `--aih-shadow`, `--aih-target` (minimal touch target), `--aih-panel-width`.
+- Status: `--aih-success`, `--aih-warning`, `--aih-danger`, `--aih-info` and their `-subtle` variants; `--aih-danger-solid` (background of the danger button of a confirmation, under white text) and `--aih-led` (dot of a good state).
+- Shape and rhythm: `--aih-radius-sm`, `--aih-radius-md`, `--aih-radius-lg`, `--aih-radius-pill`, `--aih-space-1` to `--aih-space-5`, `--aih-font`, `--aih-font-mono`, `--aih-shadow`, `--aih-shadow-sm`, `--aih-target` (minimal touch target), `--aih-panel-width`.
 
 The defaults are the Compta.AI design-system values (light and dark). A host that uses the same values needs no mapping at all; a host with its own palette overrides the tokens.
 

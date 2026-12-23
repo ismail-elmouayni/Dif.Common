@@ -245,7 +245,7 @@ else
     protected override void OnInitialized()
     {
         _vm = new AiPolicyViewModel(Client, Texts);
-        _mcp = new AiMcpConnectionsViewModel(Client, Texts);
+        _mcp = new AiMcpConnectionsViewModel(Client, Texts, ViewOptions);
         _vm.PropertyChanged += OnChanged;
         _mcp.PropertyChanged += OnChanged;
     }

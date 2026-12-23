@@ -4,34 +4,65 @@ using Dif.Common.AiHarness.Web.Components.Shared.Connections;
 
 namespace Dif.Common.AiHarness.Front.Tests.Components;
 
+/// <summary>The connection of an external client: the client choice, the address and its copy.</summary>
 public sealed class McpConnectCardTests : IDisposable
 {
     private readonly AiWebFixture _fixture = new();
 
     public void Dispose() => _fixture.Dispose();
 
+    private IRenderedComponent<McpConnectCard> Render(bool enabled = true) =>
+        _fixture.RenderComponent<McpConnectCard>(parameters => parameters.Add(p => p.Info, new McpServerInfoResponse("https://mcp.test/", enabled)));
+
     [Fact]
-    public void McpConnectCard_WhenEnabled_ShouldShowTheStepsTheChecksAndThreeGuides()
+    public void McpConnectCard_WhenAddressIsCopied_ShouldSayIt_AC8_2()
     {
-        var card = _fixture.WithProductName("Produit test").RenderComponent<McpConnectCard>(parameters => parameters
-            .Add(p => p.Info, new McpServerInfoResponse("https://mcp.test/", true)));
+        var card = Render();
+
+        card.Find("[data-testid='aih-mcp-copy']").Click();
 
         Assert.Multiple(
-            () => Assert.Equal(4, card.FindAll("[aria-label='mcp.steps.title'] li").Count),
-            () => Assert.Contains("mcp.steps.3", card.Find("[aria-label='mcp.steps.title'] li:nth-child(3)").TextContent),
-            () => Assert.Contains("Produit test", card.Find("[aria-label='mcp.steps.title'] li:nth-child(3)").TextContent),
-            () => Assert.Equal("mcp.checks.title", card.Find(".aih-mcp-checks strong").TextContent),
-            () => Assert.Equal(3, card.FindAll("[data-testid='aih-mcp-guide']").Count));
+            () => Assert.Equal("writeText https://mcp.test/", Assert.Single(_fixture.ClipboardCalls)),
+            () => Assert.Equal("mcp.copied", card.Find("[data-testid='aih-mcp-copy']").TextContent),
+            () => Assert.Equal("mcp.copied", card.Find("[role='status']").TextContent),
+            () => Assert.Equal(3, card.FindAll("input[type='radio']").Count));
     }
 
     [Fact]
-    public void McpConnectCard_WhenNotEnabled_ShouldHideTheAddressAndExplainWhy()
+    public void McpConnectCard_WhenCopyIsRefused_ShouldSelectTheAddressAndExplain_AC8_2()
     {
-        var card = _fixture.RenderComponent<McpConnectCard>(parameters => parameters
-            .Add(p => p.Info, new McpServerInfoResponse("https://mcp.test/", false)));
+        _fixture.WithClipboardRefused();
+        var card = Render();
+
+        card.Find("[data-testid='aih-mcp-copy']").Click();
+
+        var status = card.Find("[data-testid='aih-mcp-copy-status']");
+        Assert.Multiple(
+            () => Assert.Equal("mcp.copyError", status.TextContent),
+            () => Assert.Equal("aih-error", status.ClassName),
+            () => Assert.Equal($"selectField {card.Find("input.aih-address-field").Id}", _fixture.ClipboardCalls[^1]));
+    }
+
+    [Fact]
+    public void McpConnectCard_WhenNotEnabled_ShouldHideTheAddressAndExplainWhy_AC11_4()
+    {
+        var card = Render(enabled: false);
 
         Assert.Multiple(
             () => Assert.Equal("mcp.unavailable", card.Find("[data-testid='aih-mcp-unavailable']").TextContent),
-            () => Assert.Empty(card.FindAll("input.aih-address-field")));
+            () => Assert.Empty(card.FindAll("input")));
+    }
+
+    [Fact]
+    public void McpConnectCard_WhenAddressCouldNotBeRead_ShouldShowAnAlertAndRetry_AC11_4()
+    {
+        var retries = 0;
+        var card = _fixture.RenderComponent<McpConnectCard>(parameters => parameters.Add(p => p.OnRetry, () => retries++));
+
+        card.Find("[data-testid='aih-mcp-info-retry']").Click();
+
+        Assert.Multiple(
+            () => Assert.Equal("mcp.address.error", card.Find("[role='alert'] .aih-error").TextContent),
+            () => Assert.Equal(1, retries));
     }
 }

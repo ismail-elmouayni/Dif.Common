@@ -1,0 +1,29 @@
+@* The local assistant in one line: no key, no account, and its readiness as text. What "local" means and the model identity are in the help. *@
+<section class="aih-box" aria-labelledby="@_titleId" data-testid="aih-local-section">
+    <div class="aih-line">
+        <div class="aih-line-main">
+            <h2 id="@_titleId" class="aih-line-title">@Texts["connections.local.title"]</h2>
+            <p class="aih-small">@Texts["connections.local.summary"]</p>
+            @if (Status.State != AiNames.LocalStates.Ready)
+            {
+                <p class="aih-small" data-testid="aih-local-message">@Texts[AiStatePresentation.LocalStateKey(Status.State)]</p>
+            }
+            @if (Status.Provisional)
+            {
+                <p class="aih-small aih-warning" data-testid="aih-local-flag">@AiViewHelpers.Capitalize(Texts["local.card.provisional"])</p>
+            }
+        </div>
+        <AiStateText Label="@AiViewHelpers.Capitalize(Texts[AiStatePresentation.LocalStateLabelKey(Status.State)])" Tone="@AiStatePresentation.LocalStateTone(Status.State)" />
+    </div>
+</section>
+
+@code {
+    private readonly string _titleId = $"aih-local-title-{Guid.NewGuid():N}";
+
+    [Inject]
+    private IAiTexts Texts { get; set; } = default!;
+
+    /// <summary>The state of the local assistant offered to the tenant.</summary>
+    [Parameter, EditorRequired]
+    public LocalAiStatusResponse Status { get; set; } = null!;
+}

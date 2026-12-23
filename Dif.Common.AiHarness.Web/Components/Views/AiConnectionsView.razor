@@ -1,55 +1,93 @@
-@implements IDisposable
+@implements IAsyncDisposable
+@inject IJSRuntime Js
 
-@* The assistant account page: the local assistant (when offered), one card per provider (key, test, models, activation, deletion), the MCP
-   connection card and the list of the caller's MCP connections. The host places it on its own route. *@
-<AiPageHeader Title="@Texts["connections.title"]" Subtitle="@Texts["connections.subtitle"]" />
+@* The assistant account page: what the member does on the left (the provider and its key, or the address for an external client), what explains it on
+   the right. The host places it on its own route; #cle and #mcp in the address open a tab. *@
+<div class="aih-page">
+    <AiPageHeader Title="@Texts["connections.title"]" />
 
-<div class="aih-alert aih-alert--info" role="note">
-    <p>@Texts["connections.intro"]</p>
+    @* The result of the last action of either tab. The region is always in the page, so it is announced. *@
+    <p class="aih-done" role="status" data-testid="aih-page-message">@_vm.Message</p>
+
+    <AiTabs Label="@Texts["connections.tabs.label"]" IdPrefix="@_idPrefix" Items="Tabs" SelectedId="@_tab" SelectedIdChanged="SelectTab" />
+
+    <div role="tabpanel" id="@($"{_idPrefix}-panel-{_apiTab}")" aria-labelledby="@($"{_idPrefix}-tab-{_apiTab}")" hidden="@(_tab != _apiTab)">
+        <div class="aih-cols">
+            <div class="aih-main">
+                @if (_vm.Loading)
+                {
+                    <div class="aih-box aih-box-note">
+                        <p class="aih-small" role="status" aria-busy="true">@Texts["connections.loading"]</p>
+                    </div>
+                }
+                else if (_vm.LoadError is { } loadError)
+                {
+                    <div class="aih-box aih-box-note" role="alert" data-testid="aih-load-error">
+                        <p class="aih-error">@loadError</p>
+                        <button type="button" class="aih-button aih-button--secondary" data-testid="aih-load-retry" @onclick="LoadAsync">@Texts["common.retry"]</button>
+                    </div>
+                }
+                else
+                {
+                    @if (_vm.ActiveCard is { } active)
+                    {
+                        <AiProviderCard @key="@active.Provider" Card="active" Page="_vm" Featured="true" />
+                    }
+                    @if (_vm.Cards.Count == 0)
+                    {
+                        <div class="aih-box aih-box-note">
+                            <p data-testid="aih-no-provider">@Texts["connections.noProvider"]</p>
+                        </div>
+                    }
+                    else if (_vm.OtherCards is { Count: > 0 } others)
+                    {
+                        <AiBox Title="@Texts[_vm.ActiveCard is null ? "connections.choose" : "connections.others"]"
+                               Lead="@(_vm.HasNoConnection ? Texts["connections.needKey"] : null)">
+                            @foreach (var card in others)
+                            {
+                                <AiProviderCard @key="card.Provider" Card="card" Page="_vm" />
+                            }
+                        </AiBox>
+                    }
+                    @if (_vm.LocalStatus is { Offered: true } local)
+                    {
+                        <AiLocalAssistantCard Status="local" />
+                    }
+                }
+            </div>
+            <aside class="aih-help" aria-label="@Texts["help.label"]">
+                <AiApiKeyHelp Open="_vm.OpenCard" Active="_vm.ActiveCard" LocalStatus="_vm.LocalStatus" />
+            </aside>
+        </div>
+    </div>
+
+    <div role="tabpanel" id="@($"{_idPrefix}-panel-{_mcpTab}")" aria-labelledby="@($"{_idPrefix}-tab-{_mcpTab}")" hidden="@(_tab != _mcpTab)">
+        <div class="aih-cols">
+            <div class="aih-main">
+                <McpConnectCard Info="_vm.McpServer" Loading="_vm.McpServerLoading" OnRetry="() => RunAsync(ct => _vm.LoadMcpServerAsync(ct))" @bind-Client="_client" />
+                <AiBox Title="@Texts["mcp.connections.title"]">
+                    <McpConnectionsList Vm="_vm.Mcp" />
+                </AiBox>
+            </div>
+            <aside class="aih-help" aria-label="@Texts["help.label"]">
+                <AiMcpHelp Client="_client" AdministeredTenantId="AdministeredTenantId" Available="_vm.McpServer is not { Enabled: false }" />
+            </aside>
+        </div>
+    </div>
 </div>
 
-@if (_vm.Loading)
-{
-    <p class="aih-loading" role="status" aria-busy="true">@Texts["connections.loading"]</p>
-}
-else if (_vm.LoadError is { } loadError)
-{
-    <div class="aih-alert aih-alert--error" role="alert">@loadError</div>
-}
-else
-{
-    @if (_vm.LocalStatus is { Offered: true } local)
-    {
-        <section class="aih-local-section" aria-labelledby="@_localTitleId" data-testid="aih-local-section">
-            <h2 id="@_localTitleId" class="aih-section-title">@Texts["local.section.title"]</h2>
-            <LocalAiInfoCard Status="local" />
-        </section>
-    }
-
-    @if (_vm.Cards.Count == 0)
-    {
-        <p class="aih-hint">@Texts["connections.noProvider"]</p>
-    }
-
-    @foreach (var card in _vm.Cards)
-    {
-        <AiProviderCard @key="card.Provider" Card="card" />
-    }
-
-    <McpConnectCard Info="_vm.McpServer" AdministeredTenantId="AdministeredTenantId" />
-
-    <AiCard Title="@Texts["connections.mcp.title"]">
-        <McpConnectionsList Vm="_vm.Mcp" />
-    </AiCard>
-}
-
 @code {
-    private readonly string _localTitleId = $"aih-local-section-{Guid.NewGuid():N}";
-    private AiConnectionsViewModel _vm = null!;
-    private Guid? _tenant;
+    private const string _idPrefix = "aih-account";
+    private const string _apiTab = "api";
+    private const string _mcpTab = "mcp";
 
-    /// <summary>The tenant whose policy the caller administers: the MCP card links to it.</summary>
-    private Guid? AdministeredTenantId => Host.CurrentTenant is { CanAdminister: true } owned ? owned.Id : null;
+    private static readonly Dictionary<string, string> _tabOfFragment = new(StringComparer.OrdinalIgnoreCase) { ["cle"] = _apiTab, ["mcp"] = _mcpTab };
+
+    private readonly CancellationTokenSource _lifetime = new();
+    private AiConnectionsViewModel _vm = null!;
+    private AiMcpClient _client = AiMcpClient.Claude;
+    private string _tab = _apiTab;
+    private IJSObjectReference? _focus;
 
     [Inject]
     private IAiHarnessClient Client { get; set; } = default!;
@@ -61,18 +99,89 @@ else
     private IAiWebHost Host { get; set; } = default!;
 
     [Inject]
+    private AiHarnessWebOptions Options { get; set; } = default!;
+
+    [Inject]
     private AiViewModelOptions ViewOptions { get; set; } = default!;
+
+    [Inject]
+    private NavigationManager Navigation { get; set; } = default!;
+
+    private IReadOnlyList<AiTabItem> Tabs =>
+    [
+        new(_apiTab, Texts["connections.tab.api"], Texts.Format("connections.tab.api.desc", Options.ProductName)),
+        new(_mcpTab, Texts["connections.tab.mcp"], Texts.Format("connections.tab.mcp.desc", Options.ProductName)),
+    ];
+
+    /// <summary>The tenant whose policy the caller administers: the MCP help links to it.</summary>
+    private Guid? AdministeredTenantId => Host.CurrentTenant is { CanAdminister: true } owned ? owned.Id : null;
 
     protected override async Task OnInitializedAsync()
     {
+        _tab = AiViewHelpers.TabFromFragment(Navigation.Uri, _tabOfFragment, _apiTab);
         _vm = new AiConnectionsViewModel(Client, Texts, ViewOptions);
         _vm.PropertyChanged += OnChanged;
-        _tenant = Host.CurrentTenant?.Id;
-        await _vm.LoadAsync(_tenant);
-        await _vm.Mcp.LoadAsync();
+        Host.TenantChanged += OnTenantChanged;
+
+        // The two tabs do not depend on each other: a failure or a slow answer of one leaves the other usable.
+        await Task.WhenAll(LoadAsync(), RunAsync(ct => _vm.Mcp.LoadAsync(ct: ct)));
     }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_vm.TakeFocusTarget() is { } target)
+        {
+            _focus ??= await Js.InvokeAsync<IJSObjectReference>("import", "./_content/Dif.Common.AiHarness.Web/js/aih-focus.js");
+            await _focus.InvokeVoidAsync("focusId", target);
+        }
+    }
+
+    private Task LoadAsync() => RunAsync(ct => _vm.LoadAsync(Host.CurrentTenant?.Id, ct));
+
+    /// <summary>Runs a load that stops with the page.</summary>
+    private async Task RunAsync(Func<CancellationToken, Task> load)
+    {
+        try
+        {
+            await load(_lifetime.Token);
+        }
+        catch (OperationCanceledException) when (_lifetime.IsCancellationRequested)
+        {
+            // The page was left while it loaded.
+        }
+    }
+
+    private void SelectTab(string tab)
+    {
+        _tab = tab;
+        _vm.ClearMessage();
+    }
+
+    private void OnTenantChanged() => _ = InvokeAsync(async () =>
+    {
+        await RunAsync(ct => _vm.ChangeTenantAsync(Host.CurrentTenant?.Id, ct));
+        StateHasChanged();
+    });
 
     private void OnChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs args) => _ = InvokeAsync(StateHasChanged);
 
-    public void Dispose() => _vm.PropertyChanged -= OnChanged;
+    public async ValueTask DisposeAsync()
+    {
+        _vm.PropertyChanged -= OnChanged;
+        Host.TenantChanged -= OnTenantChanged;
+        _vm.OpenCard?.Close();
+        await _lifetime.CancelAsync();
+        _lifetime.Dispose();
+        try
+        {
+            if (_focus is not null)
+            {
+                await _focus.DisposeAsync();
+            }
+        }
+        catch (JSDisconnectedException)
+        {
+            // The circuit is gone, and the module with it.
+        }
+    }
 }

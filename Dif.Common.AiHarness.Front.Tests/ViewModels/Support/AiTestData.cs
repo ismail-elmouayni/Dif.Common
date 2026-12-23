@@ -35,8 +35,9 @@ public static class AiTestData
         bool active = false,
         bool consented = true,
         string keyHint = "1234",
-        string modelId = "claude-small") =>
-        new(provider, keyHint, modelId, status, active, null, consented ? Now : null, null, null, 0);
+        string modelId = "claude-small",
+        bool? tools = null) =>
+        new(provider, keyHint, modelId, status, active, tools, consented ? Now : null, null, null, 0);
 
     public static AiConnectionModelResponse Model(string id, string compatibility, string? name = null) =>
         new(id, name ?? id, compatibility, null);
@@ -70,6 +71,9 @@ public static class AiTestData
 
     public static McpConnectionResponse McpConnection(string name, string state = "Connected", params string[] scopes) =>
         new(Guid.NewGuid(), name, Tenant, "Organisation", Now, null, Now.AddDays(30), scopes.Length == 0 ? ["mcp:read"] : scopes, state, null);
+
+    public static McpConnectionResponse McpConnectionUsedAt(DateTimeOffset? lastUsedAt) =>
+        McpConnection("Claude") with { LastUsedAt = lastUsedAt };
 
     public static AiPolicyRuleDto Rule(string family, string level, string decision) => new(family, level, decision);
 

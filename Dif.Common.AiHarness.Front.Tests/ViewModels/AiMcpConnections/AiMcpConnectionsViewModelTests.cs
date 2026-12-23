@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Net;
 using Dif.Common.AiHarness.Client.ViewModels;
 using Dif.Common.AiHarness.Contracts.Mcp;
@@ -69,6 +70,7 @@ public sealed class AiMcpConnectionsViewModelTests
         Assert.Multiple(
             () => Assert.Equal("mcp.revoke.status|Claude Desktop", scenario.List.Status),
             () => Assert.Null(scenario.List.PendingRevoke),
+            () => Assert.Equal(connection.Id, scenario.List.TakeFocusRow()),
             () => Assert.Single(scenario.Requests, request => request.Method == "DELETE"),
             () => Assert.Equal(2, scenario.Requests.Count(request => request.Path == "/ai/mcp/connections")));
     }
@@ -137,13 +139,26 @@ public sealed class AiMcpConnectionsViewModelTests
     }
 
     [Fact]
-    public async Task ScopeText_WhenReadAndWriteScopes_ShouldNameBothInTheirLabels()
+    public void ScopeText_WhenScopesDiffer_ShouldSayReadOnlyOrReadAndWrite_AC10_1()
     {
-        var connection = AiTestData.McpConnection("Claude Desktop", "Connected", "mcp:read", "mcp:write");
-        var scenario = _fixture.CreateList().WithOwnConnections(1, connection);
-        await scenario.ActAsync(list => list.LoadAsync());
+        var list = _fixture.CreateList().List;
 
-        Assert.Equal("mcp.scope.read, mcp.scope.write", scenario.List.ScopeText(connection));
+        Assert.Multiple(
+            () => Assert.Equal("mcp.access.read", list.ScopeText(AiTestData.McpConnection("Claude", "Connected", "mcp:read"))),
+            () => Assert.Equal("mcp.access.readWrite", list.ScopeText(AiTestData.McpConnection("Claude", "Connected", "mcp:read", "mcp:write"))));
+    }
+
+    [Fact]
+    public void LastUsedText_WhenTodayYesterdayOlderOrNever_ShouldSayItInWords_AC10_1()
+    {
+        var list = _fixture.CreateList().List;
+        var older = AiTestData.Now.AddDays(-2);
+
+        Assert.Multiple(
+            () => Assert.Equal("mcp.lastUsed|common.today|08:30", list.LastUsedText(AiTestData.McpConnectionUsedAt(AiTestData.Now.AddMinutes(-30)))),
+            () => Assert.Equal("mcp.lastUsed|common.yesterday|09:00", list.LastUsedText(AiTestData.McpConnectionUsedAt(AiTestData.Now.AddDays(-1)))),
+            () => Assert.Equal($"mcp.lastUsed|common.onDate|{older.ToString("d", CultureInfo.CurrentUICulture)}", list.LastUsedText(AiTestData.McpConnectionUsedAt(older))),
+            () => Assert.Equal("mcp.neverUsed", list.LastUsedText(AiTestData.McpConnectionUsedAt(null))));
     }
 
     [Fact]

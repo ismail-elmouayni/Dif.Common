@@ -1,0 +1,62 @@
+@* The help of the API key tab. Its top follows the open step; the sections below stay collapsed until the member opens them. *@
+<div class="aih-help-top" data-testid="aih-help-top">
+    @if (Open is { Step: AiProviderStep.Key } key)
+    {
+        <h2>@Texts.Format("help.key.title", key.Info.DisplayName)</h2>
+        <ol class="aih-steps">
+            <li>@Texts.Format("help.key.step1", key.Info.DisplayName)</li>
+            <li>@Texts["help.key.step2"]</li>
+            <li>@Texts["help.key.step3"]</li>
+        </ol>
+        <a class="aih-help-link" href="@key.Info.KeyPageUrl" target="_blank" rel="noopener noreferrer" data-testid="aih-key-page-@key.Provider">@Texts.Format("help.key.link", key.Info.DisplayName)<span class="aih-visually-hidden">@Texts["help.newTab"]</span></a>
+    }
+    else if (Open is not null)
+    {
+        <h2>@Texts["help.model.title"]</h2>
+        <p>@Texts["help.model.text"]</p>
+    }
+    else
+    {
+        <h2>@Texts["help.one.title"]</h2>
+        <p>@Texts["help.one.text"]</p>
+    }
+</div>
+
+<AiHelpFold Title="@Texts["help.sent.title"]" TestId="aih-help-sent">
+    <p>@Texts.Format("consent.send.text", Current?.Info.DisplayName ?? Texts["help.anyProvider"])</p>
+</AiHelpFold>
+<AiHelpFold Title="@Texts["help.security.title"]" TestId="aih-help-security">
+    <p>@Texts["help.security.text"]</p>
+</AiHelpFold>
+<AiHelpFold Title="@Texts["help.billing.title"]" TestId="aih-help-billing">
+    <p>@Texts["help.billing.text"]</p>
+    @if (Current is { Info.BillingNotice: { Length: > 0 } notice })
+    {
+        <p data-testid="aih-billing-@Current.Provider">@notice</p>
+    }
+</AiHelpFold>
+@if (LocalStatus is { Offered: true } local)
+{
+    <AiHelpFold Title="@Texts["help.local.title"]" TestId="aih-help-local">
+        <LocalAiInfoCard Status="local" />
+    </AiHelpFold>
+}
+
+@code {
+    [Inject]
+    private IAiTexts Texts { get; set; } = default!;
+
+    /// <summary>The provider whose step is open, or null.</summary>
+    [Parameter]
+    public AiProviderCardViewModel? Open { get; set; }
+
+    /// <summary>The provider the assistant uses, or null.</summary>
+    [Parameter]
+    public AiProviderCardViewModel? Active { get; set; }
+
+    [Parameter]
+    public LocalAiStatusResponse? LocalStatus { get; set; }
+
+    /// <summary>The provider the texts name.</summary>
+    private AiProviderCardViewModel? Current => Open ?? Active;
+}

@@ -67,7 +67,24 @@ public sealed class AiProviderCardScenario
         return this;
     }
 
-    public AiProviderCardScenario ActAsync(Action<AiProviderCardViewModel> action)
+    /// <summary>The key step with a key and the consent, ready to be saved.</summary>
+    public AiProviderCardScenario WithTypedKey(string key, bool consent = true) => Act(card =>
+    {
+        card.OpenKey();
+        card.OnKeyInput(key);
+        card.Consent = consent;
+    });
+
+    /// <summary>The model step of a connected provider, with one model picked.</summary>
+    public async Task<AiProviderCardScenario> WithPickedModelAsync(string modelId, AiConnectionResponse? connection = null)
+    {
+        await Card.SyncConnectionAsync(connection ?? AiTestData.Connection());
+        await Card.OpenModelAsync();
+        Card.PickModel(modelId);
+        return this;
+    }
+
+    public AiProviderCardScenario Act(Action<AiProviderCardViewModel> action)
     {
         action(Card);
         return this;

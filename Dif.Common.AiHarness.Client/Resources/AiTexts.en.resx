@@ -129,20 +129,10 @@
   <data name="finding.source.server" xml:space="preserve"><value>Automatic control</value></data>
   <data name="finding.code.unknown" xml:space="preserve"><value>Other inconsistency</value></data>
   <data name="connections.title" xml:space="preserve"><value>AI assistant</value></data>
-  <data name="connections.subtitle" xml:space="preserve"><value>Connect your Claude, OpenAI or Gemini account in four simple steps.</value></data>
   <data name="connections.loading" xml:space="preserve"><value>Loading your connections…</value></data>
   <data name="connections.loadError" xml:space="preserve"><value>Your AI connections could not be loaded. Try again later.</value></data>
-  <data name="connections.intro" xml:space="preserve"><value>Your key stays encrypted and is never shown again. You can delete a connection at any time.</value></data>
   <data name="connections.noProvider" xml:space="preserve"><value>No AI provider is available at the moment.</value></data>
   <data name="connections.mcp.title" xml:space="preserve"><value>MCP connections</value></data>
-  <data name="connections.mcp.connect" xml:space="preserve"><value>Connect my AI assistant (MCP)</value></data>
-  <data name="connections.mcp.loadError" xml:space="preserve"><value>The MCP connections could not be loaded.</value></data>
-  <data name="provider.stepper" xml:space="preserve"><value>Steps to connect {0}</value></data>
-  <data name="provider.step.key" xml:space="preserve"><value>Get my API key</value></data>
-  <data name="provider.step.paste" xml:space="preserve"><value>Paste my key</value></data>
-  <data name="provider.step.model" xml:space="preserve"><value>Choose the model</value></data>
-  <data name="provider.step.summary" xml:space="preserve"><value>Summary</value></data>
-  <data name="provider.active" xml:space="preserve"><value>Active in the assistant</value></data>
   <data name="provider.state.notConfigured" xml:space="preserve"><value>Not configured</value></data>
   <data name="provider.state.connected" xml:space="preserve"><value>Connected</value></data>
   <data name="provider.state.revoked" xml:space="preserve"><value>Key refused</value></data>
@@ -151,76 +141,37 @@
   <data name="provider.state.connecting" xml:space="preserve"><value>Checking</value></data>
   <data name="provider.state.modelIncompatible" xml:space="preserve"><value>Incompatible model</value></data>
   <data name="provider.state.modelToTest" xml:space="preserve"><value>Model to test</value></data>
-  <data name="provider.summary.none" xml:space="preserve"><value>No account connected. Expand the card to start.</value></data>
-  <data name="provider.summary.connected" xml:space="preserve"><value>Model: {0}. Key saved, ending in •••• {1}.</value></data>
-  <data name="provider.key.openPage" xml:space="preserve"><value>Open the {0} page</value></data>
-  <data name="provider.key.newTab" xml:space="preserve"><value> (opens in a new tab)</value></data>
-  <data name="provider.key.step1" xml:space="preserve"><value>Sign in to your account on the website, or create one.</value></data>
-  <data name="provider.key.step2" xml:space="preserve"><value>Create a new API key and give it a name, for example "Assistant".</value></data>
-  <data name="provider.key.step3" xml:space="preserve"><value>Copy the full key. It is shown only once.</value></data>
-  <data name="provider.key.step4" xml:space="preserve"><value>Come back here: you will paste it in the next step.</value></data>
-  <data name="provider.billing" xml:space="preserve"><value>Billing</value></data>
   <data name="provider.consent.saved" xml:space="preserve"><value>Consent saved on {0}.</value></data>
   <data name="provider.consent.label" xml:space="preserve"><value>I agree that the messages and the data the assistant needs are sent to {0}.</value></data>
-  <data name="provider.consent.help" xml:space="preserve"><value>Tick this box to continue.</value></data>
-  <data name="provider.consent.error" xml:space="preserve"><value>Tick the consent box in step 1 before saving.</value></data>
-  <data name="provider.key.label" xml:space="preserve"><value>API key of {0}</value></data>
-  <data name="provider.key.help" xml:space="preserve"><value>It is encrypted and never shown again after saving.</value></data>
+  <data name="provider.consent.error" xml:space="preserve"><value>Tick the consent box before saving.</value></data>
+  <data name="provider.key.label" xml:space="preserve"><value>{0} API key</value></data>
   <data name="provider.key.warning" xml:space="preserve"><value>Never share this key.</value></data>
-  <data name="provider.key.show" xml:space="preserve"><value>Show the key</value></data>
-  <data name="provider.key.hide" xml:space="preserve"><value>Hide the key</value></data>
+  <data name="provider.key.show" xml:space="preserve"><value>Show</value></data>
+  <data name="provider.key.hide" xml:space="preserve"><value>Hide</value></data>
   <data name="provider.key.empty" xml:space="preserve"><value>Paste your API key before saving.</value></data>
   <data name="provider.key.verifying" xml:space="preserve"><value>Checking the key with {0}…</value></data>
   <data name="provider.key.verifyAndSave" xml:space="preserve"><value>Check and save</value></data>
   <data name="provider.key.verifyingButton" xml:space="preserve"><value>Checking…</value></data>
-  <data name="provider.key.openPageAlt" xml:space="preserve"><value>If needed, open the {0} page</value></data>
   <data name="provider.key.saved" xml:space="preserve"><value>Key saved. Now choose the model to use.</value></data>
   <data name="provider.key.error" xml:space="preserve"><value>Saving did not succeed. Try again later.</value></data>
   <data name="provider.models.loading" xml:space="preserve"><value>Loading the model list…</value></data>
   <data name="provider.models.empty" xml:space="preserve"><value>No model was found for this key. Refresh the list, or replace the key if the problem continues.</value></data>
   <data name="provider.models.error" xml:space="preserve"><value>The model list could not be loaded.</value></data>
-  <data name="provider.models.pick" xml:space="preserve"><value>Model to use</value></data>
-  <data name="provider.models.choose" xml:space="preserve"><value>Choose a model…</value></data>
-  <data name="provider.models.help" xml:space="preserve"><value>Models compatible with the assistant are listed first.</value></data>
   <data name="provider.models.recommended" xml:space="preserve"><value>Recommended</value></data>
-  <data name="provider.models.chosen" xml:space="preserve"><value>Chosen model</value></data>
   <data name="provider.models.refresh" xml:space="preserve"><value>Refresh the list</value></data>
   <data name="provider.models.refreshError" xml:space="preserve"><value>The list could not be refreshed.</value></data>
-  <data name="provider.model.option" xml:space="preserve"><value>{0} — {1}</value></data>
-  <data name="provider.model.testedOn" xml:space="preserve"><value>Tested on {0}. Compatible with the assistant.</value></data>
-  <data name="provider.model.compatible" xml:space="preserve"><value>Compatible with the assistant.</value></data>
-  <data name="provider.model.incompatible" xml:space="preserve"><value>Cannot be used: this model cannot use the tools of the assistant. Choose another model.</value></data>
-  <data name="provider.model.untested" xml:space="preserve"><value>Not tested yet. Run the test before activating it.</value></data>
   <data name="provider.compat.compatible" xml:space="preserve"><value>Compatible</value></data>
   <data name="provider.compat.incompatible" xml:space="preserve"><value>Incompatible</value></data>
   <data name="provider.compat.notTested" xml:space="preserve"><value>Not tested</value></data>
-  <data name="provider.test" xml:space="preserve"><value>Test</value></data>
   <data name="provider.testing" xml:space="preserve"><value>Testing…</value></data>
   <data name="provider.test.error" xml:space="preserve"><value>The test could not be run.</value></data>
-  <data name="provider.test.errorPrefix" xml:space="preserve"><value>Error: {0}</value></data>
-  <data name="provider.activate" xml:space="preserve"><value>Activate this model</value></data>
-  <data name="provider.activate.chooseFirst" xml:space="preserve"><value>Choose a model in the list, then test it to be able to activate it.</value></data>
-  <data name="provider.activate.incompatible" xml:space="preserve"><value>The chosen model cannot be activated. Choose a compatible model.</value></data>
-  <data name="provider.activate.testFirst" xml:space="preserve"><value>Test the chosen model to be able to activate it.</value></data>
-  <data name="provider.activate.done" xml:space="preserve"><value>Model activated. The assistant now uses this provider.</value></data>
   <data name="provider.activate.error" xml:space="preserve"><value>The activation did not succeed.</value></data>
   <data name="provider.replaceKey" xml:space="preserve"><value>Replace the key</value></data>
   <data name="provider.changeModel" xml:space="preserve"><value>Change the model</value></data>
-  <data name="provider.delete" xml:space="preserve"><value>Delete the connection</value></data>
   <data name="provider.delete.title" xml:space="preserve"><value>Delete the connection to {0}?</value></data>
   <data name="provider.delete.confirm" xml:space="preserve"><value>Yes, delete the connection</value></data>
   <data name="provider.delete.done" xml:space="preserve"><value>Connection deleted. The saved key has been erased.</value></data>
   <data name="provider.delete.error" xml:space="preserve"><value>The deletion did not succeed.</value></data>
-  <data name="provider.summary.provider" xml:space="preserve"><value>Provider</value></data>
-  <data name="provider.summary.model" xml:space="preserve"><value>Model</value></data>
-  <data name="provider.summary.noModelChosen" xml:space="preserve"><value>No model chosen</value></data>
-  <data name="provider.summary.state" xml:space="preserve"><value>State</value></data>
-  <data name="provider.summary.key" xml:space="preserve"><value>Key</value></data>
-  <data name="provider.summary.noKey" xml:space="preserve"><value>No key saved</value></data>
-  <data name="provider.summary.keyStored" xml:space="preserve"><value>Saved, ending in •••• {0}. It is never shown.</value></data>
-  <data name="provider.summary.assistant" xml:space="preserve"><value>Assistant</value></data>
-  <data name="provider.summary.assistantUses" xml:space="preserve"><value>This provider is used by the assistant.</value></data>
-  <data name="provider.summary.assistantNotUses" xml:space="preserve"><value>Not used by the assistant for the moment.</value></data>
   <data name="mcp.state.connected" xml:space="preserve"><value>Connected</value></data>
   <data name="mcp.state.revoked" xml:space="preserve"><value>Revoked</value></data>
   <data name="mcp.state.expired" xml:space="preserve"><value>Expired</value></data>
@@ -228,17 +179,13 @@
   <data name="mcp.state.assistantDisabled" xml:space="preserve"><value>Assistant disabled for the organization</value></data>
   <data name="mcp.state.notAllowed" xml:space="preserve"><value>MCP access not allowed</value></data>
   <data name="mcp.state.unknown" xml:space="preserve"><value>Unknown state</value></data>
-  <data name="mcp.notConnected" xml:space="preserve"><value>Not connected</value></data>
   <data name="mcp.unavailable" xml:space="preserve"><value>Not available on this environment.</value></data>
   <data name="mcp.transferNotice" xml:space="preserve"><value>Your questions and the data your tools read are sent to the provider of your AI client (Claude, ChatGPT or another), under the terms of your subscription, and not those of the API key mode. The platform does not control this provider.</value></data>
-  <data name="mcp.scope.read" xml:space="preserve"><value>read</value></data>
-  <data name="mcp.scope.write" xml:space="preserve"><value>write (confirmed in the assistant)</value></data>
   <data name="mcp.mode.mcp" xml:space="preserve"><value>MCP</value></data>
   <data name="mcp.mode.apiKey" xml:space="preserve"><value>API key</value></data>
   <data name="mcp.empty" xml:space="preserve"><value>No connection for the moment.</value></data>
   <data name="mcp.revoke" xml:space="preserve"><value>Revoke</value></data>
   <data name="mcp.revoke.confirm" xml:space="preserve"><value>Revoke this connection? Its next call will be refused.</value></data>
-  <data name="mcp.revoke.done" xml:space="preserve"><value>The connection has been revoked.</value></data>
   <data name="mcp.revoke.error" xml:space="preserve"><value>The connection could not be revoked.</value></data>
   <data name="mcp.readOnly" xml:space="preserve"><value>Read only. The rights of each connection are those granted by its member, who can revoke it from their account.</value></data>
   <data name="policy.title" xml:space="preserve"><value>AI policy of the organization</value></data>
@@ -364,15 +311,6 @@
   <data name="provider.test.result" xml:space="preserve">
     <value>{0}: {1}. {2}</value>
   </data>
-  <data name="provider.toggle.collapse" xml:space="preserve">
-    <value>Collapse</value>
-  </data>
-  <data name="provider.toggle.connect" xml:space="preserve">
-    <value>Connect</value>
-  </data>
-  <data name="provider.toggle.manage" xml:space="preserve">
-    <value>Manage</value>
-  </data>
   <data name="confirm.status.awaitingConfirmation" xml:space="preserve">
     <value>No action runs without your confirmation.</value>
   </data>
@@ -445,9 +383,6 @@
   <data name="confirm.reject" xml:space="preserve">
     <value>Reject</value>
   </data>
-  <data name="mcp.address" xml:space="preserve">
-    <value>MCP server address</value>
-  </data>
   <data name="mcp.copy" xml:space="preserve">
     <value>Copy address</value>
   </data>
@@ -458,58 +393,13 @@
     <value>Copying did not work. Select the address and copy it.</value>
   </data>
   <data name="mcp.neverUsed" xml:space="preserve">
-    <value>Never</value>
-  </data>
-  <data name="mcp.table.caption" xml:space="preserve">
-    <value>AI client connections through MCP, most recent first</value>
-  </data>
-  <data name="mcp.table.region" xml:space="preserve">
-    <value>MCP connections, scrollable</value>
-  </data>
-  <data name="mcp.col.client" xml:space="preserve">
-    <value>Client</value>
-  </data>
-  <data name="mcp.col.tenant" xml:space="preserve">
-    <value>Organisation</value>
-  </data>
-  <data name="mcp.col.created" xml:space="preserve">
-    <value>Created on</value>
-  </data>
-  <data name="mcp.col.lastUsed" xml:space="preserve">
-    <value>Last used</value>
-  </data>
-  <data name="mcp.col.scopes" xml:space="preserve">
-    <value>Rights</value>
-  </data>
-  <data name="mcp.col.state" xml:space="preserve">
-    <value>State</value>
-  </data>
-  <data name="mcp.col.action" xml:space="preserve">
-    <value>Action</value>
+    <value>never used</value>
   </data>
   <data name="provider.delete.message" xml:space="preserve">
     <value>The saved key will be erased. The assistant will no longer use {0} until you connect again.</value>
   </data>
-  <data name="mcp.intro" xml:space="preserve">
-    <value>{0} gives your AI client access to your data. Each connection chooses one organisation and sees only what you and that organisation's AI policy allow.</value>
-  </data>
-  <data name="mcp.steps.title" xml:space="preserve">
-    <value>Connection steps</value>
-  </data>
-  <data name="mcp.steps.1" xml:space="preserve">
-    <value>Copy the server address above.</value>
-  </data>
-  <data name="mcp.steps.2" xml:space="preserve">
-    <value>In your AI client, add a remote MCP server, also called a connector, with this address.</value>
-  </data>
-  <data name="mcp.steps.3" xml:space="preserve">
-    <value>Sign in to {0}, choose the organisation, then allow access.</value>
-  </data>
-  <data name="mcp.steps.4" xml:space="preserve">
-    <value>Come back here: the connection appears in the "MCP connections" list.</value>
-  </data>
   <data name="mcp.checks.title" xml:space="preserve">
-    <value>Before connecting, check:</value>
+    <value>Check that:</value>
   </data>
   <data name="mcp.checks.1" xml:space="preserve">
     <value>the AI policy of the organisation allows external MCP clients;</value>
@@ -519,36 +409,6 @@
   </data>
   <data name="mcp.checks.3" xml:space="preserve">
     <value>the tool settings of your AI client ask only for what suits you.</value>
-  </data>
-  <data name="mcp.guides.title" xml:space="preserve">
-    <value>Connect a client</value>
-  </data>
-  <data name="mcp.guide.claude.title" xml:space="preserve">
-    <value>Claude</value>
-  </data>
-  <data name="mcp.guide.claude.text" xml:space="preserve">
-    <value>Add a custom connector with the address above, then authorise it. Menu labels depend on the version of the application.</value>
-  </data>
-  <data name="mcp.guide.chatgpt.title" xml:space="preserve">
-    <value>ChatGPT</value>
-  </data>
-  <data name="mcp.guide.chatgpt.text" xml:space="preserve">
-    <value>In the ChatGPT settings, open the connectors or applications section, then add a remote MCP server with the address above, if your plan allows it.</value>
-  </data>
-  <data name="mcp.guide.other.title" xml:space="preserve">
-    <value>Other MCP client</value>
-  </data>
-  <data name="mcp.guide.other.text" xml:space="preserve">
-    <value>Any client that supports a remote MCP server with OAuth sign-in can connect. Follow the documentation of your client.</value>
-  </data>
-  <data name="mcp.guide.docLink" xml:space="preserve">
-    <value>Official documentation of {0}</value>
-  </data>
-  <data name="mcp.guide.protocolLink" xml:space="preserve">
-    <value>Official MCP protocol website</value>
-  </data>
-  <data name="consent.send.title" xml:space="preserve">
-    <value>What will be sent to {0}.</value>
   </data>
   <data name="consent.send.text" xml:space="preserve">
     <value>Your messages and the results of the tools you allow, such as reading or changing a record. Complete data is never sent. Calls are billed by {0}, at your expense.</value>
@@ -562,4 +422,84 @@
   <data name="chat.proposal.draftRequest" xml:space="preserve">
     <value>Create the draft of this proposal.</value>
   </data>
+  <data name="common.today" xml:space="preserve"><value>today at {0}</value></data>
+  <data name="common.yesterday" xml:space="preserve"><value>yesterday at {0}</value></data>
+  <data name="common.onDate" xml:space="preserve"><value>on {0}</value></data>
+  <data name="common.onDateTime" xml:space="preserve"><value>on {0} at {1}</value></data>
+  <data name="help.label" xml:space="preserve"><value>Help</value></data>
+  <data name="help.newTab" xml:space="preserve"><value> (opens in a new tab)</value></data>
+  <data name="help.anyProvider" xml:space="preserve"><value>your provider</value></data>
+  <data name="help.one.title" xml:space="preserve"><value>One provider at a time</value></data>
+  <data name="help.one.text" xml:space="preserve"><value>The assistant uses the active provider. You can connect others and switch at any time.</value></data>
+  <data name="help.key.title" xml:space="preserve"><value>Get your {0} key</value></data>
+  <data name="help.key.step1" xml:space="preserve"><value>Sign in to your {0} account.</value></data>
+  <data name="help.key.step2" xml:space="preserve"><value>Create an API key and name it, for example "Assistant".</value></data>
+  <data name="help.key.step3" xml:space="preserve"><value>Copy it right away: it is shown only once.</value></data>
+  <data name="help.key.link" xml:space="preserve"><value>Open the {0} keys page</value></data>
+  <data name="help.model.title" xml:space="preserve"><value>Which model to choose?</value></data>
+  <data name="help.model.text" xml:space="preserve"><value>The recommended model suits most uses. An incompatible model cannot use the tools of the assistant.</value></data>
+  <data name="help.sent.title" xml:space="preserve"><value>What is sent</value></data>
+  <data name="help.security.title" xml:space="preserve"><value>Key security</value></data>
+  <data name="help.security.text" xml:space="preserve"><value>It is encrypted and never shown again. You can delete it at any time.</value></data>
+  <data name="help.billing.title" xml:space="preserve"><value>Billing</value></data>
+  <data name="help.billing.text" xml:space="preserve"><value>Each call is billed by the provider, on your account with it.</value></data>
+  <data name="help.local.title" xml:space="preserve"><value>What does "local" mean?</value></data>
+  <data name="connections.tabs.label" xml:space="preserve"><value>Connection mode</value></data>
+  <data name="connections.tab.api" xml:space="preserve"><value>API key</value></data>
+  <data name="connections.tab.api.desc" xml:space="preserve"><value>The assistant built into {0}</value></data>
+  <data name="connections.tab.mcp" xml:space="preserve"><value>MCP</value></data>
+  <data name="connections.tab.mcp.desc" xml:space="preserve"><value>{0} in your AI client</value></data>
+  <data name="connections.others" xml:space="preserve"><value>Other providers</value></data>
+  <data name="connections.choose" xml:space="preserve"><value>Choose a provider</value></data>
+  <data name="connections.needKey" xml:space="preserve"><value>You need an API key. The help shows you how to get one.</value></data>
+  <data name="connections.activated" xml:space="preserve"><value>The assistant now uses {0}, {1}.</value></data>
+  <data name="connections.local.title" xml:space="preserve"><value>Local assistant</value></data>
+  <data name="connections.local.summary" xml:space="preserve"><value>No key and no account. No data is sent to an external provider.</value></data>
+  <data name="provider.used" xml:space="preserve"><value>Used by the assistant</value></data>
+  <data name="provider.model" xml:space="preserve"><value>Model</value></data>
+  <data name="provider.keySaved" xml:space="preserve"><value>Saved key</value></data>
+  <data name="provider.keyEnding" xml:space="preserve"><value>•••• {0}</value></data>
+  <data name="provider.modelAndKey" xml:space="preserve"><value>{0}, key {1}</value></data>
+  <data name="provider.noModel" xml:space="preserve"><value>Model to choose</value></data>
+  <data name="provider.connect" xml:space="preserve"><value>Connect</value></data>
+  <data name="provider.manage" xml:space="preserve"><value>Manage</value></data>
+  <data name="provider.delete.short" xml:space="preserve"><value>Delete</value></data>
+  <data name="provider.key.title" xml:space="preserve"><value>Your API key</value></data>
+  <data name="provider.key.placeholder" xml:space="preserve"><value>Paste your key</value></data>
+  <data name="provider.key.note" xml:space="preserve"><value>Encrypted, never shown again. Calls are billed by {0}, at your expense.</value></data>
+  <data name="provider.models.title" xml:space="preserve"><value>Choose the model</value></data>
+  <data name="provider.models.group" xml:space="preserve"><value>{0} model</value></data>
+  <data name="provider.models.untestedNote" xml:space="preserve"><value>A model that is not tested is checked before it is used.</value></data>
+  <data name="provider.models.refreshed" xml:space="preserve"><value>Model list refreshed.</value></data>
+  <data name="provider.model.use" xml:space="preserve"><value>Use this model</value></data>
+  <data name="mcp.connect.title" xml:space="preserve"><value>Connect a client</value></data>
+  <data name="mcp.client.group" xml:space="preserve"><value>AI client</value></data>
+  <data name="mcp.client.claude" xml:space="preserve"><value>Claude</value></data>
+  <data name="mcp.client.chatgpt" xml:space="preserve"><value>ChatGPT</value></data>
+  <data name="mcp.client.other" xml:space="preserve"><value>Other client</value></data>
+  <data name="mcp.address.for" xml:space="preserve"><value>Address to paste into {0}</value></data>
+  <data name="mcp.address.forOther" xml:space="preserve"><value>Address to paste into your client</value></data>
+  <data name="mcp.address.error" xml:space="preserve"><value>The address could not be read. Try again later.</value></data>
+  <data name="mcp.address.loading" xml:space="preserve"><value>Loading the address…</value></data>
+  <data name="mcp.transfer.short" xml:space="preserve"><value>The data read is sent to the provider of your AI client, under your subscription with it.</value></data>
+  <data name="mcp.help.how" xml:space="preserve"><value>How to do it with {0}</value></data>
+  <data name="mcp.help.howOther" xml:space="preserve"><value>How to do it with your client</value></data>
+  <data name="mcp.help.step1" xml:space="preserve"><value>Copy the address.</value></data>
+  <data name="mcp.help.step2.claude" xml:space="preserve"><value>In Claude, add a custom connector and paste the address.</value></data>
+  <data name="mcp.help.step2.chatgpt" xml:space="preserve"><value>In the ChatGPT settings, open the connectors, then add a remote MCP server, if your plan allows it.</value></data>
+  <data name="mcp.help.step2.other" xml:space="preserve"><value>Add a remote MCP server with OAuth sign-in and paste the address.</value></data>
+  <data name="mcp.help.step3" xml:space="preserve"><value>Sign in to {0}, choose the organisation and allow access.</value></data>
+  <data name="mcp.help.doc" xml:space="preserve"><value>{0} documentation</value></data>
+  <data name="mcp.help.docOther" xml:space="preserve"><value>MCP protocol website</value></data>
+  <data name="mcp.help.refused" xml:space="preserve"><value>The connection is refused</value></data>
+  <data name="mcp.help.admin" xml:space="preserve"><value>Open the AI administration</value></data>
+  <data name="mcp.help.sees.title" xml:space="preserve"><value>What the client can see</value></data>
+  <data name="mcp.help.sees.text" xml:space="preserve"><value>Only the chosen organisation, within your role and its AI policy. A change is confirmed in {0}.</value></data>
+  <data name="mcp.help.data.title" xml:space="preserve"><value>Where my data goes</value></data>
+  <data name="mcp.connections.title" xml:space="preserve"><value>Existing connections</value></data>
+  <data name="mcp.connection.summary" xml:space="preserve"><value>{0}, {1}, {2}</value></data>
+  <data name="mcp.connection.summary.tenant" xml:space="preserve"><value>{0}, {1}</value></data>
+  <data name="mcp.access.read" xml:space="preserve"><value>read only</value></data>
+  <data name="mcp.access.readWrite" xml:space="preserve"><value>read and write</value></data>
+  <data name="mcp.lastUsed" xml:space="preserve"><value>used {0}</value></data>
 </root>

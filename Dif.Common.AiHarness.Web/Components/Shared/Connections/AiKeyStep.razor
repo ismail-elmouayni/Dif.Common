@@ -1,0 +1,79 @@
+@* The key step of a provider: the key (write-only, cleared once saved) and the consent, saved together. The errors are announced together; the
+   field in error is marked and takes the focus. *@
+<form class="aih-panel" aria-labelledby="@AiConnectionElementIds.Step(Provider)" data-testid="aih-key-step-@Provider"
+      @onsubmit="() => OnSave.InvokeAsync()" @onsubmit:preventDefault>
+    <h3 id="@AiConnectionElementIds.Step(Provider)" class="aih-panel-title" tabindex="-1">@Texts[Card.Connection is null ? "provider.key.title" : "provider.replaceKey"]</h3>
+
+    <div class="aih-field">
+        <label for="@KeyId">@Texts.Format("provider.key.label", Card.Info.DisplayName)</label>
+        <div class="aih-input-row">
+            <input id="@KeyId" type="@(Card.ShowKey ? "text" : "password")" autocomplete="off" autocapitalize="none" spellcheck="false"
+                   placeholder="@Texts["provider.key.placeholder"]" value="@Card.ApiKey" @oninput="e => Card.OnKeyInput(e.Value?.ToString())" disabled="@Card.Busy"
+                   aria-required="true" aria-invalid="@(Card.KeyError is null ? null : "true")" aria-describedby="@DescribedBy" />
+            <button type="button" class="aih-button aih-button--secondary" aria-controls="@KeyId" disabled="@Card.Busy"
+                    data-testid="aih-key-toggle-@Provider" @onclick="() => Card.ToggleShowKey()">
+                @Texts[Card.ShowKey ? "provider.key.hide" : "provider.key.show"]<span class="aih-visually-hidden"> @Texts.Format("provider.key.label", Card.Info.DisplayName)</span>
+            </button>
+        </div>
+        <p id="@NoteId" class="aih-small">@Texts.Format("provider.key.note", Card.Info.DisplayName)</p>
+        @if (Card.KeyWarning)
+        {
+            <p id="@WarningId" class="aih-small aih-warning" role="status" data-testid="aih-key-warning-@Provider">@Texts["provider.key.warning"]</p>
+        }
+    </div>
+
+    <div class="aih-field">
+        <label class="aih-agree">
+            <input type="checkbox" id="@AiConnectionElementIds.Consent(Provider)" data-testid="aih-consent-@Provider" @bind="Card.Consent" disabled="@Card.Busy"
+                   aria-required="true" aria-invalid="@(Card.ConsentError is null ? null : "true")" aria-describedby="@(Card.ConsentError is null ? null : ErrorId)" />
+            <span>@Texts.Format("provider.consent.label", Card.Info.DisplayName)</span>
+        </label>
+        @if (Card.ConsentedAt is { } consentedAt)
+        {
+            <p class="aih-small aih-agree-note" data-testid="aih-consent-date-@Provider">@Texts.Format("provider.consent.saved", AiViewHelpers.FormatDate(consentedAt))</p>
+        }
+    </div>
+
+    <div id="@ErrorId" class="aih-messages" role="alert" data-testid="aih-save-error-@Provider">
+        @foreach (var error in new[] { Card.KeyError, Card.ConsentError, Card.FormError }.Where(error => error is not null))
+        {
+            <p class="aih-error">@error</p>
+        }
+    </div>
+    <p class="aih-messages aih-small" role="status">@(Card.Busy ? Texts.Format("provider.key.verifying", Card.Info.DisplayName) : string.Empty)</p>
+
+    <div class="aih-buttons">
+        <button type="submit" class="aih-button aih-button--primary" disabled="@Card.Busy" aria-busy="@(Card.Busy ? "true" : "false")" data-testid="aih-key-save-@Provider">
+            @Texts[Card.Busy ? "provider.key.verifyingButton" : "provider.key.verifyAndSave"]
+        </button>
+        <button type="button" class="aih-button aih-button--quiet" disabled="@Card.Busy" data-testid="aih-cancel-@Provider" @onclick="() => OnCancel.InvokeAsync()">@Texts["common.cancel"]</button>
+    </div>
+</form>
+
+@code {
+    [Inject]
+    private IAiTexts Texts { get; set; } = default!;
+
+    [Parameter, EditorRequired]
+    public AiProviderCardViewModel Card { get; set; } = null!;
+
+    [Parameter]
+    public EventCallback OnSave { get; set; }
+
+    [Parameter]
+    public EventCallback OnCancel { get; set; }
+
+    private string Provider => Card.Provider;
+
+    private string KeyId => AiConnectionElementIds.KeyField(Provider);
+
+    private string NoteId => $"{KeyId}-note";
+
+    private string WarningId => $"{KeyId}-warning";
+
+    private string ErrorId => $"{KeyId}-error";
+
+    private string DescribedBy => string.Join(
+        " ",
+        new[] { NoteId, Card.KeyWarning ? WarningId : null, Card.KeyError is null ? null : ErrorId }.Where(id => id is not null));
+}

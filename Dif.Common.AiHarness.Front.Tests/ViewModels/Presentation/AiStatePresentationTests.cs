@@ -1,6 +1,5 @@
 using Dif.Common.AiHarness.Client.ViewModels;
 using Dif.Common.AiHarness.Contracts;
-using Dif.Common.AiHarness.Front.Tests.ViewModels.Support;
 
 namespace Dif.Common.AiHarness.Front.Tests.ViewModels.Presentation;
 
@@ -43,16 +42,6 @@ public sealed class AiStatePresentationTests
         Assert.Multiple(
             () => Assert.Equal("provider.state.modelToTest", state.Key),
             () => Assert.Equal(AiTone.Warning, state.Tone));
-    }
-
-    [Fact]
-    public void StartStep_WhenConnectionStates_ShouldOpenTheCardWhereTheConnectionCallsFor()
-    {
-        Assert.Multiple(
-            () => Assert.Equal(1, AiStatePresentation.StartStep(null)),
-            () => Assert.Equal(2, AiStatePresentation.StartStep(AiTestData.Connection(status: AiStatePresentationFixture.Revoked))),
-            () => Assert.Equal(3, AiStatePresentation.StartStep(AiTestData.Connection(status: "Connecting"))),
-            () => Assert.Equal(4, AiStatePresentation.StartStep(AiTestData.Connection(status: AiStatePresentationFixture.Connected))));
     }
 
     [Fact]

@@ -15,14 +15,17 @@ public sealed class AiMcpConnectionsViewModel : AiViewModelBase
     public const int PageSize = 20;
 
     private readonly IAiHarnessClient _client;
+    private readonly TimeProvider _clock;
     private AiPagedResponse<McpConnectionResponse>? _page;
     private int _pageNumber = 1;
+    private Guid? _focusRow;
 
-    public AiMcpConnectionsViewModel(IAiHarnessClient client, IAiTexts texts)
+    public AiMcpConnectionsViewModel(IAiHarnessClient client, IAiTexts texts, AiViewModelOptions? options = null)
         : base(texts)
     {
         ArgumentNullException.ThrowIfNull(client);
         _client = client;
+        _clock = (options ?? new AiViewModelOptions()).Clock;
         RevokeCommand = new AsyncRelayCommand(() => ConfirmRevokeAsync(), () => !Busy && PendingRevoke is not null);
     }
 
@@ -47,7 +50,7 @@ public sealed class AiMcpConnectionsViewModel : AiViewModelBase
 
     public bool HasNext => _pageNumber < PageCount;
 
-    public bool Loading { get; private set; }
+    public bool Loading { get; private set; } = true;
 
     public bool Busy { get; private set; }
 
@@ -85,6 +88,13 @@ public sealed class AiMcpConnectionsViewModel : AiViewModelBase
 
     /// <summary>Whether the member may revoke a connection: its own, not yet revoked or expired, and never in the tenant list.</summary>
     public bool CanRevoke(McpConnectionResponse connection) => !IsTenantMode && AiStatePresentation.McpCanRevoke(connection.State);
+
+    /// <summary>Clears the result of the last revocation (the member moved on).</summary>
+    public void ClearStatus()
+    {
+        Status = null;
+        Refresh();
+    }
 
     public void AskRevoke(McpConnectionResponse connection)
     {
@@ -127,16 +137,33 @@ public sealed class AiMcpConnectionsViewModel : AiViewModelBase
         finally
         {
             Busy = false;
+            _focusRow = pending.Id;
             Refresh();
         }
+    }
+
+    /// <summary>
+    /// The connection whose row takes the focus after this render, or null. The revoke button leaves with the revocation, so the focus stays on its
+    /// row. Read once by the view.
+    /// </summary>
+    public Guid? TakeFocusRow()
+    {
+        var row = _focusRow;
+        _focusRow = null;
+        return row;
     }
 
     public string StateText(McpConnectionResponse connection) => Text(AiStatePresentation.McpStateKey(connection.State));
 
     public AiTone StateTone(McpConnectionResponse connection) => AiStatePresentation.McpStateTone(connection.State);
 
-    public string ScopeText(McpConnectionResponse connection) =>
-        string.Join(", ", connection.Scopes.Select(scope => AiStatePresentation.McpScopeKey(scope) is { Length: > 0 } key ? Text(key) : scope));
+    /// <summary>The rights of a connection in short.</summary>
+    public string ScopeText(McpConnectionResponse connection) => Text(AiStatePresentation.McpAccessKey(connection.Scopes));
+
+    /// <summary>When the connection was last used: today or yesterday with the time, a date, or never.</summary>
+    public string LastUsedText(McpConnectionResponse connection) => connection.LastUsedAt is { } used
+        ? Format("mcp.lastUsed", AiStatePresentation.RelativeDateTime(Texts, used, _clock, timeWhenOlder: false))
+        : Text("mcp.neverUsed");
 
     /// <summary>The sentence of the revocation confirmation: what the client loses, and what is not undone.</summary>
     public string RevokeMessage(McpConnectionResponse connection) => Format("mcp.revoke.message", connection.ClientName);

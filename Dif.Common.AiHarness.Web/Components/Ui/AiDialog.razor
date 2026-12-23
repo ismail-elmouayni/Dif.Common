@@ -3,12 +3,15 @@
 
 @* Focused dialog: the focus is moved into it, kept inside with Tab, closed with Escape, and given back to ReturnFocusId on close. *@
 <div class="aih-dialog-layer" @onkeydown="OnKeyDown">
-    <div class="aih-dialog" role="dialog" aria-modal="true" aria-labelledby="@_titleId" @ref="_dialog">
+    <div class="aih-dialog @(ShowClose ? null : "aih-dialog--confirm")" role="dialog" aria-modal="true" aria-labelledby="@_titleId" @ref="_dialog">
         <header class="aih-dialog-head">
             <h2 id="@_titleId" class="aih-dialog-title">@Title</h2>
-            <button type="button" class="aih-button aih-button--ghost aih-button--sm" data-testid="aih-dialog-close" @onclick="() => OnClose.InvokeAsync()">
-                @CloseLabel
-            </button>
+            @if (ShowClose)
+            {
+                <button type="button" class="aih-button aih-button--ghost aih-button--sm" data-testid="aih-dialog-close" @onclick="() => OnClose.InvokeAsync()">
+                    @CloseLabel
+                </button>
+            }
         </header>
         <div class="aih-dialog-body">@ChildContent</div>
     </div>
@@ -29,6 +32,10 @@
     /// <summary>The id of the element that opened the dialog; the focus goes back to it on close.</summary>
     [Parameter]
     public string? ReturnFocusId { get; set; }
+
+    /// <summary>False for a confirmation: its cancel button already closes it, so there is no close button and the dialog is narrow.</summary>
+    [Parameter]
+    public bool ShowClose { get; set; } = true;
 
     [Parameter]
     public EventCallback OnClose { get; set; }

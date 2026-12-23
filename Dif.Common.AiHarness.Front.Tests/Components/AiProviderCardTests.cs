@@ -1,67 +1,108 @@
 using System.Net;
+using AngleSharp.Dom;
 using Bunit;
-using Dif.Common.AiHarness.Client.ViewModels;
-using Dif.Common.AiHarness.Contracts;
 using Dif.Common.AiHarness.Front.Tests.ViewModels.Support;
-using Dif.Common.AiHarness.Web.Components.Shared.Connections;
 
 namespace Dif.Common.AiHarness.Front.Tests.Components;
 
+/// <summary>One provider in the account page: its state, the key step, the model step and the confirmed deletion.</summary>
 public sealed class AiProviderCardTests : IDisposable
 {
+    private const string _key = "sk-ant-secret";
+
     private readonly AiWebFixture _fixture = new();
 
     public void Dispose() => _fixture.Dispose();
 
-    private IRenderedComponent<AiProviderCard> Render(AiConnectionResponse? connection = null) =>
-        _fixture.RenderProviderCard(AiTestData.AnthropicInfo(), connection);
-
     [Fact]
-    public void AiProviderCard_WhenFolded_ShouldShowTheSummaryAndAToggleThatControlsThePanel()
+    public void AiProviderCard_WhenActive_ShouldShowTheStateTheModelAndTheKeyEnding_AC2_1()
     {
-        var card = Render();
+        var page = _fixture.WithAccountPage(AiTestData.Connection(active: true, tools: true)).RenderAccountPage();
 
-        var toggle = card.Find("[data-testid='aih-provider-toggle-Anthropic']");
         Assert.Multiple(
-            () => Assert.Equal("false", toggle.GetAttribute("aria-expanded")),
-            () => Assert.Equal("provider.toggle.connect", toggle.TextContent.Trim()),
-            () => Assert.Empty(card.FindAll(".aih-wizard")));
+            () => Assert.Equal("provider.used", page.Find(".aih-lead-head .aih-state").TextContent),
+            () => Assert.Equal(new[] { "Claude petit", "provider.keyEnding|1234" }, page.FindAll("[data-testid='aih-facts-Anthropic'] dd").Select(fact => fact.TextContent)),
+            () => Assert.Equal("false", page.Find("#aih-model-open-Anthropic").GetAttribute("aria-expanded")),
+            () => Assert.Contains("ai-claude-mark.png", page.Find(".aih-lead-head img").GetAttribute("src")));
     }
 
     [Fact]
-    public void AiProviderCard_WhenOpened_ShouldStartOnTheConsentStepWithTheContinueButtonDisabled()
+    public void AiProviderCard_WhenKeyStepIsOpen_ShouldMaskTheKeyAndLabelTheFieldAndTheConsent_AC4_1()
     {
-        var card = Render();
+        var page = _fixture.WithAccountPage().RenderAccountPage();
 
-        card.Find("[data-testid='aih-provider-toggle-Anthropic']").Click();
+        page.Find("#aih-connect-Anthropic").Click();
 
+        var field = page.Find("#aih-key-Anthropic");
         Assert.Multiple(
-            () => Assert.Equal("step", card.Find(".aih-stepper-item[aria-current='step']").GetAttribute("aria-current")),
-            () => Assert.NotNull(card.Find(".aih-step button.aih-button--primary").GetAttribute("disabled")),
-            () => Assert.Equal("provider.step.key", card.Find("h4.aih-step-title").TextContent));
+            () => Assert.Equal("password", field.GetAttribute("type")),
+            () => Assert.Equal("off", field.GetAttribute("autocomplete")),
+            () => Assert.Equal("provider.key.label|Claude", page.Find("label[for='aih-key-Anthropic']").TextContent),
+            () => Assert.False(page.Find("#aih-consent-Anthropic").HasAttribute("checked")),
+            () => Assert.Empty(page.FindAll("#aih-connect-Anthropic")));
     }
 
     [Fact]
-    public void AiProviderCard_WhenConsentGiven_ShouldEnableTheContinueButton()
+    public void AiProviderCard_WhenSavedWithoutAKey_ShouldMarkTheFieldAndSendNothing_AC4_2()
     {
-        var card = Render();
-        card.Find("[data-testid='aih-provider-toggle-Anthropic']").Click();
+        var page = _fixture.WithAccountPage().RenderAccountPage();
+        page.Find("#aih-connect-Anthropic").Click();
 
-        card.Find("[data-testid='aih-consent-Anthropic']").Change(true);
+        page.Find("[data-testid='aih-key-step-Anthropic']").Submit();
 
-        Assert.Null(card.Find(".aih-step button.aih-button--primary").GetAttribute("disabled"));
+        var error = page.Find("[data-testid='aih-save-error-Anthropic']");
+        Assert.Multiple(
+            () => Assert.Equal("provider.key.empty", error.TextContent.Trim()),
+            () => Assert.Equal("alert", error.GetAttribute("role")),
+            () => Assert.Equal("true", page.Find("#aih-key-Anthropic").GetAttribute("aria-invalid")),
+            () => Assert.Contains(error.Id!, page.Find("#aih-key-Anthropic").GetAttribute("aria-describedby")!),
+            () => Assert.Empty(_fixture.Http.RequestsTo("PUT", "/ai/connections/Anthropic")));
     }
 
     [Fact]
-    public void AiProviderCard_WhenDeletionAsked_ShouldOpenAConfirmationDialogWithCancelFocused()
+    public void AiProviderCard_WhenKeyIsAccepted_ShouldRemoveItFromThePageAndOpenTheModelStep_AC4_6()
     {
-        var card = Render(AiTestData.Connection(active: true));
-        card.Find("[data-testid='aih-provider-toggle-Anthropic']").Click();
+        _fixture.Http.Answer("PUT", "/ai/connections/Anthropic", HttpStatusCode.OK, AiTestData.Connection(status: "Connecting"));
+        var page = _fixture.WithAccountPage().RenderAccountPage();
+        page.Find("#aih-connect-Anthropic").Click();
+        page.Find("#aih-key-Anthropic").Input(_key);
+        page.Find("#aih-consent-Anthropic").Change(true);
 
-        card.Find("[id^='aih-provider-delete-']").Click();
+        page.Find("[data-testid='aih-key-step-Anthropic']").Submit();
+
+        page.WaitForAssertion(() => Assert.Single(page.FindAll("[data-testid='aih-model-step-Anthropic']")));
+        Assert.Multiple(
+            () => Assert.Single(_fixture.Http.RequestsTo("PUT", "/ai/connections/Anthropic")),
+            () => Assert.DoesNotContain(_key, page.Markup),
+            () => Assert.Equal("provider.key.saved", page.Find("[data-testid='aih-page-message']").TextContent));
+    }
+
+    [Fact]
+    public void AiProviderCard_WhenModelStepIsOpen_ShouldListCompatibleFirstAndDisableTheIncompatibleOnes_AC5_1()
+    {
+        var page = _fixture.WithAccountPage(AiTestData.Connection(active: true, tools: true)).RenderAccountPage();
+
+        page.Find("#aih-model-open-Anthropic").Click();
 
         Assert.Multiple(
-            () => Assert.Single(card.FindAll("[role='dialog']")),
-            () => Assert.Equal("common.cancel", card.Find("[role='dialog'] button[data-autofocus]").TextContent));
+            () => Assert.Equal(new[] { "claude-small", "claude-new", "claude-old" }, page.FindAll(".aih-models label").Select(row => row.GetAttribute("data-model"))),
+            () => Assert.True(page.Find("[data-model='claude-small'] input").HasAttribute("checked")),
+            () => Assert.Contains("provider.models.recommended", page.Find("[data-model='claude-small']").TextContent),
+            () => Assert.True(page.Find("[data-model='claude-old'] input").HasAttribute("disabled")),
+            () => Assert.False(page.Find("[data-testid='aih-use-Anthropic']").HasAttribute("disabled")),
+            () => Assert.Empty(page.FindAll("[data-testid='aih-replace-key-Anthropic']")));
+    }
+
+    [Fact]
+    public void AiProviderCard_WhenDeletionAsked_ShouldOpenAConfirmationDialogWithCancelFocused_AC14_2()
+    {
+        var page = _fixture.WithAccountPage(AiTestData.Connection(active: true, tools: true)).RenderAccountPage();
+
+        page.Find("#aih-provider-delete-Anthropic").Click();
+
+        Assert.Multiple(
+            () => Assert.Single(page.FindAll("[role='dialog']")),
+            () => Assert.Equal("common.cancel", page.Find("[role='dialog'] button[data-autofocus]").TextContent),
+            () => Assert.Empty(_fixture.Http.RequestsTo("DELETE", "/ai/connections/Anthropic")));
     }
 }

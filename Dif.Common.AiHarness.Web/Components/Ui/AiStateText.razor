@@ -1,0 +1,18 @@
+@* A state as text with a dot. The text carries the meaning; the dot only repeats it. *@
+<span class="aih-state aih-state--@Kind" data-tone="@Kind">@Label</span>
+
+@code {
+    [Parameter, EditorRequired]
+    public string Label { get; set; } = string.Empty;
+
+    [Parameter]
+    public AiTone Tone { get; set; } = AiTone.Muted;
+
+    private string Kind => Tone switch
+    {
+        AiTone.Success => "ok",
+        AiTone.Warning => "warn",
+        AiTone.Danger => "bad",
+        _ => "off",
+    };
+}

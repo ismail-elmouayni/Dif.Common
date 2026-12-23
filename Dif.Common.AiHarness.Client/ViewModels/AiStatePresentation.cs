@@ -1,3 +1,5 @@
+using System.Globalization;
+using Dif.Common.AiHarness.Client.Texts;
 using Dif.Common.AiHarness.Contracts;
 
 namespace Dif.Common.AiHarness.Client.ViewModels;
@@ -16,22 +18,13 @@ public static class AiStatePresentation
         AiNames.ConnectionStatuses.ModelUnavailable => ("provider.state.modelUnavailable", AiTone.Warning),
         AiNames.ConnectionStatuses.ProviderError => ("provider.state.providerError", AiTone.Danger),
         AiNames.ConnectionStatuses.Connecting => ("provider.state.connecting", AiTone.Info),
-        AiNames.ConnectionStatuses.Connected => ("provider.state.connected", AiTone.Success),
+        AiNames.ConnectionStatuses.Connected when selectedCompatibility != AiNames.Compatibilities.Incompatible => ("provider.state.connected", AiTone.Success),
         _ => selectedCompatibility switch
         {
             AiNames.Compatibilities.Compatible => ("provider.state.connected", AiTone.Success),
             AiNames.Compatibilities.Incompatible => ("provider.state.modelIncompatible", AiTone.Danger),
             _ => ("provider.state.modelToTest", AiTone.Warning),
         },
-    };
-
-    /// <summary>The wizard step a provider card opens on: a new connection starts at the key, a revoked one too, a connected one at the summary.</summary>
-    public static int StartStep(AiConnectionResponse? connection) => connection?.Status switch
-    {
-        null => 1,
-        AiNames.ConnectionStatuses.Revoked => 2,
-        AiNames.ConnectionStatuses.Connected => 4,
-        _ => 3,
     };
 
     /// <summary>The place of a model in the list: compatible first, then not tested, then incompatible.</summary>
@@ -49,10 +42,11 @@ public static class AiStatePresentation
         _ => "provider.compat.notTested",
     };
 
+    /// <summary>The tone of a model in the list: an untested model asks for a check, an incompatible one is simply off.</summary>
     public static AiTone CompatibilityTone(string compatibility) => compatibility switch
     {
         AiNames.Compatibilities.Compatible => AiTone.Success,
-        AiNames.Compatibilities.Incompatible => AiTone.Danger,
+        AiNames.Compatibilities.NotTested => AiTone.Warning,
         _ => AiTone.Muted,
     };
 
@@ -110,12 +104,9 @@ public static class AiStatePresentation
     /// <summary>A connection that still works or could still work can be revoked; a revoked or expired one cannot.</summary>
     public static bool McpCanRevoke(string state) => state is not (AiNames.McpConnectionStates.Revoked or AiNames.McpConnectionStates.Expired);
 
-    public static string McpScopeKey(string scope) => scope switch
-    {
-        AiNames.McpScopes.Read => "mcp.scope.read",
-        AiNames.McpScopes.Write => "mcp.scope.write",
-        _ => string.Empty,
-    };
+    /// <summary>The rights of a connection in short: read, or read and write.</summary>
+    public static string McpAccessKey(IReadOnlyList<string> scopes) =>
+        scopes.Contains(AiNames.McpScopes.Write) ? "mcp.access.readWrite" : "mcp.access.read";
 
     public static string McpModeKey(string accessMode) =>
         accessMode == AiNames.AccessModes.Mcp ? "mcp.mode.mcp" : "mcp.mode.apiKey";
@@ -197,6 +188,26 @@ public static class AiStatePresentation
 
     /// <summary>The label of a policy decision.</summary>
     public static string DecisionKey(string decision) => CamelKey("decision", decision);
+
+    /// <summary>
+    /// A date and time as a member reads it: today or yesterday with the time, else the date, with the time when <paramref name="timeWhenOlder"/>
+    /// is true. The day is the one of the clock's time zone.
+    /// </summary>
+    public static string RelativeDateTime(IAiTexts texts, DateTimeOffset value, TimeProvider clock, bool timeWhenOlder)
+    {
+        ArgumentNullException.ThrowIfNull(texts);
+        ArgumentNullException.ThrowIfNull(clock);
+        var local = TimeZoneInfo.ConvertTime(value, clock.LocalTimeZone);
+        var time = local.ToString("HH:mm", CultureInfo.InvariantCulture);
+        var days = (clock.GetLocalNow().Date - local.Date).Days;
+        var date = local.ToString("d", CultureInfo.CurrentUICulture);
+        return days switch
+        {
+            0 => texts.Format("common.today", time),
+            1 => texts.Format("common.yesterday", time),
+            _ => timeWhenOlder ? texts.Format("common.onDateTime", date, time) : texts.Format("common.onDate", date),
+        };
+    }
 
     private static string CamelKey(string prefix, string value) =>
         string.IsNullOrEmpty(value) ? prefix : $"{prefix}.{char.ToLowerInvariant(value[0])}{value[1..]}";

@@ -17,4 +17,7 @@ public sealed class AiViewModelOptions
 
     /// <summary>The wait between two polls. Replaceable so tests run without real time.</summary>
     public Func<TimeSpan, CancellationToken, Task> Delay { get; set; } = (delay, ct) => Task.Delay(delay, ct);
+
+    /// <summary>The clock of the relative dates (today, yesterday). Replaceable so tests run on a fixed date.</summary>
+    public TimeProvider Clock { get; set; } = TimeProvider.System;
 }

@@ -1,0 +1,16 @@
+@* A collapsed section of the help column: a native disclosure, so the keyboard and the state need no script. *@
+<details class="aih-fold" data-testid="@TestId">
+    <summary><span>@Title</span><AiIcon Name="chevron-down" /></summary>
+    <div class="aih-fold-body">@ChildContent</div>
+</details>
+
+@code {
+    [Parameter, EditorRequired]
+    public string Title { get; set; } = string.Empty;
+
+    [Parameter]
+    public string? TestId { get; set; }
+
+    [Parameter]
+    public RenderFragment? ChildContent { get; set; }
+}

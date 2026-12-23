@@ -1,0 +1,89 @@
+@* The model step of a connected provider: one list, one button. An untested model is tested before it is used; the verdict and the errors stay in
+   the step. *@
+<form class="aih-panel" aria-labelledby="@AiConnectionElementIds.Step(Provider)" data-testid="aih-model-step-@Provider"
+      @onsubmit="() => OnUse.InvokeAsync()" @onsubmit:preventDefault>
+    <div class="aih-buttons">
+        <h3 id="@AiConnectionElementIds.Step(Provider)" class="aih-panel-title" tabindex="-1">@Texts["provider.models.title"]</h3>
+        <button type="button" class="aih-button aih-button--quiet aih-button--edge" disabled="@(Card.Busy || Card.ModelsLoading)" data-testid="aih-models-refresh-@Provider"
+                @onclick="() => Card.RefreshModelsAsync()">@Texts["provider.models.refresh"]</button>
+    </div>
+
+    @if (Card.ModelsError is { } modelsError)
+    {
+        <p class="aih-error" role="alert" data-testid="aih-models-error-@Provider">@modelsError</p>
+    }
+    @if (Card.ModelsLoading && Card.Models is null)
+    {
+        <p class="aih-small" role="status" aria-busy="true">@Texts["provider.models.loading"]</p>
+    }
+    else if (Card.Models is not null && Card.OrderedModels.Count == 0)
+    {
+        <p class="aih-small" role="status" data-testid="aih-models-empty-@Provider">@Texts["provider.models.empty"]</p>
+    }
+    else if (Card.Models is not null)
+    {
+        <fieldset class="aih-models" data-testid="aih-models-@Provider">
+            <legend class="aih-visually-hidden">@Texts.Format("provider.models.group", Card.Info.DisplayName)</legend>
+            @foreach (var model in Card.OrderedModels)
+            {
+                <label @key="model.Id" data-model="@model.Id" data-compatibility="@model.Compatibility">
+                    <input type="radio" name="aih-model-@Provider" value="@model.Id" checked="@(model.Id == Card.PickedModelId)"
+                           disabled="@(Card.Busy || model.Compatibility == AiNames.Compatibilities.Incompatible)" @onchange="() => Card.PickModel(model.Id)" />
+                    <span class="aih-model-name">@model.DisplayName</span>
+                    @if (model.Id == Card.RecommendedId)
+                    {
+                        <span class="aih-small">@Texts["provider.models.recommended"]</span>
+                    }
+                    <AiStateText Label="@Texts[AiStatePresentation.CompatibilityKey(model.Compatibility)]" Tone="@AiStatePresentation.CompatibilityTone(model.Compatibility)" />
+                </label>
+            }
+        </fieldset>
+        <p class="aih-small">@Texts["provider.models.untestedNote"]</p>
+    }
+
+    <p class="aih-messages @(Card.ResultIsError ? "aih-error" : "aih-small")" role="status" data-testid="aih-result-@Provider">@(Card.Testing ? Texts["provider.testing"] : Card.Result)</p>
+    @if (Card.ActionError is { } actionError)
+    {
+        <p class="aih-error" role="alert" data-testid="aih-action-error-@Provider">@actionError</p>
+    }
+
+    <div class="aih-buttons">
+        <button type="submit" class="aih-button aih-button--primary" disabled="@(!Card.CanUse)" aria-busy="@(Card.Busy ? "true" : "false")" data-testid="aih-use-@Provider">
+            @Texts[Card.Testing ? "provider.testing" : "provider.model.use"]
+        </button>
+        <button type="button" class="aih-button aih-button--quiet" disabled="@Card.Busy" data-testid="aih-cancel-@Provider" @onclick="() => OnCancel.InvokeAsync()">@Texts["common.cancel"]</button>
+        @if (ShowConnectionActions)
+        {
+            <button type="button" class="aih-button aih-button--quiet aih-push" disabled="@Card.Busy" data-testid="aih-replace-key-@Provider" @onclick="() => OnReplaceKey.InvokeAsync()">
+                @Texts["provider.replaceKey"]<span class="aih-visually-hidden"> @Card.Info.DisplayName</span>
+            </button>
+            <button type="button" id="@AiConnectionElementIds.Delete(Provider)" class="aih-button aih-button--danger-text" disabled="@Card.Busy" aria-haspopup="dialog"
+                    @onclick="() => Card.AskDelete()">
+                @Texts["provider.delete.short"]<span class="aih-visually-hidden"> @Card.Info.DisplayName</span>
+            </button>
+        }
+    </div>
+</form>
+
+@code {
+    [Inject]
+    private IAiTexts Texts { get; set; } = default!;
+
+    [Parameter, EditorRequired]
+    public AiProviderCardViewModel Card { get; set; } = null!;
+
+    /// <summary>True for a provider of the list: the active card shows the key and delete buttons itself.</summary>
+    [Parameter]
+    public bool ShowConnectionActions { get; set; }
+
+    [Parameter]
+    public EventCallback OnUse { get; set; }
+
+    [Parameter]
+    public EventCallback OnCancel { get; set; }
+
+    [Parameter]
+    public EventCallback OnReplaceKey { get; set; }
+
+    private string Provider => Card.Provider;
+}

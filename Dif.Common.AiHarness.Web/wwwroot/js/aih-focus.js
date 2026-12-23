@@ -62,3 +62,12 @@ export function release() {
         target.focus();
     }
 }
+
+// Gives the focus to an element after a render (the heading of a step, the button that opened it, a field in error). The fallback is used when the
+// element is no longer in the page.
+export function focusId(id, fallbackId) {
+    const target = document.getElementById(id) || (fallbackId ? document.getElementById(fallbackId) : null);
+    if (target) {
+        target.focus();
+    }
+}

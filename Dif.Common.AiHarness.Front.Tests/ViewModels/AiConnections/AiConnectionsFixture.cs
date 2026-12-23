@@ -45,6 +45,12 @@ public sealed class AiConnectionsScenario
     public AiConnectionsScenario WithLocalStatus(LocalAiStatusResponse status) =>
         Script(() => _http.Answer("GET", AiTestData.TenantPath("/local/status"), HttpStatusCode.OK, status));
 
+    public AiConnectionsScenario WithDeleteAnswer(string provider) =>
+        Script(() => _http.Answer("DELETE", $"/ai/connections/{provider}", HttpStatusCode.NoContent));
+
+    public AiConnectionsScenario WithSaveAnswer(string provider, HttpStatusCode status, object body) =>
+        Script(() => _http.Answer("PUT", $"/ai/connections/{provider}", status, body));
+
     public AiConnectionsScenario WithActivateAnswer(string provider, AiConnectionResponse connection) =>
         Script(() => _http.Answer("POST", $"/ai/connections/{provider}/activate", HttpStatusCode.OK, connection));
 
@@ -56,6 +62,13 @@ public sealed class AiConnectionsScenario
         await action(Page);
         return this;
     }
+
+    /// <summary>A loaded page: Anthropic is active with a compatible model, OpenAI has no key.</summary>
+    public Task<AiConnectionsScenario> LoadedWithActiveProviderAsync() =>
+        WithProviders(AiTestData.AnthropicInfo(), AiTestData.OpenAiInfo())
+            .WithConnections(AiTestData.Connection("Anthropic", active: true, tools: true))
+            .WithModels("Anthropic", AiTestData.Models("Anthropic", "claude-small", AiTestData.Model("claude-small", "Compatible", "Claude petit")))
+            .ActAsync(page => page.LoadAsync(AiTestData.Tenant));
 
     private AiConnectionsScenario Script(Action script)
     {

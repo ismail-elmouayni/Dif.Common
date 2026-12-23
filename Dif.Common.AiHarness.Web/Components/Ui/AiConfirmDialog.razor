@@ -1,10 +1,11 @@
-@* A confirmation of one action. The cancel button has the initial focus: a destructive action needs an explicit choice. *@
-<AiDialog Title="@Title" ReturnFocusId="@ReturnFocusId" OnClose="OnCancel">
+@* A confirmation of one action. The cancel button has the initial focus: a destructive action needs an explicit choice. While
+   the action runs the buttons do nothing but keep the focus, so the focus trap and Escape still work. *@
+<AiDialog Title="@Title" ReturnFocusId="@ReturnFocusId" ShowClose="false" OnClose="OnCancel">
     <p class="aih-text">@Message</p>
     <div class="aih-actions">
-        <button type="button" class="aih-button aih-button--secondary" data-autofocus disabled="@Busy" @onclick="() => OnCancel.InvokeAsync()">@CancelLabel</button>
-        <button type="button" class="aih-button @(Danger ? "aih-button--danger" : "aih-button--primary")" disabled="@Busy" aria-busy="@(Busy ? "true" : "false")"
-                @onclick="() => OnConfirm.InvokeAsync()">@ConfirmLabel</button>
+        <button type="button" class="aih-button aih-button--secondary" data-autofocus aria-disabled="@BusyText" @onclick="() => Busy ? Task.CompletedTask : OnCancel.InvokeAsync()">@CancelLabel</button>
+        <button type="button" class="aih-button @(Danger ? "aih-button--danger" : "aih-button--primary")" aria-disabled="@BusyText" aria-busy="@BusyText"
+                @onclick="() => Busy ? Task.CompletedTask : OnConfirm.InvokeAsync()">@ConfirmLabel</button>
     </div>
 </AiDialog>
 
@@ -35,4 +36,6 @@
 
     [Parameter]
     public EventCallback OnCancel { get; set; }
+
+    private string BusyText => Busy ? "true" : "false";
 }
