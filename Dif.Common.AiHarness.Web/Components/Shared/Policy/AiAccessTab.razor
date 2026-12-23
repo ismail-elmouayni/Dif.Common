@@ -1,0 +1,46 @@
+@* Who can use the assistant and through what: the assistant itself, the providers, then the external clients with the connections of the tenant
+   (read-only: each member revokes their own). Every switch waits for the save. *@
+<div class="aih-box">
+    <AiSwitchRow Title="@Texts["policy.enabled.title"]" Description="@Texts["policy.enabled.desc"]" TestId="aih-enabled"
+                 Checked="Vm.Enabled" CheckedChanged="value => Vm.Enabled = value" />
+</div>
+
+<AiBox Title="@Texts["policy.providers"]" Lead="@Texts["policy.providers.desc"]">
+    @if (Vm.ProvidersError is { } error)
+    {
+        <div class="aih-box-note" role="alert" data-testid="aih-providers-error">
+            <p class="aih-error">@error</p>
+            <button type="button" class="aih-button aih-button--secondary" @onclick="() => Vm.LoadProvidersAsync()">@Texts["common.retry"]</button>
+        </div>
+    }
+    @foreach (var provider in Vm.OfferedProviders)
+    {
+        var id = provider.Provider;
+        var local = id == ViewOptions.LocalProviderId;
+        <AiSwitchRow @key="id" Title="@(local ? Texts["policy.local"] : provider.DisplayName)" Description="@(local ? Texts["policy.localHelper"] : null)"
+                     TestId="@($"aih-provider-{id}")" Checked="Vm.AllowedProviders.Contains(id)" CheckedChanged="value => Vm.ToggleProvider(id, value)">
+            <Leading><AiProviderMark Provider="@id" Name="@provider.DisplayName" /></Leading>
+        </AiSwitchRow>
+    }
+</AiBox>
+
+<div class="aih-box" data-testid="aih-mcp-box">
+    <AiSwitchRow Section="true" Title="@Texts["policy.mcp.box"]" Description="@Texts["policy.mcp.warning"]" TestId="aih-allow-mcp"
+                 Checked="Vm.AllowExternalMcp" CheckedChanged="value => Vm.AllowExternalMcp = value" />
+    <McpConnectionsList Vm="McpConnections" />
+</div>
+
+@code {
+    [Inject]
+    private IAiTexts Texts { get; set; } = default!;
+
+    [Inject]
+    private AiViewModelOptions ViewOptions { get; set; } = default!;
+
+    [Parameter, EditorRequired]
+    public AiPolicyViewModel Vm { get; set; } = null!;
+
+    /// <summary>The connections of the tenant.</summary>
+    [Parameter, EditorRequired]
+    public AiMcpConnectionsViewModel McpConnections { get; set; } = null!;
+}

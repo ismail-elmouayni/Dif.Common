@@ -1,4 +1,5 @@
 using System.Net;
+using System.Text.Json;
 using Dif.Common.AiHarness.Client;
 using Dif.Common.AiHarness.Client.ViewModels;
 using Dif.Common.AiHarness.Contracts;
@@ -24,9 +25,9 @@ public sealed class AiPolicyFixture
         AiTestData.Rule(Banking, "Validate", "RequireConfirmation"),
         AiTestData.Rule(Banking, "Transmit", "Forbidden"));
 
-    public static AiActionAuditResponse AuditRow() => new(
+    public static AiActionAuditResponse AuditRow(Guid? userId = null) => new(
         Guid.NewGuid(),
-        Guid.NewGuid(),
+        userId ?? Guid.NewGuid(),
         AiTestData.ConversationId,
         "Anthropic",
         "claude-small",
@@ -48,9 +49,56 @@ public sealed class AiPolicyScenario
 {
     private readonly AiScriptedHttp _http = new();
     private readonly AiKeyTexts _texts = new();
+    private Func<Guid, CancellationToken, Task<IReadOnlyDictionary<Guid, string>>>? _listMemberNames;
     private AiPolicyViewModel? _policy;
 
-    public AiPolicyViewModel Policy => _policy ??= new AiPolicyViewModel(new AiHarnessClient(_http.Http, new AiHarnessClientOptions()), _texts);
+    public AiPolicyViewModel Policy => _policy ??= new AiPolicyViewModel(new AiHarnessClient(_http.Http, new AiHarnessClientOptions()), _texts, _listMemberNames);
+
+    /// <summary>How many times the names of the members were asked for.</summary>
+    public int MemberNameReads { get; private set; }
+
+    /// <summary>The body of the policy the form sent.</summary>
+    public UpdateAiPolicyRequest Sent => JsonSerializer.Deserialize<UpdateAiPolicyRequest>(
+        _http.RequestsTo("PUT", AiPolicyFixture.PolicyPath)[^1].Body!, new JsonSerializerOptions(JsonSerializerDefaults.Web))!;
+
+    /// <summary>Loads the policy, then applies the changes of the test to the form.</summary>
+    public async Task<AiPolicyScenario> LoadedAsync(params Action<AiPolicyViewModel>[] changes)
+    {
+        await Policy.LoadAsync(AiTestData.Tenant);
+        foreach (var change in changes)
+        {
+            change(Policy);
+        }
+
+        return this;
+    }
+
+    public AiPolicyScenario WithMemberNames(params (Guid Id, string Name)[] names) => WithMemberNames(
+        () => Task.FromResult<IReadOnlyDictionary<Guid, string>>(names.ToDictionary(member => member.Id, member => member.Name)));
+
+    public AiPolicyScenario WithMemberNamesFailing() => WithMemberNames(() => throw new InvalidOperationException("The members could not be read."));
+
+    private AiPolicyScenario WithMemberNames(Func<Task<IReadOnlyDictionary<Guid, string>>> read)
+    {
+        _listMemberNames = (_, _) =>
+        {
+            MemberNameReads++;
+            return read();
+        };
+        return this;
+    }
+
+    public AiPolicyScenario WithAuditAfter(Task gate, params AiActionAuditResponse[] rows)
+    {
+        _http.AnswerAfter("GET", AiPolicyFixture.AuditPath, HttpStatusCode.OK, gate, AiTestData.Paged(rows.Length, rows));
+        return this;
+    }
+
+    public AiPolicyScenario WithSaveAnswerAfter(Task gate, AiPolicyResponse policy)
+    {
+        _http.AnswerAfter("PUT", AiPolicyFixture.PolicyPath, HttpStatusCode.OK, gate, policy);
+        return this;
+    }
 
     public IReadOnlyList<AiRecordedRequest> Requests => _http.Requests;
 

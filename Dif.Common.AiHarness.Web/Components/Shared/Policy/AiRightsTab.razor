@@ -1,0 +1,54 @@
+@* What the assistant may do: one box per group, one row per right that exists, two boxes to check per row. Nothing checked is forbidden, "allowed"
+   alone runs without asking, both ask the member first. Where a person always confirms, the second box follows the first and is locked. *@
+@foreach (var group in Vm.RightGroups)
+{
+    var title = Texts[GroupKey(group.Kind)];
+    <AiBox @key="group.Kind" Title="@title" Lead="@Texts[$"{GroupKey(group.Kind)}.desc"]">
+        <Columns>
+            <span class="aih-right-col" aria-hidden="true">@Texts["policy.col.allowed"]</span>
+            <span class="aih-right-col" aria-hidden="true">@Texts["policy.col.confirm"]</span>
+        </Columns>
+        <ChildContent>
+            @foreach (var rule in group.Rules)
+            {
+                var (family, level) = (rule.Family, rule.Level);
+                var name = Name(rule);
+                <div class="aih-right aih-right-grid" @key="(family, level)" data-testid="aih-right" data-right="@($"{family}.{level}")">
+                    <div class="aih-right-main">
+                        <p class="aih-right-name">@name</p>
+                        @if (Texts.TextOr($"right.{family}.{level}.detail", string.Empty) is { Length: > 0 } detail)
+                        {
+                            <p class="aih-small">@detail</p>
+                        }
+                    </div>
+                    <label class="aih-right-box">
+                        <input type="checkbox" checked="@Vm.IsAllowed(family, level)" data-testid="aih-right-allowed"
+                               aria-label="@Texts.Format("policy.right.aria", title, name, Texts["policy.col.allowed"])"
+                               @onchange="args => Vm.SetAllowed(family, level, args.Value is true)" />
+                    </label>
+                    <label class="aih-right-box">
+                        <input type="checkbox" checked="@Vm.NeedsConfirmation(family, level)" disabled="@(!Vm.CanChooseConfirmation(family, level))"
+                               data-testid="aih-right-confirm"
+                               aria-label="@Texts.Format("policy.right.aria", title, name, Texts["policy.col.confirm"])"
+                               @onchange="args => Vm.SetConfirmation(family, level, args.Value is true)" />
+                    </label>
+                </div>
+            }
+        </ChildContent>
+    </AiBox>
+}
+
+@code {
+    [Inject]
+    private IAiTexts Texts { get; set; } = default!;
+
+    [Parameter, EditorRequired]
+    public AiPolicyViewModel Vm { get; set; } = null!;
+
+    private static string GroupKey(AiRightGroupKind kind) => $"policy.group.{kind.ToString().ToLowerInvariant()}";
+
+    /// <summary>What the host calls this right; without a text of the host, its family and its level.</summary>
+    private string Name(AiPolicyRuleDto rule) => Texts.TextOr(
+        $"right.{rule.Family}.{rule.Level}",
+        $"{Texts.TextOr($"family.{rule.Family}", rule.Family)} · {Texts[AiStatePresentation.LevelKey(rule.Level)]}");
+}

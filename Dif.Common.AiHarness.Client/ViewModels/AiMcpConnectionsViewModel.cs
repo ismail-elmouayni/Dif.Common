@@ -184,7 +184,7 @@ public sealed class AiMcpConnectionsViewModel : AiViewModelBase
             }
             else
             {
-                Error = Failure(result, "common.unavailable", "mcp.loadError");
+                Error = Failure(result, "common.unavailable", IsTenantMode ? "mcp.loadError.tenant" : "mcp.loadError");
             }
         }
         finally

@@ -80,6 +80,14 @@ public static class AiStatePresentation
         _ => AiTone.Muted,
     };
 
+    /// <summary>The status of an action in one or two words, as the log reads it, or null for an unknown status.</summary>
+    public static string? ActionLogStatusKey(string status) =>
+        ActionStatusKey(status) is null ? null : CamelKey("action.status", status);
+
+    /// <summary>The tone of an action in the log: one that still waits for a person stands out.</summary>
+    public static AiTone ActionLogTone(string status) =>
+        status == AiNames.ActionStatuses.AwaitingConfirmation ? AiTone.Warning : ActionTone(status);
+
     /// <summary>The text of a MCP connection state. An unknown state is shown as the unknown text, never as the raw wire value.</summary>
     public static string McpStateKey(string state) => state switch
     {

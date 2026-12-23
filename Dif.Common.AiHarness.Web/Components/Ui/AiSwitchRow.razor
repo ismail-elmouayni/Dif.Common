@@ -1,0 +1,50 @@
+@* A setting that is on or off: its name, a sentence and a switch at the end. The label covers the row, so a click anywhere changes the setting. *@
+<div class="aih-line aih-switch-row">
+    @Leading
+    <div class="aih-line-main">
+        @if (Section)
+        {
+            <h2><label for="@_id">@Title</label></h2>
+        }
+        else
+        {
+            <h3><label for="@_id">@Title</label></h3>
+        }
+        @if (Description is not null)
+        {
+            <p class="aih-small" id="@DescriptionId">@Description</p>
+        }
+    </div>
+    <input id="@_id" class="aih-switch" type="checkbox" role="switch" checked="@Checked" data-testid="@TestId"
+           aria-describedby="@(Description is null ? null : DescriptionId)" @onchange="args => CheckedChanged.InvokeAsync(args.Value is true)" />
+</div>
+
+@code {
+    private readonly string _id = $"aih-switch-{Guid.NewGuid():N}";
+
+    /// <summary>The name of the setting, and of the switch.</summary>
+    [Parameter, EditorRequired]
+    public string Title { get; set; } = string.Empty;
+
+    [Parameter]
+    public string? Description { get; set; }
+
+    /// <summary>True when the row is the head of its box: its name is a section title.</summary>
+    [Parameter]
+    public bool Section { get; set; }
+
+    /// <summary>What stands before the name, for example a logo.</summary>
+    [Parameter]
+    public RenderFragment? Leading { get; set; }
+
+    [Parameter]
+    public bool Checked { get; set; }
+
+    [Parameter]
+    public EventCallback<bool> CheckedChanged { get; set; }
+
+    [Parameter]
+    public string? TestId { get; set; }
+
+    private string DescriptionId => $"{_id}-desc";
+}

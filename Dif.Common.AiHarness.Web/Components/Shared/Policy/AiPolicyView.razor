@@ -1,233 +1,85 @@
-@implements IDisposable
+@implements IAsyncDisposable
+@inject IJSRuntime Js
 
-@* The AI policy of a tenant, for its administrator: activation (suspend and resume at once), settings and providers, the rights matrix family by
-   level (always-confirmed levels are locked), the tenant MCP connections (read-only) and the AI action log. Nothing is allowed by default. *@
-<AiPageHeader Title="@Texts["policy.title"]" Subtitle="@Texts["policy.subtitle"]">
-    <Actions>
-        @if (!_vm.Forbidden && _vm.IsSuspended)
-        {
-            <button type="button" class="aih-button aih-button--primary" disabled="@_vm.Busy" data-testid="aih-resume" @onclick="() => _vm.ResumeAsync()">@Texts["policy.resume"]</button>
-        }
-        else if (!_vm.Forbidden && !_vm.Loading)
-        {
-            <button type="button" class="aih-button aih-button--secondary" disabled="@_vm.Busy" data-testid="aih-suspend" @onclick="() => _vm.SuspendAsync()">@Texts["policy.suspend"]</button>
-        }
-    </Actions>
-</AiPageHeader>
+@* The AI administration of a tenant, for its administrator: what the assistant may do, who can use it and through what, and what it did. The state and
+   the suspension are in the header, on every tab. The host places it on its own route; #droits, #acces and #activite in the address open a tab. *@
+<div class="aih-page aih-policy">
+    <AiPageHeader Title="@Texts["policy.title"]" Actions="@(Ready ? HeaderActions : null)" />
 
-@if (_vm.Loading)
-{
-    <p role="status" aria-busy="true">@Texts["policy.loading"]</p>
-}
-else if (_vm.Forbidden)
-{
-    <div class="aih-alert aih-alert--warning" role="status" data-testid="aih-policy-forbidden">
-        <p>@Texts["policy.forbidden"]</p>
-    </div>
-}
-else if (_vm.LoadError is { } loadError)
-{
-    <div class="aih-alert aih-alert--error" role="alert">@loadError</div>
-}
-else
-{
-    @if (_vm.Message is { } message)
+    @if (_vm.Loading)
     {
-        <div class="aih-alert @(message.IsError ? "aih-alert--error" : "aih-alert--info")" role="@(message.IsError ? "alert" : "status")" data-testid="aih-policy-message">@message.Text</div>
+        <div class="aih-box aih-box-note">
+            <p class="aih-small" role="status" aria-busy="true">@Texts["policy.loading"]</p>
+        </div>
     }
-
-    <AiCard Title="@Texts["policy.activation"]">
-        @if (_vm.SuspendedAt is { } suspendedAt)
-        {
-            <p data-testid="aih-policy-state"><strong>@Texts.Format("policy.suspendedSince", AiViewHelpers.FormatDateTime(suspendedAt))</strong></p>
-        }
-        else
-        {
-            <p data-testid="aih-policy-state">@(_vm.Enabled ? Texts["policy.enabled"] : Texts["policy.disabled"])</p>
-        }
-    </AiCard>
-
-    <form class="aih-policy-form" @onsubmit="() => _vm.SaveAsync()" @onsubmit:preventDefault>
-        <AiCard Title="@Texts["policy.settings"]">
-            <div class="aih-field">
-                <label>
-                    <input type="checkbox" data-testid="aih-enabled" @bind="_vm.Enabled" disabled="@_vm.Busy" />
-                    @Texts["policy.enable"]
-                </label>
-            </div>
-
-            <fieldset class="aih-providers">
-                <legend>@Texts["policy.providers"]</legend>
-                @foreach (var provider in _providers)
-                {
-                    var id = provider;
-                    <label>
-                        <input type="checkbox" checked="@_vm.AllowedProviders.Contains(id)" disabled="@_vm.Busy"
-                               @onchange="e => _vm.ToggleProvider(id, e.Value is true)" />
-                        @(id == ViewOptions.LocalProviderId ? Texts["policy.local"] : id)
-                    </label>
-                }
-                @if (ViewOptions.LocalProviderId is not null && _providers.Contains(ViewOptions.LocalProviderId))
-                {
-                    <p class="aih-hint">@Texts["policy.localHelper"]</p>
-                }
-            </fieldset>
-
-            <div class="aih-field" data-testid="aih-mcp-field">
-                <label>
-                    <input type="checkbox" data-testid="aih-allow-mcp" @bind="_vm.AllowExternalMcp" disabled="@_vm.Busy" aria-describedby="aih-mcp-warning" />
-                    @Texts["policy.mcp"]
-                </label>
-                <p id="aih-mcp-warning" class="aih-hint aih-warning" data-testid="aih-mcp-warning">@Texts["policy.mcp.warning"]</p>
-            </div>
-        </AiCard>
-
-        <AiCard Title="@Texts["policy.rights"]">
-            <p class="aih-alert aih-alert--info" role="note">@Texts["policy.rights.note"]</p>
-            <div class="aih-table-wrap" tabindex="0" role="region" aria-label="@Texts["policy.rights.region"]">
-                <table class="aih-table aih-rights-grid" data-testid="aih-rights-grid">
-                    <caption class="aih-visually-hidden">@Texts["policy.rights.caption"]</caption>
-                    <thead>
-                        <tr>
-                            <th scope="col">@Texts["policy.rights.family"]</th>
-                            @foreach (var level in _vm.VisibleLevels)
-                            {
-                                <th scope="col">@Texts[AiStatePresentation.LevelKey(level)]</th>
-                            }
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @foreach (var family in _vm.Families)
-                        {
-                            <tr>
-                                <th scope="row">@Texts.TextOr($"family.{family}", family)</th>
-                                @foreach (var level in _vm.VisibleLevels)
-                                {
-                                    var rule = family;
-                                    var policyLevel = level;
-                                    <td>
-                                        @if (_vm.Rules.Any(item => item.Family == rule && item.Level == policyLevel))
-                                        {
-                                            <fieldset class="aih-cell">
-                                                <legend class="aih-visually-hidden">@Texts.TextOr($"family.{family}", family), @Texts[AiStatePresentation.LevelKey(level)]</legend>
-                                                @foreach (var decision in AiPolicyViewModel.Decisions)
-                                                {
-                                                    var choice = decision;
-                                                    <label class="aih-cell-option">
-                                                        <input type="radio" name="aih-rule-@family-@level" value="@decision"
-                                                               disabled="@(_vm.Busy || !AiPolicyViewModel.CanSetDecision(level, decision))"
-                                                               checked="@(_vm.DecisionOf(family, level) == decision)"
-                                                               @onchange="() => _vm.SetDecision(rule, policyLevel, choice)" />
-                                                        @Texts[AiStatePresentation.DecisionKey(decision)]
-                                                    </label>
-                                                }
-                                                @if (AiPolicyViewModel.IsAlwaysConfirmed(level))
-                                                {
-                                                    <span class="aih-hint">@Texts["policy.rights.alwaysConfirmed"]</span>
-                                                }
-                                            </fieldset>
-                                        }
-                                        else
-                                        {
-                                            <span class="aih-hint">@Texts["policy.rights.notAvailable"]</span>
-                                        }
-                                    </td>
-                                }
-                            </tr>
-                        }
-                    </tbody>
-                </table>
-            </div>
-        </AiCard>
-
-        <div class="aih-actions">
-            <button type="submit" class="aih-button aih-button--primary" disabled="@_vm.Busy" data-testid="aih-policy-save">@Texts["policy.save"]</button>
+    else if (_vm.Forbidden)
+    {
+        <div class="aih-box aih-box-note" role="status" data-testid="aih-policy-forbidden">
+            <p>@Texts["policy.forbidden"]</p>
         </div>
-    </form>
-
-    <AiCard Title="@Texts["policy.mcpConnections"]">
-        <p class="aih-hint">@Texts["mcp.readOnly"]</p>
-        <McpConnectionsList Vm="_mcp" />
-    </AiCard>
-
-    <AiCard Title="@Texts["policy.actions"]">
-        <div class="aih-field aih-audit-filter">
-            <label for="aih-audit-mode">@Texts["policy.audit.mode"]</label>
-            <select id="aih-audit-mode" data-testid="aih-audit-mode" value="@(_vm.AuditMode ?? string.Empty)" disabled="@_vm.Busy"
-                    @onchange="e => _vm.SetAuditModeAsync(string.IsNullOrEmpty(e.Value?.ToString()) ? null : e.Value?.ToString())">
-                <option value="">@Texts["policy.audit.allModes"]</option>
-                <option value="@AiNames.AccessModes.ApiKey">@Texts["mcp.mode.apiKey"]</option>
-                <option value="@AiNames.AccessModes.Mcp">@Texts["mcp.mode.mcp"]</option>
-            </select>
+    }
+    else if (_vm.LoadError is { } loadError)
+    {
+        <div class="aih-box aih-box-note" role="alert" data-testid="aih-policy-load-error">
+            <p class="aih-error">@loadError</p>
+            <button type="button" class="aih-button aih-button--secondary" data-testid="aih-policy-retry" @onclick="LoadAsync">@Texts["common.retry"]</button>
         </div>
-        <div class="aih-field aih-check-row">
-            <input id="aih-audit-findings" type="checkbox" data-testid="aih-audit-findings" checked="@_vm.AuditFindingsOnly" disabled="@_vm.Busy"
-                   @onchange="e => _vm.SetAuditFindingsOnlyAsync(e.Value is true)" />
-            <label for="aih-audit-findings">@Texts["policy.audit.findingsOnly"]</label>
+    }
+    else
+    {
+        @* The regions are always in the page, so what comes in is announced; empty, they take no place. *@
+        <p class="aih-notice" role="status" data-testid="aih-policy-suspended">@SuspendedNotice</p>
+        <p class="aih-done" role="status" data-testid="aih-page-message">@(_vm.Message is { IsError: false } done ? done.Text : null)</p>
+        <p class="aih-done aih-done--error" role="alert" data-testid="aih-policy-error">@(_vm.Message is { IsError: true } failed ? failed.Text : null)</p>
+        <p class="aih-visually-hidden" role="status" data-testid="aih-policy-dirty">@(_vm.IsDirty ? Texts["policy.dirty"] : null)</p>
+
+        <AiTabs Label="@Texts["policy.tabs.label"]" IdPrefix="@_idPrefix" Items="Tabs" SelectedId="@_tab" SelectedIdChanged="SelectTab" />
+
+        <div role="tabpanel" id="@($"{_idPrefix}-panel-{_rightsTab}")" aria-labelledby="@($"{_idPrefix}-tab-{_rightsTab}")" hidden="@(_tab != _rightsTab)">
+            <div class="aih-cols">
+                <div class="aih-main"><AiRightsTab Vm="_vm" /></div>
+                <aside class="aih-help" aria-label="@Texts["help.label"]"><AiRightsHelp /></aside>
+            </div>
+        </div>
+        <div role="tabpanel" id="@($"{_idPrefix}-panel-{_accessTab}")" aria-labelledby="@($"{_idPrefix}-tab-{_accessTab}")" hidden="@(_tab != _accessTab)">
+            <div class="aih-cols">
+                <div class="aih-main"><AiAccessTab Vm="_vm" McpConnections="_mcp" /></div>
+                <aside class="aih-help" aria-label="@Texts["help.label"]"><AiAccessHelp /></aside>
+            </div>
+        </div>
+        <div role="tabpanel" id="@($"{_idPrefix}-panel-{_activityTab}")" aria-labelledby="@($"{_idPrefix}-tab-{_activityTab}")" hidden="@(_tab != _activityTab)">
+            <AiActivityTab Vm="_vm" />
         </div>
 
-        @if (_vm.AuditError is { } auditError)
+        @if (_vm.IsDirty)
         {
-            <p class="aih-alert aih-alert--error" role="alert">@auditError</p>
+            <AiPolicySaveBar Id="@_saveBarId" Vm="_vm" OnSave="SaveAsync" OnCancel="Cancel" OnReload="ReloadAsync" />
         }
-        else if (_vm.AuditRows.Count == 0 && _vm.AuditPage == 1 && _vm.AuditTotal == 0)
-        {
-            <p class="aih-hint">@Texts["policy.audit.empty"]</p>
-        }
-        else
-        {
-            <div class="aih-table-wrap" tabindex="0" role="region" aria-label="@Texts["policy.audit.region"]">
-                <table class="aih-table" data-testid="aih-audit">
-                    <caption class="aih-visually-hidden">@Texts["policy.audit.caption"]</caption>
-                    <thead>
-                        <tr>
-                            <th scope="col">@Texts["policy.audit.date"]</th>
-                            <th scope="col">@Texts["policy.audit.member"]</th>
-                            <th scope="col">@Texts["policy.audit.mode"]</th>
-                            <th scope="col">@Texts["policy.audit.declaredClient"]</th>
-                            <th scope="col">@Texts["policy.audit.providerModel"]</th>
-                            <th scope="col">@Texts["policy.audit.capability"]</th>
-                            <th scope="col">@Texts["policy.audit.decision"]</th>
-                            <th scope="col">@Texts["policy.audit.status"]</th>
-                            <th scope="col">@Texts["policy.audit.summary"]</th>
-                            <th scope="col">@Texts["policy.audit.findings"]</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @foreach (var item in _vm.AuditRows)
-                        {
-                            <tr @key="item.Id">
-                                <td>@AiViewHelpers.FormatDateTime(item.CreatedAt)</td>
-                                <td title="@item.UserId">@item.UserId.ToString()[..8]</td>
-                                <td>@Texts[AiStatePresentation.McpModeKey(item.AccessMode)]</td>
-                                <td>@(item.DeclaredClientName ?? Texts["common.none"])</td>
-                                <td>@item.Provider · @item.ModelId</td>
-                                <td>@Texts.TextOr($"capability.{item.Capability}", item.Capability)</td>
-                                <td>@Texts[AiStatePresentation.DecisionKey(item.PolicyDecision)]</td>
-                                <td>
-                                    @if (AiStatePresentation.ActionStatusKey(item.Status) is { } statusKey)
-                                    {
-                                        <AiStatusPill Label="@Texts[statusKey]" Tone="@AiStatePresentation.ActionTone(item.Status)" />
-                                    }
-                                </td>
-                                <td>@(item.ResultSummary ?? item.ArgsSummary)</td>
-                                <td><AiReviewReport Items="item.Findings ?? []" /></td>
-                            </tr>
-                        }
-                    </tbody>
-                </table>
-            </div>
-            <AiPagination Page="_vm.AuditPage" PageSize="AiPolicyViewModel.AuditPageSize" TotalCount="_vm.AuditTotal" Busy="_vm.Busy"
-                          PageChanged="page => _vm.ChangeAuditPageAsync(page)" />
-        }
-    </AiCard>
-}
+    }
+</div>
 
 @code {
+    private const string _idPrefix = "aih-policy";
+    private const string _saveBarId = "aih-policy-savebar";
+    private const string _rightsTab = "rights";
+    private const string _accessTab = "access";
+    private const string _activityTab = "activity";
+
+    private static readonly Dictionary<string, string> _tabOfFragment = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["droits"] = _rightsTab,
+        ["acces"] = _accessTab,
+        ["activite"] = _activityTab,
+    };
+
+    private CancellationTokenSource _lifetime = new();
     private AiPolicyViewModel _vm = null!;
     private AiMcpConnectionsViewModel _mcp = null!;
-    private IReadOnlyList<string> _providers = [];
+    private string _tab = _rightsTab;
+    private bool _focusTab;
+    private bool _barShown;
     private Guid? _loaded;
+    private IJSObjectReference? _focus;
 
     [Inject]
     private IAiHarnessClient Client { get; set; } = default!;
@@ -236,19 +88,49 @@ else
     private IAiTexts Texts { get; set; } = default!;
 
     [Inject]
+    private IAiWebHost Host { get; set; } = default!;
+
+    [Inject]
     private AiViewModelOptions ViewOptions { get; set; } = default!;
+
+    [Inject]
+    private NavigationManager Navigation { get; set; } = default!;
 
     /// <summary>The tenant whose policy is shown.</summary>
     [Parameter, EditorRequired]
     public Guid TenantId { get; set; }
 
-    protected override void OnInitialized()
+    /// <summary>The policy is read: the header shows the state, and the tabs are there.</summary>
+    private bool Ready => _vm is { Loading: false, Forbidden: false, LoadError: null };
+
+    private IReadOnlyList<AiTabItem> Tabs =>
+    [
+        new(_rightsTab, Texts["policy.tab.rights"], Texts["policy.tab.rights.desc"]),
+        new(_accessTab, Texts["policy.tab.access"], Texts["policy.tab.access.desc"]),
+        new(_activityTab, Texts["policy.tab.activity"], Texts["policy.tab.activity.desc"]),
+    ];
+
+    private string? SuspendedNotice => _vm.SuspendedAt is { } since
+        ? Texts.Format("policy.suspendedNotice", AiStatePresentation.RelativeDateTime(Texts, since, ViewOptions.Clock, timeWhenOlder: true))
+        : null;
+
+    private (string Key, AiTone Tone) State => _vm.AssistantState switch
     {
-        _vm = new AiPolicyViewModel(Client, Texts);
-        _mcp = new AiMcpConnectionsViewModel(Client, Texts, ViewOptions);
-        _vm.PropertyChanged += OnChanged;
-        _mcp.PropertyChanged += OnChanged;
-    }
+        AiAssistantState.Active => ("policy.state.active", AiTone.Success),
+        AiAssistantState.Suspended => ("policy.state.suspended", AiTone.Warning),
+        _ => ("policy.state.disabled", AiTone.Muted),
+    };
+
+    // One button for the two actions: it keeps the focus when its text changes.
+    private RenderFragment HeaderActions => @<div class="aih-head-state" data-testid="aih-policy-state">
+        <AiStateText Label="@Texts[State.Key]" Tone="@State.Tone" />
+        <button type="button" class="aih-button aih-button--secondary" aria-disabled="@(_vm.Busy ? "true" : null)"
+                data-testid="@(_vm.IsSuspended ? "aih-resume" : "aih-suspend")" @onclick="ToggleSuspensionAsync">
+            @Texts[_vm.IsSuspended ? "policy.resume" : "policy.suspend"]
+        </button>
+    </div>;
+
+    protected override void OnInitialized() => _tab = AiViewHelpers.TabFromFragment(Navigation.Uri, _tabOfFragment, _rightsTab);
 
     protected override async Task OnParametersSetAsync()
     {
@@ -257,18 +139,130 @@ else
             return;
         }
 
+        // Nothing of a tenant is kept for the next one: its policy, its log and the names of its members leave with the view models.
+        Close();
         _loaded = TenantId;
-        await _vm.LoadAsync(TenantId);
-        await _mcp.LoadAsync(TenantId);
-        var providers = await Client.ListProvidersAsync();
-        _providers = providers.IsSuccess ? (providers.Value ?? []).Select(item => item.Provider).ToList() : [];
+        _lifetime = new CancellationTokenSource();
+        _vm = new AiPolicyViewModel(Client, Texts, Host.ListMemberNamesAsync);
+        _mcp = new AiMcpConnectionsViewModel(Client, Texts, ViewOptions);
+        _vm.PropertyChanged += OnChanged;
+        await LoadAsync();
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        var bar = Ready && _vm.IsDirty;
+        var appeared = bar && !_barShown;
+        _barShown = bar;
+        if (_focusTab)
+        {
+            _focusTab = false;
+            await (await FocusModuleAsync()).InvokeVoidAsync("focusId", $"{_idPrefix}-tab-{_tab}", null, true);
+        }
+        else if (appeared)
+        {
+            await (await FocusModuleAsync()).InvokeVoidAsync("keepFocusAbove", _saveBarId);
+        }
+    }
+
+    private async Task<IJSObjectReference> FocusModuleAsync() =>
+        _focus ??= await Js.InvokeAsync<IJSObjectReference>("import", "./_content/Dif.Common.AiHarness.Web/js/aih-focus.js");
+
+    /// <summary>Reads the policy, then the three other sources at the same time: a failure or a slow answer of one leaves the rest usable.</summary>
+    private Task LoadAsync() => RunAsync(async ct =>
+    {
+        var (vm, mcp) = (_vm, _mcp);
+        await vm.LoadAsync(TenantId, ct);
+        if (vm is { Forbidden: false, LoadError: null })
+        {
+            await Task.WhenAll(vm.LoadAuditAsync(ct), vm.LoadProvidersAsync(ct), mcp.LoadAsync(TenantId, ct));
+        }
+    });
+
+    private Task ToggleSuspensionAsync() => RunAsync(async ct =>
+    {
+        var before = _vm.AssistantState;
+        await (_vm.IsSuspended ? _vm.ResumeAsync(ct) : _vm.SuspendAsync(ct));
+        if (_vm.AssistantState != before)
+        {
+            await RefreshConnectionsAsync(ct);
+        }
+    });
+
+    private Task SaveAsync() => RunAsync(async ct =>
+    {
+        await _vm.SaveAsync(ct);
+        LeaveSaveBar();
+        if (_vm.SaveError is null)
+        {
+            await RefreshConnectionsAsync(ct);
+        }
+    });
+
+    private void Cancel()
+    {
+        _vm.Cancel();
+        LeaveSaveBar();
+    }
+
+    private Task ReloadAsync() => RunAsync(async ct =>
+    {
+        await _vm.ReloadAsync(ct);
+        LeaveSaveBar();
+    });
+
+    /// <summary>The state of a connection follows the policy.</summary>
+    private Task RefreshConnectionsAsync(CancellationToken ct) => _mcp.ChangePageAsync(_mcp.PageNumber, ct);
+
+    /// <summary>The save bar left with the button that had the focus: the focus goes to the open tab.</summary>
+    private void LeaveSaveBar() => _focusTab = Ready && !_vm.IsDirty;
+
+    private void SelectTab(string tab)
+    {
+        _tab = tab;
+        _vm.ClearMessage();
+    }
+
+    /// <summary>Runs a call that stops with the page.</summary>
+    private async Task RunAsync(Func<CancellationToken, Task> call)
+    {
+        var lifetime = _lifetime;
+        try
+        {
+            await call(lifetime.Token);
+        }
+        catch (OperationCanceledException) when (lifetime.IsCancellationRequested)
+        {
+            // The page, or the tenant, was left while the call ran.
+        }
     }
 
     private void OnChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs args) => _ = InvokeAsync(StateHasChanged);
 
-    public void Dispose()
+    private void Close()
     {
-        _vm.PropertyChanged -= OnChanged;
-        _mcp.PropertyChanged -= OnChanged;
+        if (_vm is not null)
+        {
+            _vm.PropertyChanged -= OnChanged;
+        }
+
+        _lifetime.Cancel();
+        _lifetime.Dispose();
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        Close();
+        try
+        {
+            if (_focus is not null)
+            {
+                await _focus.DisposeAsync();
+            }
+        }
+        catch (JSDisconnectedException)
+        {
+            // The circuit is gone, and the module with it.
+        }
     }
 }

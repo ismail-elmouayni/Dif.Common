@@ -189,58 +189,27 @@
   <data name="mcp.revoke" xml:space="preserve"><value>Révoquer</value></data>
   <data name="mcp.revoke.confirm" xml:space="preserve"><value>Révoquer cette connexion ? Son prochain appel sera refusé.</value></data>
   <data name="mcp.revoke.error" xml:space="preserve"><value>La connexion n'a pas pu être révoquée.</value></data>
-  <data name="mcp.readOnly" xml:space="preserve"><value>Lecture seule. Les droits de chaque connexion sont ceux accordés par son membre, qui peut la révoquer depuis son compte.</value></data>
-  <data name="policy.title" xml:space="preserve"><value>Politique IA de l'organisation</value></data>
-  <data name="policy.subtitle" xml:space="preserve"><value>Ce que l'assistant peut lire et faire dans cette organisation. Rien n'est autorisé par défaut, pas même la lecture.</value></data>
+  <data name="policy.title" xml:space="preserve"><value>Administration de l'IA</value></data>
   <data name="policy.loading" xml:space="preserve"><value>Chargement de la politique IA…</value></data>
   <data name="policy.forbidden" xml:space="preserve"><value>Seul le propriétaire de l'organisation peut gérer la politique IA. Demandez-lui de l'ajuster.</value></data>
   <data name="policy.loadError" xml:space="preserve"><value>La politique IA n'a pas pu être chargée.</value></data>
-  <data name="policy.activation" xml:space="preserve"><value>Activation</value></data>
-  <data name="policy.suspendedSince" xml:space="preserve"><value>Suspendu depuis le {0}. Les nouvelles actions IA sont arrêtées.</value></data>
-  <data name="policy.enabled" xml:space="preserve"><value>Activé pour cette organisation.</value></data>
-  <data name="policy.disabled" xml:space="preserve"><value>Désactivé pour cette organisation.</value></data>
-  <data name="policy.resume" xml:space="preserve"><value>Reprendre l'assistant</value></data>
-  <data name="policy.suspend" xml:space="preserve"><value>Suspendre immédiatement</value></data>
+  <data name="policy.resume" xml:space="preserve"><value>Reprendre</value></data>
+  <data name="policy.suspend" xml:space="preserve"><value>Suspendre</value></data>
   <data name="policy.resumed" xml:space="preserve"><value>L'assistant est repris pour cette organisation.</value></data>
-  <data name="policy.suspended" xml:space="preserve"><value>L'assistant est suspendu : les nouvelles actions IA sont arrêtées. Les actions déjà exécutées ne sont pas annulées.</value></data>
   <data name="policy.stateError" xml:space="preserve"><value>Le changement d'état n'a pas pu être fait.</value></data>
-  <data name="policy.settings" xml:space="preserve"><value>Réglages</value></data>
-  <data name="policy.enable" xml:space="preserve"><value>Assistant activé pour cette organisation</value></data>
   <data name="policy.providers" xml:space="preserve"><value>Fournisseurs autorisés</value></data>
   <data name="policy.local" xml:space="preserve"><value>Assistant local (sans clé)</value></data>
-  <data name="policy.localHelper" xml:space="preserve"><value>L'assistant local ne demande aucune clé. Il n'est proposé que si la plateforme l'offre sur cet environnement.</value></data>
-  <data name="policy.mcp" xml:space="preserve"><value>Autoriser les clients IA externes (MCP)</value></data>
-  <data name="policy.mcp.warning" xml:space="preserve"><value>Un client IA externe lit les données autorisées au nom de son membre et peut transmettre ces données à son propre fournisseur.</value></data>
-  <data name="policy.rights" xml:space="preserve"><value>Droits par famille et niveau d'action</value></data>
-  <data name="policy.rights.note" xml:space="preserve"><value>Chaque droit est le minimum entre cette politique et les droits du membre. Les niveaux Validation et Transmission exigent toujours une confirmation humaine.</value></data>
-  <data name="policy.rights.region" xml:space="preserve"><value>Grille des droits, défilable</value></data>
-  <data name="policy.rights.caption" xml:space="preserve"><value>Droits de l'assistant par famille et niveau d'action</value></data>
-  <data name="policy.rights.family" xml:space="preserve"><value>Famille</value></data>
-  <data name="policy.rights.alwaysConfirmed" xml:space="preserve"><value>Confirmation humaine toujours requise.</value></data>
-  <data name="policy.rights.notAvailable" xml:space="preserve"><value>Non disponible</value></data>
-  <data name="policy.save" xml:space="preserve"><value>Enregistrer la politique</value></data>
+  <data name="policy.localHelper" xml:space="preserve"><value>Aucune clé demandée. Proposé seulement si la plateforme l'offre sur cet environnement.</value></data>
+  <data name="policy.mcp.warning" xml:space="preserve"><value>Les données lues peuvent être transmises au fournisseur du client.</value></data>
+  <data name="policy.save" xml:space="preserve"><value>Enregistrer</value></data>
   <data name="policy.saved" xml:space="preserve"><value>Politique IA enregistrée.</value></data>
   <data name="policy.saveError" xml:space="preserve"><value>La politique n'a pas pu être enregistrée. Vérifiez les droits sélectionnés.</value></data>
-  <data name="policy.mcpConnections" xml:space="preserve"><value>Connexions MCP de l'organisation</value></data>
-  <data name="policy.actions" xml:space="preserve"><value>Actions IA de l'organisation</value></data>
   <data name="policy.audit.mode" xml:space="preserve"><value>Mode</value></data>
-  <data name="policy.audit.allModes" xml:space="preserve"><value>Tous les modes</value></data>
   <data name="policy.audit.findingsOnly" xml:space="preserve"><value>Avec incohérence</value></data>
   <data name="policy.audit.loading" xml:space="preserve"><value>Chargement de l'audit…</value></data>
   <data name="policy.audit.empty" xml:space="preserve"><value>Aucune action IA enregistrée pour cette organisation.</value></data>
-  <data name="policy.audit.caption" xml:space="preserve"><value>Audit des actions IA, plus récentes d'abord</value></data>
-  <data name="policy.audit.region" xml:space="preserve"><value>Audit des actions IA, défilable</value></data>
   <data name="policy.audit.error" xml:space="preserve"><value>L'audit des actions IA n'a pas pu être chargé.</value></data>
-  <data name="policy.audit.date" xml:space="preserve"><value>Date</value></data>
-  <data name="policy.audit.member" xml:space="preserve"><value>Membre</value></data>
-  <data name="policy.audit.declaredClient" xml:space="preserve"><value>Client déclaré</value></data>
-  <data name="policy.audit.providerModel" xml:space="preserve"><value>Fournisseur et modèle</value></data>
-  <data name="policy.audit.capability" xml:space="preserve"><value>Capacité</value></data>
-  <data name="policy.audit.decision" xml:space="preserve"><value>Décision</value></data>
-  <data name="policy.audit.status" xml:space="preserve"><value>Statut</value></data>
   <data name="policy.audit.summary" xml:space="preserve"><value>Résumé</value></data>
-  <data name="policy.audit.findings" xml:space="preserve"><value>Incohérences</value></data>
-  <data name="policy.audit.none" xml:space="preserve"><value>Aucun</value></data>
   <data name="level.read" xml:space="preserve"><value>Lecture</value></data>
   <data name="level.notify" xml:space="preserve"><value>Notification</value></data>
   <data name="level.propose" xml:space="preserve"><value>Proposition</value></data>
@@ -377,7 +346,7 @@
     <value>Le service IA est indisponible. Aucun changement n'a été fait.</value>
   </data>
   <data name="policy.dirty" xml:space="preserve">
-    <value>Modifications non enregistrées.</value>
+    <value>Modifications non enregistrées</value>
   </data>
   <data name="chat.model.version" xml:space="preserve">
     <value>{0}, version {1}</value>
@@ -504,4 +473,68 @@
   <data name="mcp.access.read" xml:space="preserve"><value>lecture seule</value></data>
   <data name="mcp.access.readWrite" xml:space="preserve"><value>lecture et modification</value></data>
   <data name="mcp.lastUsed" xml:space="preserve"><value>utilisée {0}</value></data>
+  <data name="policy.cancel" xml:space="preserve"><value>Annuler</value></data>
+  <data name="policy.reload" xml:space="preserve"><value>Recharger</value></data>
+  <data name="policy.reloaded" xml:space="preserve"><value>La politique est à jour. Vos modifications ont été abandonnées.</value></data>
+  <data name="policy.state.active" xml:space="preserve"><value>Assistant actif</value></data>
+  <data name="policy.state.disabled" xml:space="preserve"><value>Assistant désactivé</value></data>
+  <data name="policy.state.suspended" xml:space="preserve"><value>Assistant suspendu</value></data>
+  <data name="policy.suspendedNotice" xml:space="preserve"><value>L'assistant est suspendu depuis {0}. Les nouvelles actions sont arrêtées, celles déjà exécutées ne sont pas annulées.</value></data>
+  <data name="policy.tabs.label" xml:space="preserve"><value>Administration de l'IA</value></data>
+  <data name="policy.tab.rights" xml:space="preserve"><value>Droits</value></data>
+  <data name="policy.tab.rights.desc" xml:space="preserve"><value>Ce que l'IA peut faire</value></data>
+  <data name="policy.tab.access" xml:space="preserve"><value>Accès</value></data>
+  <data name="policy.tab.access.desc" xml:space="preserve"><value>Fournisseurs et clients autorisés</value></data>
+  <data name="policy.tab.activity" xml:space="preserve"><value>Activité</value></data>
+  <data name="policy.tab.activity.desc" xml:space="preserve"><value>Ce que l'IA a fait</value></data>
+  <data name="policy.group.consult" xml:space="preserve"><value>Consulter</value></data>
+  <data name="policy.group.consult.desc" xml:space="preserve"><value>L'IA lit les données pour répondre.</value></data>
+  <data name="policy.group.prepare" xml:space="preserve"><value>Préparer</value></data>
+  <data name="policy.group.prepare.desc" xml:space="preserve"><value>Rien n'est définitif : vous gardez la main.</value></data>
+  <data name="policy.group.validate" xml:space="preserve"><value>Valider et transmettre</value></data>
+  <data name="policy.group.validate.desc" xml:space="preserve"><value>Une personne confirme toujours.</value></data>
+  <data name="policy.col.allowed" xml:space="preserve"><value>Autorisé</value></data>
+  <data name="policy.col.confirm" xml:space="preserve"><value>Avec confirmation</value></data>
+  <data name="policy.right.aria" xml:space="preserve"><value>{0}, {1}, {2}</value></data>
+  <data name="policy.help.rights.title" xml:space="preserve"><value>Deux cases par action</value></data>
+  <data name="policy.help.rights.none.term" xml:space="preserve"><value>Aucune case</value></data>
+  <data name="policy.help.rights.none" xml:space="preserve"><value> : l'IA ne peut pas le faire.</value></data>
+  <data name="policy.help.rights.allowed" xml:space="preserve"><value> : elle le fait sans demander.</value></data>
+  <data name="policy.help.rights.confirm" xml:space="preserve"><value> : elle demande l'accord du membre à chaque fois.</value></data>
+  <data name="policy.help.members.title" xml:space="preserve"><value>Droits des membres</value></data>
+  <data name="policy.help.members.text" xml:space="preserve"><value>L'IA n'a jamais plus de droits que le membre qui l'utilise. Le réglage le plus strict s'applique.</value></data>
+  <data name="policy.help.confirmation.title" xml:space="preserve"><value>Confirmation obligatoire</value></data>
+  <data name="policy.help.confirmation.text" xml:space="preserve"><value>Valider et transmettre engagent l'organisation. Une personne doit toujours confirmer.</value></data>
+  <data name="policy.help.defaults.title" xml:space="preserve"><value>Réglage de départ</value></data>
+  <data name="policy.help.defaults.text" xml:space="preserve"><value>Rien n'est autorisé par défaut, pas même la lecture.</value></data>
+  <data name="policy.enabled.title" xml:space="preserve"><value>Assistant activé</value></data>
+  <data name="policy.enabled.desc" xml:space="preserve"><value>Ouvre l'IA aux membres de l'organisation</value></data>
+  <data name="policy.providers.desc" xml:space="preserve"><value>Chaque membre utilise sa propre clé.</value></data>
+  <data name="policy.mcp.box" xml:space="preserve"><value>Clients IA externes (MCP)</value></data>
+  <data name="policy.help.access.title" xml:space="preserve"><value>Clé API ou client externe</value></data>
+  <data name="policy.help.access.text" xml:space="preserve"><value>Avec une clé API, le membre utilise l'assistant intégré à {0}. Avec MCP, il interroge {0} depuis son propre client IA.</value></data>
+  <data name="policy.help.revoke.title" xml:space="preserve"><value>Révoquer une connexion</value></data>
+  <data name="policy.help.revoke.text" xml:space="preserve"><value>Le membre révoque sa connexion depuis son compte. Pour fermer l'accès à tous, désactivez les clients externes.</value></data>
+  <data name="policy.help.disable.title" xml:space="preserve"><value>Désactiver ou suspendre</value></data>
+  <data name="policy.help.disable.text" xml:space="preserve"><value>Suspendre arrête l'IA tout de suite et garde vos réglages. Désactiver est un réglage, appliqué à l'enregistrement.</value></data>
+  <data name="policy.audit.title" xml:space="preserve"><value>Actions de l'IA</value></data>
+  <data name="policy.audit.all" xml:space="preserve"><value>Tous</value></data>
+  <data name="policy.audit.line" xml:space="preserve"><value>{0}, {1}</value></data>
+  <data name="policy.audit.filteredEmpty" xml:space="preserve"><value>Aucune action ne correspond à ces filtres.</value></data>
+  <data name="policy.audit.client" xml:space="preserve"><value>Client ou modèle</value></data>
+  <data name="policy.audit.rule" xml:space="preserve"><value>Règle appliquée</value></data>
+  <data name="policy.audit.ruleOf" xml:space="preserve"><value>{0} ({1})</value></data>
+  <data name="policy.audit.finding.one" xml:space="preserve"><value>1 incohérence</value></data>
+  <data name="policy.audit.finding.many" xml:space="preserve"><value>{0} incohérences</value></data>
+  <data name="policy.audit.reason.ai_disabled" xml:space="preserve"><value>L'assistant était désactivé.</value></data>
+  <data name="policy.audit.reason.ai_suspended" xml:space="preserve"><value>L'assistant était suspendu.</value></data>
+  <data name="policy.audit.reason.provider_not_allowed" xml:space="preserve"><value>Le fournisseur n'était pas autorisé.</value></data>
+  <data name="policy.audit.reason.mcp_not_allowed" xml:space="preserve"><value>Les clients IA externes n'étaient pas autorisés.</value></data>
+  <data name="policy.audit.reason.scope_missing" xml:space="preserve"><value>La connexion du client ne donne pas ce droit.</value></data>
+  <data name="policy.audit.reason.forbidden_by_policy" xml:space="preserve"><value>Interdit par la politique IA.</value></data>
+  <data name="policy.audit.reason.insufficient_right" xml:space="preserve"><value>Le membre n'a pas ce droit.</value></data>
+  <data name="policy.audit.reason.user_declined" xml:space="preserve"><value>Le membre a refusé.</value></data>
+  <data name="policy.audit.reason.expired" xml:space="preserve"><value>La confirmation a expiré. Rien n'a été exécuté.</value></data>
+  <data name="policy.audit.reason.data_changed" xml:space="preserve"><value>Les données ont changé avant la confirmation. Rien n'a été exécuté.</value></data>
+  <data name="mcp.loadError.tenant" xml:space="preserve"><value>Les connexions n'ont pas pu être chargées. Réessayez plus tard.</value></data>
 </root>

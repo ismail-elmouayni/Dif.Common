@@ -1,11 +1,14 @@
 @* A white box of a page: a title, an optional sentence, then rows that touch its edges. *@
 <section class="aih-box" aria-labelledby="@TitleId">
-    <header class="aih-box-head">
-        <h2 id="@TitleId">@Title</h2>
-        @if (Lead is not null)
-        {
-            <p class="aih-small">@Lead</p>
-        }
+    <header class="@(Columns is null ? "aih-box-head" : "aih-box-head aih-right-grid")">
+        <div>
+            <h2 id="@TitleId">@Title</h2>
+            @if (Lead is not null)
+            {
+                <p class="aih-small">@Lead</p>
+            }
+        </div>
+        @Columns
     </header>
     @ChildContent
 </section>
@@ -21,6 +24,10 @@
     /// <summary>One sentence under the title.</summary>
     [Parameter]
     public string? Lead { get; set; }
+
+    /// <summary>The titles of the columns of the rows, on the line of the title. The head then has the columns of <c>aih-right-grid</c>.</summary>
+    [Parameter]
+    public RenderFragment? Columns { get; set; }
 
     [Parameter]
     public RenderFragment? ChildContent { get; set; }

@@ -1,0 +1,15 @@
+@* The help of the access: the two ways in, how a connection ends, and the difference between disabling and suspending. *@
+<div class="aih-help-top">
+    <h2>@Texts["policy.help.access.title"]</h2>
+    <p>@Texts.Format("policy.help.access.text", Options.ProductName)</p>
+</div>
+<AiHelpFold Title="@Texts["policy.help.revoke.title"]" TestId="aih-help-revoke"><p>@Texts["policy.help.revoke.text"]</p></AiHelpFold>
+<AiHelpFold Title="@Texts["policy.help.disable.title"]" TestId="aih-help-disable"><p>@Texts["policy.help.disable.text"]</p></AiHelpFold>
+
+@code {
+    [Inject]
+    private IAiTexts Texts { get; set; } = default!;
+
+    [Inject]
+    private AiHarnessWebOptions Options { get; set; } = default!;
+}

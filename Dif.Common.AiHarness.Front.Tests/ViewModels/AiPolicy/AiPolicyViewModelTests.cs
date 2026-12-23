@@ -4,27 +4,26 @@ using Dif.Common.AiHarness.Front.Tests.ViewModels.Support;
 
 namespace Dif.Common.AiHarness.Front.Tests.ViewModels.AiPolicy;
 
-/// <summary>The tenant policy form: the grid rules, the always-confirmed levels, the dirty state, the save and its conflict, suspension, and the action log.</summary>
+/// <summary>
+/// The tenant policy: the two choices of a right and the always-confirmed levels, the changes compared with the saved policy, the save and its
+/// conflict, suspend and resume beside unsaved changes, and the action log with its filters and the names of the members.
+/// </summary>
 public sealed class AiPolicyViewModelTests
 {
+    private const string _banking = AiPolicyFixture.Banking;
+
     private readonly AiPolicyFixture _fixture = new();
 
     [Fact]
-    public async Task LoadAsync_WhenAdministrator_ShouldExposeRulesProvidersAndFirstAuditPage()
+    public async Task LoadAsync_WhenAdministrator_ShouldGroupTheRightsThatExist_AC4_1()
     {
-        var scenario = _fixture.CreatePolicy()
-            .WithPolicy(AiPolicyFixture.DefaultPolicy())
-            .WithAudit(1, AiPolicyFixture.AuditRow());
-
-        await scenario.ActAsync(policy => policy.LoadAsync(AiTestData.Tenant));
+        var scenario = await _fixture.CreatePolicy().WithPolicy(AiPolicyFixture.DefaultPolicy()).LoadedAsync();
 
         Assert.Multiple(
-            () => Assert.Equal(new[] { AiPolicyFixture.Banking }, scenario.Policy.Families.ToArray()),
-            () => Assert.Equal(new[] { "Read", "Validate", "Transmit" }, scenario.Policy.VisibleLevels.ToArray()),
-            () => Assert.Equal("Allowed", scenario.Policy.DecisionOf(AiPolicyFixture.Banking, "Read")),
-            () => Assert.Equal(new[] { "Anthropic" }, scenario.Policy.AllowedProviders.ToArray()),
-            () => Assert.Single(scenario.Policy.AuditRows),
-            () => Assert.Equal(1, scenario.Policy.AuditPageCount),
+            () => Assert.Equal([AiRightGroupKind.Consult, AiRightGroupKind.Validate], scenario.Policy.RightGroups.Select(group => group.Kind)),
+            () => Assert.Equal(["Validate", "Transmit"], scenario.Policy.RightGroups[1].Rules.Select(rule => rule.Level)),
+            () => Assert.Equal(["Anthropic"], scenario.Policy.AllowedProviders),
+            () => Assert.Equal(AiAssistantState.Active, scenario.Policy.AssistantState),
             () => Assert.False(scenario.Policy.IsDirty),
             () => Assert.False(scenario.Policy.Forbidden));
     }
@@ -32,9 +31,7 @@ public sealed class AiPolicyViewModelTests
     [Fact]
     public async Task LoadAsync_WhenNotAdministrator_ShouldFlagForbiddenWithoutLoadError()
     {
-        var scenario = _fixture.CreatePolicy().WithPolicyForbidden();
-
-        await scenario.ActAsync(policy => policy.LoadAsync(AiTestData.Tenant));
+        var scenario = await _fixture.CreatePolicy().WithPolicyForbidden().LoadedAsync();
 
         Assert.Multiple(
             () => Assert.True(scenario.Policy.Forbidden),
@@ -45,9 +42,7 @@ public sealed class AiPolicyViewModelTests
     [Fact]
     public async Task LoadAsync_WhenUnreachable_ShouldReportUnavailable()
     {
-        var scenario = _fixture.CreatePolicy().WithPolicyNoAnswer();
-
-        await scenario.ActAsync(policy => policy.LoadAsync(AiTestData.Tenant));
+        var scenario = await _fixture.CreatePolicy().WithPolicyNoAnswer().LoadedAsync();
 
         Assert.Equal("policy.unavailable", scenario.Policy.LoadError);
     }
@@ -55,26 +50,74 @@ public sealed class AiPolicyViewModelTests
     [Fact]
     public async Task SetDecision_WhenAllowingAnAlwaysConfirmedLevel_ShouldBeRefused()
     {
-        var scenario = _fixture.CreatePolicy().WithPolicy(AiPolicyFixture.DefaultPolicy());
-        await scenario.ActAsync(policy => policy.LoadAsync(AiTestData.Tenant));
+        var scenario = await _fixture.CreatePolicy().WithPolicy(AiPolicyFixture.DefaultPolicy()).LoadedAsync();
 
-        scenario.Act(policy => policy.SetDecision(AiPolicyFixture.Banking, "Validate", "Allowed"));
+        scenario.Act(policy => policy.SetDecision(_banking, "Validate", "Allowed"));
 
         Assert.Multiple(
-            () => Assert.Equal("RequireConfirmation", scenario.Policy.DecisionOf(AiPolicyFixture.Banking, "Validate")),
+            () => Assert.Equal("RequireConfirmation", scenario.Policy.DecisionOf(_banking, "Validate")),
             () => Assert.False(scenario.Policy.IsDirty),
             () => Assert.False(AiPolicyViewModel.CanSetDecision("Transmit", "Allowed")));
     }
 
-    [Fact]
-    public async Task SetDecision_WhenChangedAndChangedBack_ShouldBeDirtyUntilTheSavedValueIsRestored()
+    [Theory]
+    [InlineData("Read", "Allowed")]
+    [InlineData("Notify", "RequireConfirmation")]
+    [InlineData("Propose", "RequireConfirmation")]
+    [InlineData("Prepare", "RequireConfirmation")]
+    [InlineData("Validate", "RequireConfirmation")]
+    [InlineData("Transmit", "RequireConfirmation")]
+    public async Task SetAllowed_WhenARightWasForbidden_ShouldAskForAConfirmationExceptToRead_AC4_4(string level, string expected)
     {
-        var scenario = _fixture.CreatePolicy().WithPolicy(AiPolicyFixture.DefaultPolicy());
-        await scenario.ActAsync(policy => policy.LoadAsync(AiTestData.Tenant));
+        var scenario = await _fixture.CreatePolicy()
+            .WithPolicy(AiTestData.Policy(true, null, [], AiTestData.Rule(_banking, level, "Forbidden")))
+            .LoadedAsync();
 
-        scenario.Act(policy => policy.SetDecision(AiPolicyFixture.Banking, "Read", "Forbidden"));
+        scenario.Act(policy => policy.SetAllowed(_banking, level, allowed: true));
+
+        Assert.Equal(expected, scenario.Policy.DecisionOf(_banking, level));
+    }
+
+    [Theory]
+    [InlineData("Read", true, "RequireConfirmation")]
+    [InlineData("Prepare", false, "Allowed")]
+    public async Task SetAllowed_WhenForbiddenThenAllowedAgain_ShouldTakeBackThePreviousChoice_AC4_4(string level, bool confirm, string expected)
+    {
+        var scenario = await _fixture.CreatePolicy()
+            .WithPolicy(AiTestData.Policy(true, null, [], AiTestData.Rule(_banking, level, "Forbidden")))
+            .LoadedAsync(policy => policy.SetAllowed(_banking, level, true), policy => policy.SetConfirmation(_banking, level, confirm));
+
+        scenario.Act(policy => policy.SetAllowed(_banking, level, false));
+        var forbidden = scenario.Policy.DecisionOf(_banking, level);
+        scenario.Act(policy => policy.SetAllowed(_banking, level, true));
+
+        Assert.Multiple(
+            () => Assert.Equal("Forbidden", forbidden),
+            () => Assert.Equal(expected, scenario.Policy.DecisionOf(_banking, level)));
+    }
+
+    [Theory]
+    [InlineData("Validate", "RequireConfirmation")]
+    [InlineData("Transmit", "Forbidden")]
+    public async Task SetConfirmation_WhenTheLevelIsLockedOrForbidden_ShouldChangeNothing_AC4_3(string level, string expected)
+    {
+        var scenario = await _fixture.CreatePolicy().WithPolicy(AiPolicyFixture.DefaultPolicy()).LoadedAsync();
+
+        scenario.Act(policy => policy.SetConfirmation(_banking, level, confirm: level == "Transmit"));
+
+        Assert.Multiple(
+            () => Assert.Equal(expected, scenario.Policy.DecisionOf(_banking, level)),
+            () => Assert.False(scenario.Policy.CanChooseConfirmation(_banking, level)));
+    }
+
+    [Fact]
+    public async Task IsDirty_WhenAChangeIsUndoneByHand_ShouldBeFalseAgain_AC3_2()
+    {
+        var scenario = await _fixture.CreatePolicy().WithPolicy(AiPolicyFixture.DefaultPolicy())
+            .LoadedAsync(policy => policy.SetAllowed(_banking, "Read", false), policy => policy.ToggleProvider("Anthropic", false));
         var dirty = scenario.Policy.IsDirty;
-        scenario.Act(policy => policy.SetDecision(AiPolicyFixture.Banking, "Read", "Allowed"));
+
+        scenario.Act(policy => policy.SetAllowed(_banking, "Read", true)).Act(policy => policy.ToggleProvider("Anthropic", true));
 
         Assert.Multiple(
             () => Assert.True(dirty),
@@ -82,85 +125,128 @@ public sealed class AiPolicyViewModelTests
     }
 
     [Fact]
-    public async Task ToggleProvider_WhenDisallowed_ShouldRemoveItAndBeDirty()
+    public async Task Cancel_WhenTheFormChanged_ShouldRestoreTheSavedValuesWithoutACall_AC3_3()
     {
-        var scenario = _fixture.CreatePolicy().WithPolicy(AiPolicyFixture.DefaultPolicy());
-        await scenario.ActAsync(policy => policy.LoadAsync(AiTestData.Tenant));
+        var scenario = await _fixture.CreatePolicy().WithPolicy(AiPolicyFixture.DefaultPolicy())
+            .LoadedAsync(policy => policy.Enabled = false, policy => policy.AllowExternalMcp = true, policy => policy.SetAllowed(_banking, "Read", false));
+        var calls = scenario.Requests.Count;
 
-        scenario.Act(policy => policy.ToggleProvider("Anthropic", allowed: false));
+        scenario.Act(policy => policy.Cancel());
 
         Assert.Multiple(
-            () => Assert.Empty(scenario.Policy.AllowedProviders),
-            () => Assert.True(scenario.Policy.IsDirty));
+            () => Assert.False(scenario.Policy.IsDirty),
+            () => Assert.True(scenario.Policy.Enabled),
+            () => Assert.False(scenario.Policy.AllowExternalMcp),
+            () => Assert.Equal("Allowed", scenario.Policy.DecisionOf(_banking, "Read")),
+            () => Assert.Equal(calls, scenario.Requests.Count));
     }
 
     [Fact]
-    public async Task SaveAsync_WhenAccepted_ShouldSendTheFormApplyTheSavedPolicyAndReportIt()
+    public async Task SaveAsync_WhenAccepted_ShouldSendTheWholePolicyAndReportIt_AC3_4_AC12_2()
     {
-        var scenario = _fixture.CreatePolicy()
-            .WithPolicy(AiPolicyFixture.DefaultPolicy())
-            .WithSaveAnswer(HttpStatusCode.OK, AiPolicyFixture.DefaultPolicy());
-        await scenario.ActAsync(policy => policy.LoadAsync(AiTestData.Tenant));
-        scenario.Act(policy => policy.Enabled = false);
+        // "Hidden" is a provider the platform no longer offers: the page does not show it, the save keeps it.
+        var saved = AiPolicyFixture.DefaultPolicy() with { AllowedProviders = ["Anthropic", "Hidden"] };
+        var scenario = await _fixture.CreatePolicy()
+            .WithPolicy(saved)
+            .WithSaveAnswer(HttpStatusCode.OK, saved with { Enabled = false })
+            .LoadedAsync(policy => policy.Enabled = false);
 
         await scenario.ActAsync(policy => policy.SaveAsync());
 
         Assert.Multiple(
-            () => Assert.Contains("\"enabled\":false", scenario.Requests.Single(request => request.Method == "PUT").Body!),
+            () => Assert.False(scenario.Sent.Enabled),
+            () => Assert.Equal(saved.AllowedProviders, scenario.Sent.AllowedProviders),
+            () => Assert.Equal(saved.Rules, scenario.Sent.Rules),
             () => Assert.Equal(("policy.saved", false), scenario.Policy.Message),
+            () => Assert.Equal(AiAssistantState.Disabled, scenario.Policy.AssistantState),
             () => Assert.False(scenario.Policy.IsDirty),
             () => Assert.False(scenario.Policy.Busy));
     }
 
     [Fact]
-    public async Task SaveAsync_WhenVersionConflict_ShouldReportTheConflictAsAnError()
+    public async Task SaveAsync_WhenTheFormChangesWhileItRuns_ShouldKeepTheLaterChangeUnsaved_AC3_2()
     {
-        var scenario = _fixture.CreatePolicy()
+        var gate = new TaskCompletionSource();
+        var scenario = await _fixture.CreatePolicy()
             .WithPolicy(AiPolicyFixture.DefaultPolicy())
-            .WithSaveAnswer(HttpStatusCode.Conflict, new { message = "Changé." });
-        await scenario.ActAsync(policy => policy.LoadAsync(AiTestData.Tenant));
-        scenario.Act(policy => policy.Enabled = false);
+            .WithSaveAnswerAfter(gate.Task, AiPolicyFixture.DefaultPolicy() with { Enabled = false })
+            .LoadedAsync(policy => policy.Enabled = false);
+
+        var save = scenario.Policy.SaveAsync();
+        scenario.Act(policy => policy.AllowExternalMcp = true);
+        gate.SetResult();
+        await save;
+
+        Assert.Multiple(
+            () => Assert.True(scenario.Policy.IsDirty),
+            () => Assert.True(scenario.Policy.AllowExternalMcp),
+            () => Assert.False(scenario.Policy.Enabled));
+    }
+
+    [Theory]
+    [InlineData(HttpStatusCode.BadRequest, "Droits invalides.", false)]
+    [InlineData(HttpStatusCode.Conflict, "policy.save.conflict", true)]
+    public async Task SaveAsync_WhenRefused_ShouldKeepTheChangesAndSayWhy_AC3_5_AC9_3(HttpStatusCode status, string expected, bool conflict)
+    {
+        var scenario = await _fixture.CreatePolicy()
+            .WithPolicy(AiPolicyFixture.DefaultPolicy())
+            .WithSaveAnswer(status, new { message = "Droits invalides." })
+            .LoadedAsync(policy => policy.Enabled = false);
 
         await scenario.ActAsync(policy => policy.SaveAsync());
 
-        Assert.Equal(("policy.save.conflict", true), scenario.Policy.Message);
+        Assert.Multiple(
+            () => Assert.Equal(expected, scenario.Policy.SaveError),
+            () => Assert.Equal(conflict, scenario.Policy.HasConflict),
+            () => Assert.True(scenario.Policy.IsDirty),
+            () => Assert.False(scenario.Policy.Enabled));
     }
 
     [Fact]
-    public async Task SaveAsync_WhenRejected_ShouldShowTheServerMessage()
+    public async Task ReloadAsync_WhenAfterAConflict_ShouldReadThePolicyAgainAndDropTheChanges_AC9_3()
     {
-        var scenario = _fixture.CreatePolicy()
+        var scenario = await _fixture.CreatePolicy()
             .WithPolicy(AiPolicyFixture.DefaultPolicy())
-            .WithSaveAnswer(HttpStatusCode.BadRequest, new { message = "Droits invalides." });
-        await scenario.ActAsync(policy => policy.LoadAsync(AiTestData.Tenant));
-
+            .WithPolicy(AiPolicyFixture.DefaultPolicy() with { AllowExternalMcpClients = true })
+            .WithSaveAnswer(HttpStatusCode.Conflict)
+            .LoadedAsync(policy => policy.Enabled = false);
         await scenario.ActAsync(policy => policy.SaveAsync());
 
-        Assert.Equal(("Droits invalides.", true), scenario.Policy.Message);
+        await scenario.ActAsync(policy => policy.ReloadAsync());
+
+        Assert.Multiple(
+            () => Assert.False(scenario.Policy.HasConflict),
+            () => Assert.Null(scenario.Policy.SaveError),
+            () => Assert.False(scenario.Policy.IsDirty),
+            () => Assert.True(scenario.Policy.Enabled),
+            () => Assert.True(scenario.Policy.AllowExternalMcp));
     }
 
     [Fact]
-    public async Task SuspendAsync_WhenAccepted_ShouldFlagSuspendedAndReportIt()
+    public async Task SuspendAsync_WhenTheFormHasChanges_ShouldSuspendAndKeepThem_AC1_2_AC1_5()
     {
-        var scenario = _fixture.CreatePolicy()
+        var scenario = await _fixture.CreatePolicy()
             .WithPolicy(AiPolicyFixture.DefaultPolicy())
-            .WithSuspendAnswer(HttpStatusCode.OK, AiPolicyFixture.DefaultPolicy(AiTestData.Now));
-        await scenario.ActAsync(policy => policy.LoadAsync(AiTestData.Tenant));
+            .WithSuspendAnswer(HttpStatusCode.OK, AiPolicyFixture.DefaultPolicy(AiTestData.Now))
+            .LoadedAsync(policy => policy.Enabled = false, policy => policy.SetAllowed(_banking, "Read", false));
 
         await scenario.ActAsync(policy => policy.SuspendAsync());
 
         Assert.Multiple(
-            () => Assert.True(scenario.Policy.IsSuspended),
-            () => Assert.Equal(("policy.suspended", false), scenario.Policy.Message));
+            () => Assert.Equal(AiAssistantState.Suspended, scenario.Policy.AssistantState),
+            () => Assert.Equal(AiTestData.Now, scenario.Policy.SuspendedAt),
+            () => Assert.True(scenario.Policy.IsDirty),
+            () => Assert.False(scenario.Policy.Enabled),
+            () => Assert.Equal("Forbidden", scenario.Policy.DecisionOf(_banking, "Read")));
     }
 
     [Fact]
-    public async Task ResumeAsync_WhenNoAnswer_ShouldKeepTheSuspensionAndReportStateUnavailable()
+    public async Task ResumeAsync_WhenNoAnswer_ShouldKeepTheSuspensionAndReportStateUnavailable_AC9_5()
     {
-        var scenario = _fixture.CreatePolicy()
+        var scenario = await _fixture.CreatePolicy()
             .WithPolicy(AiPolicyFixture.DefaultPolicy(AiTestData.Now))
-            .WithResumeNoAnswer();
-        await scenario.ActAsync(policy => policy.LoadAsync(AiTestData.Tenant));
+            .WithResumeNoAnswer()
+            .LoadedAsync();
 
         await scenario.ActAsync(policy => policy.ResumeAsync());
 
@@ -170,12 +256,13 @@ public sealed class AiPolicyViewModelTests
     }
 
     [Fact]
-    public async Task ChangeAuditPageAsync_WhenAnotherPageAsked_ShouldRequestIt()
+    public async Task ChangeAuditPageAsync_WhenAnotherPageAsked_ShouldRequestIt_AC7_4()
     {
-        var scenario = _fixture.CreatePolicy()
+        var scenario = await _fixture.CreatePolicy()
             .WithPolicy(AiPolicyFixture.DefaultPolicy())
-            .WithAudit(45);
-        await scenario.ActAsync(policy => policy.LoadAsync(AiTestData.Tenant));
+            .WithAudit(45)
+            .LoadedAsync();
+        await scenario.ActAsync(policy => policy.LoadAuditAsync());
 
         await scenario.ActAsync(policy => policy.ChangeAuditPageAsync(3));
 
@@ -186,12 +273,13 @@ public sealed class AiPolicyViewModelTests
     }
 
     [Fact]
-    public async Task SetAuditModeAsync_WhenModeAndFindingsFilterSet_ShouldRequestTheFirstPageWithBothFilters()
+    public async Task SetAuditModeAsync_WhenModeAndFindingsFilterSet_ShouldRequestTheFirstPageWithBothFilters_AC7_3()
     {
-        var scenario = _fixture.CreatePolicy()
+        var scenario = await _fixture.CreatePolicy()
             .WithPolicy(AiPolicyFixture.DefaultPolicy())
-            .WithAudit(0);
-        await scenario.ActAsync(policy => policy.LoadAsync(AiTestData.Tenant));
+            .WithAudit(45)
+            .LoadedAsync();
+        await scenario.ActAsync(policy => policy.ChangeAuditPageAsync(3));
 
         await scenario.ActAsync(policy => policy.SetAuditModeAsync("Mcp"));
         await scenario.ActAsync(policy => policy.SetAuditFindingsOnlyAsync(true));
@@ -204,15 +292,75 @@ public sealed class AiPolicyViewModelTests
     }
 
     [Fact]
-    public async Task SetAuditModeAsync_WhenLogUnreachable_ShouldReportTheAuditError()
+    public async Task SetAuditModeAsync_WhenAnOlderAnswerComesLast_ShouldKeepTheLastRequest_AC7_3()
     {
-        var scenario = _fixture.CreatePolicy()
+        var gate = new TaskCompletionSource();
+        var scenario = await _fixture.CreatePolicy()
             .WithPolicy(AiPolicyFixture.DefaultPolicy())
-            .WithAuditNoAnswer();
-        await scenario.ActAsync(policy => policy.LoadAsync(AiTestData.Tenant));
+            .WithAuditAfter(gate.Task, AiPolicyFixture.AuditRow())
+            .WithAudit(0)
+            .LoadedAsync();
+
+        var first = scenario.Policy.LoadAuditAsync();
+        await scenario.ActAsync(policy => policy.SetAuditModeAsync("Mcp"));
+        gate.SetResult();
+        await first;
+
+        Assert.Multiple(
+            () => Assert.Empty(scenario.Policy.AuditRows),
+            () => Assert.False(scenario.Policy.AuditLoading));
+    }
+
+    [Fact]
+    public async Task LoadAuditAsync_WhenLogUnreachable_ShouldReportTheAuditError_AC9_1()
+    {
+        var scenario = await _fixture.CreatePolicy()
+            .WithPolicy(AiPolicyFixture.DefaultPolicy())
+            .WithAuditNoAnswer()
+            .LoadedAsync();
+
+        await scenario.ActAsync(policy => policy.LoadAuditAsync());
 
         Assert.Multiple(
             () => Assert.Equal("common.unavailable", scenario.Policy.AuditError),
-            () => Assert.Empty(scenario.Policy.AuditRows));
+            () => Assert.Empty(scenario.Policy.AuditRows),
+            () => Assert.Null(scenario.Policy.LoadError));
+    }
+
+    [Fact]
+    public async Task MemberName_WhenTheHostGivesNames_ShouldReadThemOnceAndFallBackToTheIdentifier_AC8()
+    {
+        var (known, former) = (Guid.NewGuid(), Guid.NewGuid());
+        var scenario = await _fixture.CreatePolicy()
+            .WithPolicy(AiPolicyFixture.DefaultPolicy())
+            .WithAudit(45, AiPolicyFixture.AuditRow(known))
+            .WithMemberNames((known, "Camille Martin"))
+            .LoadedAsync();
+
+        await scenario.ActAsync(policy => policy.LoadAuditAsync());
+        await scenario.ActAsync(policy => policy.ChangeAuditPageAsync(2));
+
+        Assert.Multiple(
+            () => Assert.Equal("Camille Martin", scenario.Policy.MemberName(known)),
+            () => Assert.Equal(former.ToString()[..8], scenario.Policy.MemberName(former)),
+            () => Assert.Equal(1, scenario.MemberNameReads));
+    }
+
+    [Fact]
+    public async Task LoadAuditAsync_WhenTheNamesCannotBeRead_ShouldStillLoadTheLog_AC8_2()
+    {
+        var user = Guid.NewGuid();
+        var scenario = await _fixture.CreatePolicy()
+            .WithPolicy(AiPolicyFixture.DefaultPolicy())
+            .WithAudit(1, AiPolicyFixture.AuditRow(user))
+            .WithMemberNamesFailing()
+            .LoadedAsync();
+
+        await scenario.ActAsync(policy => policy.LoadAuditAsync());
+
+        Assert.Multiple(
+            () => Assert.Single(scenario.Policy.AuditRows),
+            () => Assert.Null(scenario.Policy.AuditError),
+            () => Assert.Equal(user.ToString()[..8], scenario.Policy.MemberName(user)));
     }
 }

@@ -1,0 +1,41 @@
+@* The unsaved changes, at the bottom of the window until they are saved or dropped. The page announces the bar; a refusal is announced here. The
+   buttons keep the focus while the save runs. *@
+<div class="aih-savebar" id="@Id" data-testid="aih-savebar">
+    <div class="aih-savebar-error" role="alert" data-testid="aih-save-error">
+        @if (Vm.SaveError is { } error)
+        {
+            <p class="aih-error">@error</p>
+        }
+    </div>
+    <p class="aih-savebar-text">@Texts["policy.dirty"]</p>
+    @if (Vm.HasConflict)
+    {
+        <button type="button" class="aih-button aih-button--secondary" aria-disabled="@Inert" data-testid="aih-policy-reload" @onclick="OnReload">@Texts["policy.reload"]</button>
+    }
+    <button type="button" class="aih-button aih-button--secondary" aria-disabled="@Inert" data-testid="aih-policy-cancel" @onclick="OnCancel">@Texts["policy.cancel"]</button>
+    <button type="button" class="aih-button aih-button--primary" aria-disabled="@Inert" data-testid="aih-policy-save" @onclick="OnSave">@Texts["policy.save"]</button>
+</div>
+
+@code {
+    [Inject]
+    private IAiTexts Texts { get; set; } = default!;
+
+    /// <summary>The id of the bar: the page keeps the control in use above it.</summary>
+    [Parameter]
+    public string? Id { get; set; }
+
+    [Parameter, EditorRequired]
+    public AiPolicyViewModel Vm { get; set; } = null!;
+
+    [Parameter]
+    public EventCallback OnSave { get; set; }
+
+    [Parameter]
+    public EventCallback OnCancel { get; set; }
+
+    /// <summary>Reads the policy again, after a conflict.</summary>
+    [Parameter]
+    public EventCallback OnReload { get; set; }
+
+    private string? Inert => Vm.Busy ? "true" : null;
+}

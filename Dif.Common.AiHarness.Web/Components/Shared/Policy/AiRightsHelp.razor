@@ -1,0 +1,15 @@
+@* The help of the rights: how to read the two boxes, then what the policy does not say on its own rows. *@
+<div class="aih-help-top">
+    <h2>@Texts["policy.help.rights.title"]</h2>
+    <p><strong>@Texts["policy.help.rights.none.term"]</strong>@Texts["policy.help.rights.none"]</p>
+    <p><strong>@Texts["policy.col.allowed"]</strong>@Texts["policy.help.rights.allowed"]</p>
+    <p><strong>@Texts["policy.col.confirm"]</strong>@Texts["policy.help.rights.confirm"]</p>
+</div>
+<AiHelpFold Title="@Texts["policy.help.members.title"]" TestId="aih-help-members"><p>@Texts["policy.help.members.text"]</p></AiHelpFold>
+<AiHelpFold Title="@Texts["policy.help.confirmation.title"]" TestId="aih-help-confirmation"><p>@Texts["policy.help.confirmation.text"]</p></AiHelpFold>
+<AiHelpFold Title="@Texts["policy.help.defaults.title"]" TestId="aih-help-defaults"><p>@Texts["policy.help.defaults.text"]</p></AiHelpFold>
+
+@code {
+    [Inject]
+    private IAiTexts Texts { get; set; } = default!;
+}

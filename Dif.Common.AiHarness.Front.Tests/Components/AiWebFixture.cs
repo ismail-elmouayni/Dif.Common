@@ -8,6 +8,7 @@ using Dif.Common.AiHarness.Contracts;
 using Dif.Common.AiHarness.Contracts.Mcp;
 using Dif.Common.AiHarness.Front.Tests.ViewModels.Support;
 using Dif.Common.AiHarness.Web;
+using Dif.Common.AiHarness.Web.Components.Shared.Policy;
 using Dif.Common.AiHarness.Web.Components.Views;
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
@@ -50,6 +51,7 @@ public sealed class AiWebFixture : TestContext
 
         JSInterop.Mode = JSRuntimeMode.Loose;
         _focus = JSInterop.SetupModule("./_content/Dif.Common.AiHarness.Web/js/aih-focus.js");
+        _focus.Mode = JSRuntimeMode.Loose;
         JSInterop.SetupModule("./_content/Dif.Common.AiHarness.Web/js/aih-chat.js");
         _clipboard = JSInterop.SetupModule(_clipboardModule);
         _clipboard.Mode = JSRuntimeMode.Loose;
@@ -137,6 +139,36 @@ public sealed class AiWebFixture : TestContext
         return view;
     }
 
+    /// <summary>
+    /// Scripts the administration page: the policy, Claude and OpenAI offered, the connections of the tenant and its action log. The clock stands at
+    /// <see cref="AiTestData.Now"/>.
+    /// </summary>
+    public AiWebFixture WithPolicyPage(
+        AiPolicyResponse policy,
+        IReadOnlyList<McpConnectionResponse>? connections = null,
+        IReadOnlyList<AiActionAuditResponse>? actions = null)
+    {
+        _options.ViewModel.Clock = new FixedClock(AiTestData.Now);
+        _http.Answer("GET", AiTestData.TenantPath("/policy"), HttpStatusCode.OK, policy);
+        _http.Answer("GET", "/ai/providers", HttpStatusCode.OK, new[] { AiTestData.AnthropicInfo(), AiTestData.OpenAiInfo() });
+        _http.Answer("GET", AiTestData.TenantPath("/mcp/connections"), HttpStatusCode.OK, AiTestData.Paged(connections?.Count ?? 0, [.. connections ?? []]));
+        if (actions is not null)
+        {
+            _http.Answer("GET", AiTestData.TenantPath("/actions"), HttpStatusCode.OK, AiTestData.Paged(actions.Count, [.. actions]));
+        }
+
+        return this;
+    }
+
+    /// <summary>Renders the administration page and waits until it is loaded.</summary>
+    public IRenderedComponent<AiPolicyView> RenderPolicyPage(string fragment = "")
+    {
+        Services.GetRequiredService<NavigationManager>().NavigateTo($"/screens/policy{fragment}");
+        var view = RenderComponent<AiPolicyView>(parameters => parameters.Add(p => p.TenantId, AiTestData.Tenant));
+        view.WaitForState(() => view.FindAll("[aria-busy='true']").Count == 0);
+        return view;
+    }
+
     /// <summary>The clipboard of the browser refuses the copy.</summary>
     public AiWebFixture WithClipboardRefused()
     {
@@ -192,6 +224,12 @@ public sealed class FakeAiWebHost : IAiWebHost
     public string PolicyUrl(Guid tenantId) => $"/companies/{tenantId:D}/ai-policy";
 
     public string ConfirmationUrl(Guid tenantId, Guid actionId) => $"/companies/{tenantId:D}/ai/actions/{actionId:D}/confirm";
+
+    /// <summary>The names the host knows, by user identifier.</summary>
+    public Dictionary<Guid, string> MemberNames { get; } = [];
+
+    public Task<IReadOnlyDictionary<Guid, string>> ListMemberNamesAsync(Guid tenantId, CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyDictionary<Guid, string>>(MemberNames);
 
     public void RaiseTenantChanged() => TenantChanged?.Invoke();
 }

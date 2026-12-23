@@ -1,0 +1,118 @@
+@* What the assistant did: one line per action (what, who, when, how it ended), opened for the rest. The filters and the pages are the server's. *@
+<div class="aih-log" aria-busy="@(Vm.AuditLoading ? "true" : "false")">
+    <AiBox Title="@Texts["policy.audit.title"]">
+        <div class="aih-filters">
+            <fieldset class="aih-seg">
+                <legend class="aih-visually-hidden">@Texts["policy.audit.mode"]</legend>
+                @foreach (var (value, key) in _modes)
+                {
+                    <label>
+                        <input type="radio" name="aih-audit-mode" value="@value" checked="@(value == (Vm.AuditMode ?? string.Empty))"
+                               data-testid="@($"aih-audit-mode-{value}")" @onchange="() => Vm.SetAuditModeAsync(value)" />
+                        <span>@Texts[key]</span>
+                    </label>
+                }
+            </fieldset>
+            <label class="aih-filter-check">
+                <input type="checkbox" checked="@Vm.AuditFindingsOnly" data-testid="aih-audit-findings"
+                       @onchange="args => Vm.SetAuditFindingsOnlyAsync(args.Value is true)" />
+                <span>@Texts["policy.audit.findingsOnly"]</span>
+            </label>
+        </div>
+
+        @if (Vm.AuditError is { } error)
+        {
+            <div class="aih-box-note" role="alert" data-testid="aih-audit-error">
+                <p class="aih-error">@error</p>
+                <button type="button" class="aih-button aih-button--secondary" data-testid="aih-audit-retry" @onclick="() => Vm.LoadAuditAsync()">@Texts["common.retry"]</button>
+            </div>
+        }
+        else if (Vm.AuditRows.Count > 0)
+        {
+            @foreach (var item in Vm.AuditRows)
+            {
+                <details class="aih-log-row" @key="item.Id" data-testid="aih-audit-row">
+                    <summary class="aih-line">
+                        <div class="aih-line-main">
+                            <h3>@Texts.TextOr($"capability.{item.Capability}", item.Capability)</h3>
+                            <p class="aih-small" title="@item.UserId">@Texts.Format("policy.audit.line", Vm.MemberName(item.UserId), When(item))</p>
+                        </div>
+                        @if (item.Findings is { Count: > 0 } found)
+                        {
+                            <span class="aih-flag" data-testid="aih-audit-flag">@(found.Count == 1 ? Texts["policy.audit.finding.one"] : Texts.Format("policy.audit.finding.many", found.Count))</span>
+                        }
+                        @if (AiStatePresentation.ActionLogStatusKey(item.Status) is { } statusKey)
+                        {
+                            <AiStateText Label="@Texts[statusKey]" Tone="@AiStatePresentation.ActionLogTone(item.Status)" />
+                        }
+                        <AiIcon Name="chevron-down" />
+                    </summary>
+                    <dl class="aih-log-body">
+                        <div>
+                            <dt>@Texts["policy.audit.summary"]</dt>
+                            @foreach (var line in Summary(item))
+                            {
+                                <dd>@line</dd>
+                            }
+                        </div>
+                        <div><dt>@Texts["policy.audit.mode"]</dt><dd>@Texts[AiStatePresentation.McpModeKey(item.AccessMode)]</dd></div>
+                        <div><dt>@Texts["policy.audit.client"]</dt><dd>@ClientOrModel(item)</dd></div>
+                        <div>
+                            <dt>@Texts["policy.audit.rule"]</dt>
+                            <dd>@Texts.Format("policy.audit.ruleOf", Texts[AiStatePresentation.DecisionKey(item.PolicyDecision)], Texts[AiStatePresentation.LevelKey(item.EffectLevel)])</dd>
+                        </div>
+                    </dl>
+                    <AiReviewReport Items="item.Findings ?? []" />
+                </details>
+            }
+            <AiPagination Page="Vm.AuditPage" PageSize="AiPolicyViewModel.AuditPageSize" TotalCount="Vm.AuditTotal" PageChanged="page => Vm.ChangeAuditPageAsync(page)" />
+        }
+        else
+        {
+            <p class="aih-box-note aih-small" role="status" data-testid="aih-audit-empty">
+                @Texts[Vm.AuditLoading ? "policy.audit.loading" : Vm.HasAuditFilter ? "policy.audit.filteredEmpty" : "policy.audit.empty"]
+            </p>
+        }
+    </AiBox>
+</div>
+
+@code {
+    private static readonly (string Value, string Key)[] _modes =
+    [
+        (string.Empty, "policy.audit.all"),
+        (AiNames.AccessModes.ApiKey, "mcp.mode.apiKey"),
+        (AiNames.AccessModes.Mcp, "mcp.mode.mcp"),
+    ];
+
+    [Inject]
+    private IAiTexts Texts { get; set; } = default!;
+
+    [Inject]
+    private AiViewModelOptions ViewOptions { get; set; } = default!;
+
+    [Parameter, EditorRequired]
+    public AiPolicyViewModel Vm { get; set; } = null!;
+
+    private string When(AiActionAuditResponse item) => AiStatePresentation.RelativeDateTime(Texts, item.CreatedAt, ViewOptions.Clock, timeWhenOlder: true);
+
+    /// <summary>What was asked, what came out of it, and why it was refused when the reason has a text.</summary>
+    private IEnumerable<string> Summary(AiActionAuditResponse item)
+    {
+        var reason = item.ReasonCode is { } code ? Texts.TextOr($"policy.audit.reason.{code}", string.Empty) : string.Empty;
+        var lines = new[] { item.ArgsSummary, item.ResultSummary, reason }.Where(line => !string.IsNullOrWhiteSpace(line)).Select(line => line!).Distinct().ToList();
+        return lines.Count > 0 ? lines : [Texts["common.none"]];
+    }
+
+    private string ClientOrModel(AiActionAuditResponse item)
+    {
+        if (item.AccessMode == AiNames.AccessModes.Mcp)
+        {
+            return item.DeclaredClientName ?? Texts["common.none"];
+        }
+
+        var provider = item.Provider == ViewOptions.LocalProviderId
+            ? Texts["connections.local.title"]
+            : Vm.OfferedProviders.FirstOrDefault(offered => offered.Provider == item.Provider)?.DisplayName ?? item.Provider;
+        return Texts.Format("policy.audit.line", provider, item.ModelId);
+    }
+}

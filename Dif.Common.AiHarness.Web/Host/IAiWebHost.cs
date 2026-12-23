@@ -20,6 +20,13 @@ public interface IAiWebHost
 
     /// <summary>The host page that confirms one action (the deep link sent to an external client).</summary>
     string ConfirmationUrl(Guid tenantId, Guid actionId);
+
+    /// <summary>
+    /// The display names of the current members of a tenant, by user identifier (the one <c>IAiHostContext.ResolveUserIdAsync</c> gives). The action log
+    /// of the administrator shows them. Optional: a host that supplies none, or a member that is not in the answer, shows the start of the identifier.
+    /// </summary>
+    Task<IReadOnlyDictionary<Guid, string>> ListMemberNamesAsync(Guid tenantId, CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyDictionary<Guid, string>>(new Dictionary<Guid, string>());
 }
 
 /// <summary>The selected tenant: its identifier, its display name and whether the caller administers it (policy links are shown then).</summary>

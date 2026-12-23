@@ -64,10 +64,24 @@ export function release() {
 }
 
 // Gives the focus to an element after a render (the heading of a step, the button that opened it, a field in error). The fallback is used when the
-// element is no longer in the page.
-export function focusId(id, fallbackId) {
+// element is no longer in the page. keepScroll leaves the page where the member reads it.
+export function focusId(id, fallbackId, keepScroll) {
     const target = document.getElementById(id) || (fallbackId ? document.getElementById(fallbackId) : null);
     if (target) {
-        target.focus();
+        target.focus({ preventScroll: keepScroll === true });
+    }
+}
+
+// A bar that sticks to the bottom of the window has just appeared: the control in use is scrolled out from under it. The focus does not move.
+export function keepFocusAbove(barId) {
+    const bar = document.getElementById(barId);
+    const active = document.activeElement;
+    if (!bar || !active || active === document.body || bar.contains(active)) {
+        return;
+    }
+
+    const hidden = active.getBoundingClientRect().bottom + 28 - bar.getBoundingClientRect().top;
+    if (hidden > 0) {
+        window.scrollBy(0, hidden);
     }
 }
