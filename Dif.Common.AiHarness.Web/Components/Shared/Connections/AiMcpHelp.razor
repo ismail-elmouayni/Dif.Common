@@ -21,7 +21,7 @@
     </ul>
     @if (AdministeredTenantId is { } tenant)
     {
-        <p><a href="@Host.PolicyUrl(tenant)" data-testid="aih-mcp-policy-link">@Texts["mcp.help.admin"]</a></p>
+        <a class="aih-help-link" href="@Host.PolicyUrl(tenant)" data-testid="aih-mcp-policy-link">@Texts["mcp.help.admin"]</a>
     }
 </AiHelpFold>
 <AiHelpFold Title="@Texts["mcp.help.sees.title"]" TestId="aih-mcp-sees">

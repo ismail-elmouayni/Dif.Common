@@ -42,7 +42,8 @@
         <p class="aih-small">@Texts["provider.models.untestedNote"]</p>
     }
 
-    <p class="aih-messages @(Card.ResultIsError ? "aih-error" : "aih-small")" role="status" data-testid="aih-result-@Provider">@(Card.Testing ? Texts["provider.testing"] : Card.Result)</p>
+    @* While a model is tested the button already shows the progress: the region only announces it. *@
+    <p class="@(Card.Testing ? "aih-visually-hidden" : $"aih-messages {(Card.ResultIsError ? "aih-error" : "aih-small")}")" role="status" data-testid="aih-result-@Provider">@(Card.Testing ? Texts["provider.testing"] : Card.Result)</p>
     @if (Card.ActionError is { } actionError)
     {
         <p class="aih-error" role="alert" data-testid="aih-action-error-@Provider">@actionError</p>
