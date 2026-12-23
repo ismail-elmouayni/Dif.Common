@@ -27,6 +27,11 @@ public sealed class AiChatSession
     /// <summary>Raised when a confirmation was decided in the tenant: the owner of the count reads it again (the header button).</summary>
     public event Action? PendingChanged;
 
+    /// <summary>Raised after the saved policy or provider connections change; the header reads their availability again.</summary>
+    public event Action? ConfigurationChanged;
+
+    public void NotifyConfigurationChanged() => ConfigurationChanged?.Invoke();
+
     /// <summary>Tells the subscribers that the pending confirmations changed (a decision was taken), so that the count is read again.</summary>
     public void NotifyPendingChanged() => PendingChanged?.Invoke();
 

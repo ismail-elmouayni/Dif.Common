@@ -270,9 +270,11 @@ input[type="text"], input[type="password"], select, textarea { min-height: var(-
 .aih-state--warn { color: var(--aih-warning); }
 .aih-state--bad { color: var(--aih-danger); }
 .aih-state--off::before { background: var(--aih-border-strong); }
-/* The logos are drawn for a white ground: their tile stays white in the dark theme. With the white text of the solid danger button, it is the only literal colour. */
-.aih-mark { flex: none; box-sizing: border-box; width: 2rem; height: 2rem; padding: 3px; border-radius: 7px; background: #fff; object-fit: contain; }
+.aih-mark { flex: none; box-sizing: border-box; width: 2rem; height: 2rem; padding: 3px; background: transparent; object-fit: contain; }
 .aih-mark--lg { width: 2.5rem; height: 2.5rem; }
+.aih-mark--monochrome { filter: brightness(0); }
+:where([data-theme="dark"]) .aih-mark--monochrome { filter: brightness(0) invert(1); }
+@media (prefers-color-scheme: dark) { :where(:root:not([data-theme="light"])) .aih-mark--monochrome { filter: brightness(0) invert(1); } }
 .aih-mark--letter { display: grid; place-items: center; padding: 0; background: var(--aih-accent-subtle); color: var(--aih-accent); font-weight: 600; }
 
 /* ---- Provider of the account page ---- */
@@ -492,10 +494,10 @@ input[type="text"], input[type="password"], select, textarea { min-height: var(-
 .aih-monogram { display: inline-grid; place-items: center; width: 1.75rem; height: 1.75rem; border-radius: var(--aih-radius-pill); background: var(--aih-accent); color: var(--aih-accent-text); font-weight: 700; font-size: var(--aih-text-sm); }
 .aih-count { min-width: 1.25rem; padding: 0 var(--aih-space-1); border-radius: var(--aih-radius-pill); background: var(--aih-warning); color: var(--aih-surface); font-size: var(--aih-text-xs); font-weight: 700; text-align: center; }
 .aih-state-dot { width: var(--aih-space-2); height: var(--aih-space-2); border-radius: var(--aih-radius-pill); background: var(--aih-text-muted); }
-.aih-header-button[data-state="ok"] .aih-state-dot { background: var(--aih-success); box-shadow: 0 0 0.5rem var(--aih-success); }
+.aih-header-button[data-state="ok"] .aih-state-dot { background: var(--aih-led); box-shadow: 0 0 0.5rem var(--aih-led); }
 .aih-header-button[data-state="pending"] .aih-state-dot { background: var(--aih-info); }
-.aih-header-button[data-state="error"] .aih-state-dot { background: var(--aih-danger); }
-.aih-header-button[data-state="inactive"] .aih-state-dot, .aih-header-button[data-state="no-tenant"] .aih-state-dot { background: var(--aih-text-muted); }
+.aih-header-button[data-state="error"] .aih-state-dot, .aih-header-button[data-state="suspended"] .aih-state-dot { background: var(--aih-danger); }
+.aih-header-button[data-state="inactive"] .aih-state-dot, .aih-header-button[data-state="disabled"] .aih-state-dot, .aih-header-button[data-state="no-tenant"] .aih-state-dot { background: var(--aih-text-muted); }
 
 /* ---- Chat panel ---- */
 .aih-chat-panel { position: fixed; inset: 0 0 0 auto; z-index: 900; display: flex; flex-direction: column; width: min(var(--aih-panel-width), 100%); min-height: 0;

@@ -28,6 +28,22 @@ public sealed class AiProviderCardTests : IDisposable
     }
 
     [Fact]
+    public void AiProviderCard_WhenMonochrome_ShouldUseAThemeColouredMarkAndKeepTheProviderName()
+    {
+        // Arrange
+        var page = _fixture.WithAccountPage().RenderAccountPage();
+
+        // Act
+        var provider = page.Find("[data-provider='OpenAI']");
+
+        // Assert
+        Assert.Multiple(
+            () => Assert.Contains("OpenAI", provider.QuerySelector("h3")!.TextContent),
+            () => Assert.Contains("ai-chatgpt-mark.png", provider.QuerySelector("img.aih-mark--monochrome")!.GetAttribute("src")),
+            () => Assert.Equal("true", provider.QuerySelector(".aih-mark--monochrome")!.GetAttribute("aria-hidden")));
+    }
+
+    [Fact]
     public void AiProviderCard_WhenKeyStepIsOpen_ShouldMaskTheKeyAndLabelTheFieldAndTheConsent_AC4_1()
     {
         var page = _fixture.WithAccountPage().RenderAccountPage();

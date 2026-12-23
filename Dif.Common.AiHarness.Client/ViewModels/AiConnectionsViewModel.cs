@@ -77,6 +77,9 @@ public sealed class AiConnectionsViewModel : AiViewModelBase
     /// <summary>The provider of the active connection, or null.</summary>
     public string? ActiveProvider => ActiveConnection?.Provider;
 
+    /// <summary>Raised after the server connections have been read again following a provider change.</summary>
+    public event Action? ConnectionsChanged;
+
     /// <summary>
     /// Loads the page: the providers with their connections and, when a tenant is given, its local assistant state; and the MCP server information.
     /// The two loads are independent, so a failure of one leaves the other usable.
@@ -172,6 +175,8 @@ public sealed class AiConnectionsViewModel : AiViewModelBase
             {
                 await card.SyncConnectionAsync(ConnectionOf(card.Provider), ct);
             }
+
+            ConnectionsChanged?.Invoke();
         }
 
         Refresh();
