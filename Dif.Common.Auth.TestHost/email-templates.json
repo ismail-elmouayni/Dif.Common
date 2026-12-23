@@ -1,0 +1,39 @@
+{
+  "schemaVersion": 1,
+  "templates": [
+    {
+      "id": "password-reset",
+      "name": "Password reset",
+      "subject": "Reset your password",
+      "textBody": "{{recovery_url}}\n\nValid for {{validity_duration}}.\n",
+      "htmlBody": "<p><a href='{{recovery_url}}'>Reset</a></p><p>Valid for {{validity_duration}}.</p>",
+      "requiredKeys": [
+        "recovery_url",
+        "validity_duration"
+      ],
+      "version": 1
+    },
+    {
+      "id": "account-creation",
+      "name": "Account confirmation",
+      "subject": "Confirm your address",
+      "textBody": "{{confirmation_url}}\n",
+      "htmlBody": "<p><a href='{{confirmation_url}}'>Confirm</a></p>",
+      "requiredKeys": [
+        "confirmation_url"
+      ],
+      "version": 1
+    },
+    {
+      "id": "password-changed",
+      "name": "Password changed",
+      "subject": "Your password was changed",
+      "textBody": "Changed on {{changed_at}}.\n",
+      "htmlBody": "<p>Changed on {{changed_at}}.</p>",
+      "requiredKeys": [
+        "changed_at"
+      ],
+      "version": 1
+    }
+  ]
+}

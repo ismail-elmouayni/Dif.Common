@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="common.language" xml:space="preserve"><value>en</value></data>
+  <data name="signin.title" xml:space="preserve"><value>Sign in — {0}</value></data>
+  <data name="signin.heading" xml:space="preserve"><value>Sign in</value></data>
+  <data name="signin.subtitle" xml:space="preserve"><value>Access your account.</value></data>
+  <data name="signin.home" xml:space="preserve"><value>{0}, back to the home page</value></data>
+  <data name="signin.theme" xml:space="preserve"><value>Dark theme</value></data>
+  <data name="signin.email" xml:space="preserve"><value>Email address</value></data>
+  <data name="signin.password" xml:space="preserve"><value>Password</value></data>
+  <data name="signin.submit" xml:space="preserve"><value>Sign in</value></data>
+  <data name="signin.register" xml:space="preserve"><value>Create an account</value></data>
+  <data name="signin.forgot" xml:space="preserve"><value>Forgot your password?</value></data>
+  <data name="signin.refused" xml:space="preserve"><value>Incorrect email address or password, or account not confirmed yet.</value></data>
+  <data name="password.show" xml:space="preserve"><value>Show the password</value></data>
+  <data name="password.hide" xml:space="preserve"><value>Hide the password</value></data>
+  <data name="register.displayName.tooLong" xml:space="preserve"><value>The display name must not exceed 256 characters.</value></data>
+  <data name="reset.acknowledgement" xml:space="preserve"><value>If this address belongs to an eligible account, you will receive an email with the reset instructions.</value></data>
+  <data name="reset.mismatch" xml:space="preserve"><value>The passwords do not match.</value></data>
+</root>

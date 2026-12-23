@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="common.language" xml:space="preserve"><value>fr</value></data>
+  <data name="signin.title" xml:space="preserve"><value>Connexion — {0}</value></data>
+  <data name="signin.heading" xml:space="preserve"><value>Connexion</value></data>
+  <data name="signin.subtitle" xml:space="preserve"><value>Accédez à votre compte.</value></data>
+  <data name="signin.home" xml:space="preserve"><value>{0}, retour à l'accueil</value></data>
+  <data name="signin.theme" xml:space="preserve"><value>Thème sombre</value></data>
+  <data name="signin.email" xml:space="preserve"><value>Adresse e-mail</value></data>
+  <data name="signin.password" xml:space="preserve"><value>Mot de passe</value></data>
+  <data name="signin.submit" xml:space="preserve"><value>Se connecter</value></data>
+  <data name="signin.register" xml:space="preserve"><value>Créer un compte</value></data>
+  <data name="signin.forgot" xml:space="preserve"><value>Mot de passe oublie ?</value></data>
+  <data name="signin.refused" xml:space="preserve"><value>Adresse e-mail ou mot de passe incorrect, ou compte pas encore confirmé.</value></data>
+  <data name="password.show" xml:space="preserve"><value>Afficher le mot de passe</value></data>
+  <data name="password.hide" xml:space="preserve"><value>Masquer le mot de passe</value></data>
+  <data name="register.displayName.tooLong" xml:space="preserve"><value>Le nom affiché ne doit pas dépasser 256 caractères.</value></data>
+  <data name="reset.acknowledgement" xml:space="preserve"><value>Si cette adresse correspond a un compte eligible, vous recevrez un e-mail contenant les instructions de reinitialisation.</value></data>
+  <data name="reset.mismatch" xml:space="preserve"><value>Les mots de passe ne correspondent pas.</value></data>
+</root>
