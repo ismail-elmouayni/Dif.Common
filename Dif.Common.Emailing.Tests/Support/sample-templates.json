@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 1,
+  "templates": [
+    {
+      "id": "password-reset",
+      "name": "Reinitialisation du mot de passe",
+      "subject": "Reinitialisez votre mot de passe Compta.AI",
+      "textBody": "Bonjour,\n\n{{recovery_url}}\n\nCe lien est valable pendant {{validity_duration}}.\n",
+      "htmlBody": "<p>Bonjour,</p><p><a href='{{recovery_url}}'>Reinitialiser</a></p><p>Ce lien est valable pendant {{validity_duration}}.</p>",
+      "requiredKeys": ["recovery_url", "validity_duration"],
+      "version": 1
+    },
+    {
+      "id": "account-creation",
+      "name": "Confirmation du compte",
+      "subject": "Confirmez votre adresse e-mail | Compta.AI",
+      "textBody": "Bonjour,\n\n{{confirmation_url}}\n",
+      "htmlBody": "<img src='{{logo_url}}' alt=''><p><a href='{{confirmation_url}}'>Confirmer</a></p>",
+      "requiredKeys": ["confirmation_url", "logo_url"],
+      "version": 1
+    },
+    {
+      "id": "password-changed",
+      "name": "Mot de passe modifie",
+      "subject": "Votre mot de passe Compta.AI a ete modifie",
+      "textBody": "Bonjour,\n\nModifie le {{changed_at}}.\n",
+      "htmlBody": "<p>Modifie le {{changed_at}}.</p>",
+      "requiredKeys": ["changed_at"],
+      "version": 1
+    }
+  ]
+}
