@@ -21,6 +21,8 @@ public static class AiOptionsValidation
         Positive(limits.MaxHistoryMessages, "Limits:MaxHistoryMessages", errors);
         Positive(limits.MaxImagesPerTurn, "Limits:MaxImagesPerTurn", errors);
         Positive(limits.MaxImageBytes, "Limits:MaxImageBytes", errors);
+        Positive(limits.WebSearchTimeoutSeconds, "Limits:WebSearchTimeoutSeconds", errors);
+        Positive(limits.MaxWebSearchOutputTokens, "Limits:MaxWebSearchOutputTokens", errors);
         return errors;
     }
 

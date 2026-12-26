@@ -38,6 +38,7 @@
             <summary class="aih-message-label"><AiIcon Name="file-text" />@KindLabel</summary>
             <pre class="aih-message-raw">@Message.Content</pre>
         </details>
+        <AiSourceList Sources="Message.Sources" />
         break;
 
     case AiNames.MessageKinds.Confirmation when Message.ActionId is { } actionId:

@@ -1,0 +1,26 @@
+@* The web pages an answer relies on, as visible links. Titles are untrusted text; an address that is not http or https is never a link. *@
+@if (_links.Count > 0)
+{
+    <nav class="aih-sources" aria-label="@Texts["message.sources"]">
+        <p class="aih-sources-title">@Texts["message.sources"]</p>
+        <ol>
+            @foreach (var source in _links)
+            {
+                <li><a href="@source.Url" target="_blank" rel="noopener noreferrer nofollow">@source.Title</a> <span>@(new Uri(source.Url).Host)</span></li>
+            }
+        </ol>
+    </nav>
+}
+
+@code {
+    private IReadOnlyList<AiWebSource> _links = [];
+
+    [Inject]
+    private IAiTexts Texts { get; set; } = default!;
+
+    [Parameter, EditorRequired]
+    public IReadOnlyList<AiWebSource>? Sources { get; set; }
+
+    protected override void OnParametersSet() =>
+        _links = [.. (Sources ?? []).Where(source => AiWebSource.IsWebAddress(source.Url)).DistinctBy(source => source.Url, StringComparer.Ordinal)];
+}

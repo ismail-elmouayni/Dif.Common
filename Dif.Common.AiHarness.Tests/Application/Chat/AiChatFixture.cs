@@ -62,6 +62,11 @@ public sealed class AiChatFixture
 
     public static AiImage Photo() => AiImage.TryCreate([0xFF, 0xD8, 0xFF, 0xE0, 1, 2, 3])!;
 
+    public static AiCapability SearchWeb() => AiWebSearchCapability.Create("search_web", "Searches the web", "The question", Reading, "FR");
+
+    public static AiWebSearchAnswer Found(string url = "https://shop.example/vest") =>
+        new("It costs 900 euros.", [new AiWebSource("The shop", url)], new AiUsage(100, 20));
+
     public static AiCapability WriteItem() => new(
         "write_item",
         "Writes an item",
@@ -89,6 +94,19 @@ public sealed class ScriptedChatAdapter(AiProviderId provider) : IAiProviderAdap
 
     /// <summary>Simulates a model without vision: every request that carries an image is refused.</summary>
     public bool RefusesImages { get; set; }
+
+    public bool SupportsWebSearch { get; set; } = true;
+
+    public List<AiWebSearchRequest> Searches { get; } = [];
+
+    /// <summary>The outcome of every web search; it may throw.</summary>
+    public Func<AiWebSearchAnswer> SearchOutcome { get; set; } = () => AiChatFixture.Found();
+
+    public Task<AiWebSearchAnswer> SearchWebAsync(string? apiKey, AiWebSearchRequest request, CancellationToken cancellationToken)
+    {
+        Searches.Add(request);
+        return Task.FromResult(SearchOutcome());
+    }
 
     /// <summary>The tool results of one recorded request.</summary>
     public IReadOnlyList<AiToolResultPart> ResultsOf(int request) =>
@@ -123,8 +141,8 @@ public sealed class ScriptedChatAdapter(AiProviderId provider) : IAiProviderAdap
 
     public static AiChatResponse Text(string text) => new([new AiTextPart(text)], AiUsage.None);
 
-    public static AiChatResponse ToolCall(string name, string argumentsJson, bool truncated = false) =>
-        new([new AiToolCallPart("call-1", name, argumentsJson)], new AiUsage(3, 4), truncated);
+    public static AiChatResponse ToolCall(string name, string argumentsJson, bool truncated = false, string id = "call-1") =>
+        new([new AiToolCallPart(id, name, argumentsJson)], new AiUsage(3, 4), truncated);
 }
 
 public sealed class AiChatScenario
@@ -159,6 +177,7 @@ public sealed class AiChatScenario
     private bool _policySuspended;
     private bool _providerAllowed = true;
     private bool _impersonating;
+    private AiPolicyDecision _readingDecision = AiPolicyDecision.Allowed;
     private int? _budget;
     private long _budgetUsed;
     private AiConversation? _conversation;
@@ -292,6 +311,25 @@ public sealed class AiChatScenario
         return this;
     }
 
+    public AiChatScenario WithWebSearch(Func<AiWebSearchAnswer>? outcome = null)
+    {
+        _capabilities.Add(AiChatFixture.SearchWeb());
+        _adapter.SearchOutcome = outcome ?? _adapter.SearchOutcome;
+        return this;
+    }
+
+    public AiChatScenario WithProviderWithoutWebSearch()
+    {
+        _adapter.SupportsWebSearch = false;
+        return this;
+    }
+
+    public AiChatScenario WithReadingConfirmed()
+    {
+        _readingDecision = AiPolicyDecision.RequireConfirmation;
+        return this;
+    }
+
     public AiChatScenario WithAdapterThatIgnoresImages()
     {
         _adapter.SupportsToolImages = false;
@@ -413,7 +451,7 @@ public sealed class AiChatScenario
             policy.SetAllowedProviders([AiProviderId.Anthropic]);
         }
 
-        policy.SetRule(AiChatFixture.Reading, AiEffectLevel.Read, AiPolicyDecision.Allowed, _ruleSet);
+        policy.SetRule(AiChatFixture.Reading, AiEffectLevel.Read, _readingDecision, _ruleSet);
         policy.SetRule(AiChatFixture.Writing, AiEffectLevel.Validate, AiPolicyDecision.RequireConfirmation, _ruleSet);
         _policies.Add(policy);
 

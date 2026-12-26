@@ -88,6 +88,7 @@
   <data name="message.kind.assistant" xml:space="preserve"><value>Assistant</value></data>
   <data name="message.kind.toolCall" xml:space="preserve"><value>Lookup</value></data>
   <data name="message.kind.toolResult" xml:space="preserve"><value>Result</value></data>
+  <data name="message.sources" xml:space="preserve"><value>Web sources</value></data>
   <data name="message.kind.confirmation" xml:space="preserve"><value>Confirmation required</value></data>
   <data name="message.kind.proposal" xml:space="preserve"><value>Unverified proposal</value></data>
   <data name="message.kind.notice" xml:space="preserve"><value>Notice</value></data>

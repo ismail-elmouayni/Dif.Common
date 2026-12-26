@@ -183,7 +183,10 @@ public sealed partial class SendAiMessageCommandHandler(
                 conversation.Provider,
                 conversation.ModelId,
                 startedAt.AddSeconds(limits.TurnTimeoutSeconds),
-                policy);
+                policy)
+            {
+                WebSearch = AiTurnWebSearch.For(AiProviderAdapters.Find(adapters, conversation.Provider), conversation.ModelId, limits),
+            };
             var progress = new TurnProgress();
             var trace = new AiToolSessionTrace();
             IAiToolSession? session = null;
@@ -193,7 +196,7 @@ public sealed partial class SendAiMessageCommandHandler(
                 // Opening and listing can fail or be stopped: each ends the turn with its own state and is still audited.
                 session = await factory.OpenAsync(context, turn.Token);
                 trace = session.Trace;
-                outcome = await RunStepsAsync(conversation, userId, policy, connection, session, rights, authMode, appended, turn, progress, cancellationToken);
+                outcome = await RunStepsAsync(conversation, userId, policy, connection, session, context.WebSearch, rights, authMode, appended, turn, progress, cancellationToken);
             }
             catch (AiToolSessionException)
             {

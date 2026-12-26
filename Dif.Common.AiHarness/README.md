@@ -111,6 +111,21 @@ call => Task.FromResult(Result.Ok<object>(new AiToolContent(new { itemId }, [AiI
 - The Anthropic, OpenAI and Gemini adapters send them. A host adapter opts in with `SupportsToolImages` and reads `AiToolResultPart.Images`. With an adapter or a model that cannot read images, the turn goes on without them and the model is told so.
 - External MCP clients receive them as image content blocks.
 
+### Searching the web
+
+`AiWebSearchCapability.Create` builds a `Read` capability by which the assistant searches the web with the user's own provider and key. The host registers it with its names, its family and an optional country, and the tenant policy governs it like any other family.
+
+```csharp
+options.Capabilities.Add(AiWebSearchCapability.Create("search_web", "Searches the web when the user asks for it", "The question", new AiCapabilityFamily("Web"), "FR"));
+```
+
+- One search per user message, whatever its outcome. It is not an option. The provider call is limited to one search too (`max_uses` with Anthropic, `max_tool_calls` with OpenAI).
+- The search is a separate call that carries the question alone (200 characters at most). A question with an e-mail address or a phone number is refused before it leaves.
+- An answer that cites no page is reported as « nothing found »: its text never reaches the model.
+- `AiMessageResponse.Sources` holds the pages of a stored search. Providers require them to be shown: use `AiSourceList` with the answer of the turn.
+- Anthropic and OpenAI support it, Gemini does not. A host adapter opts in with `SupportsWebSearch` and `SearchWebAsync`. Without it, with an external MCP client, or when the policy asks for a confirmation, the capability is neither listed nor run.
+- `Ai:Limits:WebSearchTimeoutSeconds` (35) and `Ai:Limits:MaxWebSearchOutputTokens` (4 096) bound the call. Its tokens count in the monthly budget; the price per search of the provider does not.
+
 ## Storage
 
 The package defines six storage ports. The host implements them, usually with its own database, and registers each one with the scope the store needs. `IUnitOfWork` from `Dif.Common.UseCaseHandling` is also required.
@@ -287,7 +302,7 @@ The package ships French (default, neutral culture) and English.
 | `Ai:Provider:UseFake` (`UseSimulatedProviders`) | `false` | Runs the simulated provider. Refused in Production. |
 | `AiHarnessOptions.UntrustedDataSource` | `ai.harness` | Source name of the untrusted-data envelope of tool results. |
 | `AiHarnessOptions.DefaultCulture` | `fr` | Culture of server texts when the user's culture is unknown. |
-| `Ai:Limits`, `Ai:Models`, `Ai:Onboarding`, `Ai:Local`, `Ai:Providers` | package defaults | Limits, model catalog, onboarding, local engine and provider endpoints. `Ai:Limits:MaxImagesPerTurn` and `Ai:Limits:MaxImageBytes` bound the images of tool results. |
+| `Ai:Limits`, `Ai:Models`, `Ai:Onboarding`, `Ai:Local`, `Ai:Providers` | package defaults | Limits, model catalog, onboarding, local engine and provider endpoints. `Ai:Limits:MaxImagesPerTurn` and `Ai:Limits:MaxImageBytes` bound the images of tool results; `Ai:Limits:WebSearchTimeoutSeconds` and `Ai:Limits:MaxWebSearchOutputTokens` bound a web search. |
 
 ## Gotchas
 

@@ -25,4 +25,11 @@ public sealed record AiCapability(
     AiToolExposure Exposure = AiToolExposure.Chat,
     bool ChecksReview = false,
     Func<object, string>? SummarizeResult = null,
-    bool StoreTargetRefId = false);
+    bool StoreTargetRefId = false)
+{
+    /// <summary>
+    /// True for a capability that searches the web with the provider of the turn. It is offered and run only in a chat turn whose provider can search,
+    /// never to an external MCP client, and never with a confirmation (the search belongs to the turn).
+    /// </summary>
+    public bool RequiresWebSearch { get; init; }
+}

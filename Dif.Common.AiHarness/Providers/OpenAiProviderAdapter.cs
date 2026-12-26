@@ -1,8 +1,10 @@
 namespace Dif.Common.AiHarness.Providers;
 
+using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Dif.Common.AiHarness.Application.Providers;
+using Dif.Common.AiHarness.Contracts;
 using Dif.Common.AiHarness.Domain.ValueObjects;
 
 /// <summary>
@@ -16,6 +18,8 @@ public sealed class OpenAiProviderAdapter(HttpClient http) : IAiProviderAdapter
     public AiProviderId Provider => AiProviderId.OpenAI;
 
     public bool SupportsToolImages => true;
+
+    public bool SupportsWebSearch => true;
 
     public async Task<IReadOnlyList<string>> ListModelIdsAsync(string? apiKey, CancellationToken cancellationToken)
     {
@@ -52,6 +56,67 @@ public sealed class OpenAiProviderAdapter(HttpClient http) : IAiProviderAdapter
         httpRequest.Headers.Add("Authorization", $"Bearer {apiKey}");
         using var document = await AiProviderHttp.SendAsync(http, httpRequest, cancellationToken);
         return ParseResponse(document.RootElement);
+    }
+
+    /// <summary>One call with the built-in <c>web_search</c> tool; <c>max_tool_calls</c> limits it to one use.</summary>
+    public async Task<AiWebSearchAnswer> SearchWebAsync(string? apiKey, AiWebSearchRequest request, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(apiKey);
+        ArgumentNullException.ThrowIfNull(request);
+        var tool = new JsonObject { ["type"] = "web_search" };
+        if (request.CountryCode is { } country)
+        {
+            tool["user_location"] = new JsonObject { ["type"] = "approximate", ["country"] = country };
+        }
+
+        var body = new JsonObject
+        {
+            ["model"] = request.ModelId,
+            ["instructions"] = AiWebSearchRequest.Instructions,
+            ["input"] = request.Question,
+            ["max_output_tokens"] = request.MaxOutputTokens,
+            ["max_tool_calls"] = 1,
+            ["store"] = false,
+            ["tools"] = new JsonArray(tool),
+        };
+        using var httpRequest = new HttpRequestMessage(HttpMethod.Post, "v1/responses") { Content = AiProviderHttp.JsonContent(body) };
+        httpRequest.Headers.Add("Authorization", $"Bearer {apiKey}");
+        using var document = await AiProviderHttp.SendAsync(http, httpRequest, cancellationToken);
+        return ParseSearch(document.RootElement);
+    }
+
+    private static AiWebSearchAnswer ParseSearch(JsonElement root)
+    {
+        var text = new StringBuilder();
+        var sources = new List<AiWebSource>();
+        var failed = false;
+        foreach (var item in AiProviderHttp.Items(root, "output"))
+        {
+            var kind = AiProviderHttp.ReadString(item, "type");
+            if (kind == "web_search_call")
+            {
+                text.Clear();
+                failed = AiProviderHttp.ReadString(item, "status") == "failed";
+            }
+            else if (kind == "message")
+            {
+                foreach (var content in AiProviderHttp.Items(item, "content").Where(content => AiProviderHttp.ReadString(content, "type") == "output_text"))
+                {
+                    text.Append(AiProviderHttp.ReadString(content, "text"));
+                    sources.AddRange(AiProviderHttp.Items(content, "annotations")
+                        .Where(annotation => AiProviderHttp.ReadString(annotation, "type") == "url_citation")
+                        .Select(annotation => new AiWebSource(AiProviderHttp.ReadString(annotation, "title"), AiProviderHttp.ReadString(annotation, "url"))));
+                }
+            }
+        }
+
+        return new AiWebSearchAnswer(text.ToString(), sources, UsageOf(root), failed);
+    }
+
+    private static AiUsage UsageOf(JsonElement root)
+    {
+        var usage = root.ValueKind == JsonValueKind.Object && root.TryGetProperty("usage", out var element) ? element : default;
+        return new AiUsage(AiProviderHttp.ReadLong(usage, "input_tokens"), AiProviderHttp.ReadLong(usage, "output_tokens"));
     }
 
     private static JsonObject ToTool(AiToolDeclaration tool) => new()
@@ -174,9 +239,6 @@ public sealed class OpenAiProviderAdapter(HttpClient http) : IAiProviderAdapter
             }
         }
 
-        var usage = root.ValueKind == JsonValueKind.Object && root.TryGetProperty("usage", out var usageElement) ? usageElement : default;
-        return new AiChatResponse(
-            parts,
-            new AiUsage(AiProviderHttp.ReadLong(usage, "input_tokens"), AiProviderHttp.ReadLong(usage, "output_tokens")));
+        return new AiChatResponse(parts, UsageOf(root));
     }
 }

@@ -23,6 +23,7 @@ public sealed partial class SendAiMessageCommandHandler
         TenantAiPolicy policy,
         AiProviderConnection? connection,
         IAiToolSession session,
+        AiTurnWebSearch? webSearch,
         AiMemberRights rights,
         AiProviderAuthMode authMode,
         List<AiMessage> appended,
@@ -58,7 +59,8 @@ public sealed partial class SendAiMessageCommandHandler
             }
         }
 
-        var permitted = AiToolPermissions.Permitted(registry, policy, conversation.Provider, authMode, rights, ruleSet);
+        webSearch?.UseKey(apiKey);
+        var permitted = AiToolPermissions.Permitted(registry, policy, conversation.Provider, authMode, rights, ruleSet, webSearch is not null);
         var tools = await session.ListToolsAsync(turn.Token);
         var tenantName = await tenants.FindTenantNameAsync(tenantId, cancellationToken);
         var system = AiSystemPrompt.Build(
@@ -161,6 +163,12 @@ public sealed partial class SendAiMessageCommandHandler
             }
 
             await unitOfWork.SaveChangesAsync(CancellationToken.None);
+            // After the save: the usage row of a new month may have been created by the completion above.
+            if (connection is not null && webSearch?.TakeUsage() is { Total: > 0 } searchUsage)
+            {
+                await _budget.RecordUsageAsync(userId, searchUsage.Total, CancellationToken.None);
+            }
+
             if (turn.IsCancellationRequested)
             {
                 // A stop or the deadline reached the batch: the calls that ran are saved above, and the turn ends here.

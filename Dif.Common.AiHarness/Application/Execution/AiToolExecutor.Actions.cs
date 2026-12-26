@@ -108,6 +108,13 @@ public sealed partial class AiToolExecutor
         var payload = JsonSerializer.SerializeToNode(content?.Value ?? result.Value, AiJson.Options);
         var oversized = AiUntrustedData.IsOversized(payload, resultMaxChars);
         var wrapped = AiUntrustedData.Wrap(untrustedDataSource, capability.Name, payload, resultMaxChars, max => AiToolError.ResultTooLarge(max).Message);
+        if (!oversized && result.Value is AiWebSearchContent)
+        {
+            var search = JsonNode.Parse(wrapped)!.AsObject();
+            search[AiWebSearchContent.EnvelopeField] = true;
+            return new AiToolResult("completed", search.ToJsonString(), action);
+        }
+
         if (oversized || images.Count == 0)
         {
             return new AiToolResult(oversized ? "failed" : "completed", wrapped, action);

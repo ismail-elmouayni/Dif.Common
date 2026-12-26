@@ -1,4 +1,5 @@
 using System.Text.Json.Nodes;
+using Dif.Common.AiHarness.Application.Execution;
 using Dif.Common.AiHarness.Contracts;
 using Dif.Common.UseCaseHandling.Handlers;
 using Dif.Common.UseCaseHandling.Pipeline;
@@ -22,6 +23,9 @@ public sealed record AiCapabilityCall(
     AiPagingProfile? Paging = null)
 {
     public AiArguments Args => new(Arguments);
+
+    /// <summary>The web search of the turn; null outside a chat turn whose provider can search.</summary>
+    public AiTurnWebSearch? WebSearch { get; init; }
 
     /// <summary>
     /// Dispatches the wrapped request through the mediator, so every existing rule, validator, transaction and access check applies. A failure is

@@ -9,7 +9,8 @@ namespace Dif.Common.AiHarness.Application.Execution;
 
 /// <summary>
 /// The tools offered for one turn: every registered capability whose effective decision (policy and the member's own right, the minimum of both)
-/// is not forbidden. Both transports use this list, so the model sees the same permitted set whichever path serves it.
+/// is not forbidden. Both transports use this list, so the model sees the same permitted set whichever path serves it. A capability that searches the
+/// web is listed only when the caller says that the turn has a web search.
 /// </summary>
 public static class AiToolPermissions
 {
@@ -21,11 +22,12 @@ public static class AiToolPermissions
         AiProviderId provider,
         AiProviderAuthMode authMode,
         AiMemberRights rights,
-        AiPolicyRuleSet ruleSet) =>
+        AiPolicyRuleSet ruleSet,
+        bool webSearch = false) =>
         registry.All
-            .Where(capability => IsOffered(capability, authMode))
+            .Where(capability => IsOffered(capability, authMode) && (webSearch || !capability.RequiresWebSearch))
             .Select(capability => new PermittedTool(capability, Effective(policy, provider, authMode, capability, rights, ruleSet)))
-            .Where(item => item.Decision != AiPolicyDecision.Forbidden)
+            .Where(item => item.Decision != AiPolicyDecision.Forbidden && !(item.Capability.RequiresWebSearch && item.Decision == AiPolicyDecision.RequireConfirmation))
             .ToList();
 
     public static bool IsPermitted(
@@ -38,6 +40,7 @@ public static class AiToolPermissions
         string capabilityName) =>
         registry.TryGet(capabilityName, out var capability)
         && IsOffered(capability, authMode)
+        && !capability.RequiresWebSearch
         && Effective(policy, provider, authMode, capability, rights, ruleSet) != AiPolicyDecision.Forbidden;
 
     /// <summary>

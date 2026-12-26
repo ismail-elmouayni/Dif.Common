@@ -36,7 +36,7 @@ public sealed class ListUnavailableCapabilitiesQueryHandler(
         var policy = await policies.FindAsync(query.TenantId, cancellationToken) ?? TenantAiPolicy.Create(query.TenantId);
         var rights = await host.GetRightsAsync(cancellationToken);
         var unavailable = new List<McpToolRefusal>();
-        foreach (var capability in registry.All.Where(item => item.Exposure == AiToolExposure.Chat))
+        foreach (var capability in registry.All.Where(item => item.Exposure == AiToolExposure.Chat && !item.RequiresWebSearch))
         {
             var reason = ReasonFor(policy, rights, capability);
             if (reason is not null)

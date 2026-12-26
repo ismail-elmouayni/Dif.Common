@@ -14,4 +14,8 @@ public sealed record AiTurnContext(
     AiProviderId Provider,
     string ModelId,
     DateTimeOffset ExpiresAt,
-    TenantAiPolicy Policy);
+    TenantAiPolicy Policy)
+{
+    /// <summary>The web search of the turn; null when the provider has none.</summary>
+    public AiTurnWebSearch? WebSearch { get; init; }
+}

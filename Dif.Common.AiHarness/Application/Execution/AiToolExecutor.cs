@@ -92,6 +92,13 @@ public sealed partial class AiToolExecutor(
         var verdict = known
             ? await EvaluateAsync(invocation.UserId, tenant.Value, invocation.ConversationId, invocation.Provider, capability!, cancellationToken)
             : new AiAccessVerdict(AiPolicyDecision.Forbidden, AiRefusalReasons.UnknownCapability, null);
+        if (known && capability!.RequiresWebSearch
+            && (verdict.Decision == AiPolicyDecision.RequireConfirmation || (verdict.Decision == AiPolicyDecision.Allowed && invocation.WebSearch is null)))
+        {
+            // The search belongs to a chat turn whose provider can search: it cannot run elsewhere, nor later from a confirmation.
+            verdict = Forbidden(AiRefusalReasons.ToolUnavailable);
+        }
+
         var decision = verdict.Decision;
         if (known && capability!.Level is AiEffectLevel.Validate or AiEffectLevel.Transmit && decision == AiPolicyDecision.Allowed)
         {
@@ -157,7 +164,10 @@ public sealed partial class AiToolExecutor(
             Since: null,
             Now: now,
             cancellationToken,
-            Paging: paging);
+            Paging: paging)
+        {
+            WebSearch = invocation.WebSearch,
+        };
 
         return decision == AiPolicyDecision.RequireConfirmation
             ? await RequestConfirmationAsync(action, capability!, call, now, modelFindings, modelFindingsBytes)

@@ -22,4 +22,10 @@ public sealed class AiLimitsOptions
 
     /// <summary>The largest image a tool may return. A tool result over this size, or over the image count, fails.</summary>
     public int MaxImageBytes { get; set; } = 3_500_000;
+
+    /// <summary>The time one web search may take. It is part of the turn, so it stays below <see cref="TurnTimeoutSeconds"/>.</summary>
+    public int WebSearchTimeoutSeconds { get; set; } = 35;
+
+    /// <summary>The output limit of the search call. The number of searches is not an option: one per user message.</summary>
+    public int MaxWebSearchOutputTokens { get; set; } = 4096;
 }

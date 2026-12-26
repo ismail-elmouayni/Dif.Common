@@ -15,6 +15,9 @@ public interface IAiProviderAdapter
     /// </summary>
     bool SupportsToolImages => false;
 
+    /// <summary>True when the adapter can run a web search with the provider's own search tool. False by default: no web search is then offered.</summary>
+    bool SupportsWebSearch => false;
+
     /// <summary>
     /// Lists the model ids the key can use. <paramref name="apiKey"/> is null for a platform-managed provider; keyed adapters reject null.
     /// </summary>
@@ -25,4 +28,11 @@ public interface IAiProviderAdapter
     /// platform-managed provider; keyed adapters reject null.
     /// </summary>
     Task<AiChatResponse> CompleteAsync(string? apiKey, AiChatRequest request, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Runs at most one web search and returns the answer with the pages it cites. Called only when <see cref="SupportsWebSearch"/> is true. The request
+    /// carries the question alone.
+    /// </summary>
+    Task<AiWebSearchAnswer> SearchWebAsync(string? apiKey, AiWebSearchRequest request, CancellationToken cancellationToken) =>
+        throw new NotSupportedException("This provider has no web search.");
 }

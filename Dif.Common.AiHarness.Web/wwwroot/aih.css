@@ -553,6 +553,10 @@ input[type="text"], input[type="password"], select, textarea { min-height: var(-
 .aih-message-markdown th, .aih-message-markdown td { padding: var(--aih-space-1) var(--aih-space-2); border: 1px solid var(--aih-border); text-align: start; }
 .aih-message-raw { margin: var(--aih-space-2) 0 0; max-height: 12rem; overflow: auto; white-space: pre-wrap; font-family: var(--aih-font-mono); font-size: var(--aih-text-xs); }
 .aih-message summary { cursor: pointer; }
+.aih-sources { margin: var(--aih-space-2) 0 0; font-size: var(--aih-text-sm); overflow-wrap: anywhere; }
+.aih-sources-title { margin: 0; font-weight: 600; }
+.aih-sources ol { margin: var(--aih-space-1) 0 0; padding-left: var(--aih-space-4); }
+.aih-sources a { text-decoration: underline; }
 .aih-message--user { align-self: flex-end; border-right-width: var(--aih-space-1); border-right-color: var(--aih-accent); background: var(--aih-accent-subtle); }
 .aih-message--assistant { align-self: flex-start; border-left-color: var(--aih-accent); }
 .aih-message--tool, .aih-message--result { align-self: flex-start; max-width: 100%; border-left-color: var(--aih-info); background: transparent; }

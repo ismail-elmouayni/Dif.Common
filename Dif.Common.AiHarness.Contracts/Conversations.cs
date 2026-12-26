@@ -20,7 +20,11 @@ public sealed record AiMessageResponse(
     string Content,
     string? ToolCallId,
     Guid? ActionId,
-    DateTimeOffset CreatedAt);
+    DateTimeOffset CreatedAt)
+{
+    /// <summary>The web pages of a web search result, to show as links with the answer of the turn. Null for every other message.</summary>
+    public IReadOnlyList<AiWebSource>? Sources { get; init; }
+}
 
 /// <summary>Result of one turn: the messages it appended and its state (<see cref="AiNames.TurnStates"/>). <see cref="Notice"/> explains a limit or a failure.</summary>
 public sealed record AiTurnResponse(IReadOnlyList<AiMessageResponse> Messages, string TurnState, string? Notice);

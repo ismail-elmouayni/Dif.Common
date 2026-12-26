@@ -23,7 +23,7 @@ internal sealed class DirectToolSession(
 
     public Task<IReadOnlyList<AiToolDeclaration>> ListToolsAsync(CancellationToken cancellationToken)
     {
-        var tools = AiToolPermissions.Permitted(registry, turn.Policy, turn.Provider, authMode, rights, ruleSet)
+        var tools = AiToolPermissions.Permitted(registry, turn.Policy, turn.Provider, authMode, rights, ruleSet, turn.WebSearch is not null)
             .Select(item => new AiToolDeclaration(item.Capability.Name, item.Capability.Description, item.Capability.InputSchema.DeepClone().AsObject()))
             .ToList();
         _trace.MarkInitialized();
@@ -36,7 +36,7 @@ internal sealed class DirectToolSession(
         ArgumentNullException.ThrowIfNull(toolCall);
         var started = Stopwatch.GetTimestamp();
         var result = await executor.ExecuteAsync(
-            new AiToolInvocation(turn.UserId, turn.ConversationId, turn.Provider, turn.ModelId, toolCall.Id, toolCall.Name, toolCall.ArgumentsJson, _calls),
+            new AiToolInvocation(turn.UserId, turn.ConversationId, turn.Provider, turn.ModelId, toolCall.Id, toolCall.Name, toolCall.ArgumentsJson, _calls) { WebSearch = turn.WebSearch },
             cancellationToken);
         _calls++;
         _trace.RecordCall(toolCall.Name, result.Status, Stopwatch.GetElapsedTime(started));

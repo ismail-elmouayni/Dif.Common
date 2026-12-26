@@ -41,6 +41,19 @@ public sealed class AiMessageViewTests : IDisposable
     }
 
     [Fact]
+    public void AiSourceList_ShouldLinkOnlyWebAddresses()
+    {
+        var view = _fixture.RenderComponent<AiSourceList>(parameters => parameters
+            .Add(p => p.Sources, [new AiWebSource("<b>Boutique</b>", "https://shop.example/gilet"), new AiWebSource("Piège", "javascript:alert(1)")]));
+
+        var link = Assert.Single(view.FindAll("a"));
+        Assert.Multiple(
+            () => Assert.Equal("https://shop.example/gilet", link.GetAttribute("href")),
+            () => Assert.Equal("<b>Boutique</b>", link.TextContent),
+            () => Assert.DoesNotContain("Piège", view.Markup));
+    }
+
+    [Fact]
     public void AiMessageView_WhenModelSendsRawHtml_ShouldNotRenderIt()
     {
         var view = Render(AiNames.MessageKinds.Assistant, "<script>alert(1)</script>");

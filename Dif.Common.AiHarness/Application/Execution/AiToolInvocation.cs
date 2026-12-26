@@ -12,4 +12,8 @@ public sealed record AiToolInvocation(
     string CapabilityName,
     string ArgumentsJson,
     int CallsBeforeThisOne,
-    string? DeclaredClientName = null);
+    string? DeclaredClientName = null)
+{
+    /// <summary>The web search of the turn; null when the provider has none and on the external channel.</summary>
+    public AiTurnWebSearch? WebSearch { get; init; }
+}

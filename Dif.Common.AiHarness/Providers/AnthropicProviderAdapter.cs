@@ -1,8 +1,10 @@
 namespace Dif.Common.AiHarness.Providers;
 
+using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Dif.Common.AiHarness.Application.Providers;
+using Dif.Common.AiHarness.Contracts;
 using Dif.Common.AiHarness.Domain.ValueObjects;
 
 /// <summary>
@@ -20,6 +22,8 @@ public sealed class AnthropicProviderAdapter(HttpClient http) : IAiProviderAdapt
     public AiProviderId Provider => AiProviderId.Anthropic;
 
     public bool SupportsToolImages => true;
+
+    public bool SupportsWebSearch => true;
 
     public async Task<IReadOnlyList<string>> ListModelIdsAsync(string? apiKey, CancellationToken cancellationToken)
     {
@@ -74,6 +78,65 @@ public sealed class AnthropicProviderAdapter(HttpClient http) : IAiProviderAdapt
         AddHeaders(httpRequest, apiKey);
         using var document = await AiProviderHttp.SendAsync(http, httpRequest, cancellationToken);
         return ParseResponse(document.RootElement);
+    }
+
+    /// <summary>
+    /// One call with the server-side <c>web_search</c> tool, limited to one use. The basic version of the tool is used: every model supports it, and the
+    /// limit holds because the search is never run from code.
+    /// </summary>
+    public async Task<AiWebSearchAnswer> SearchWebAsync(string? apiKey, AiWebSearchRequest request, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(apiKey);
+        ArgumentNullException.ThrowIfNull(request);
+        var tool = new JsonObject { ["type"] = "web_search_20250305", ["name"] = "web_search", ["max_uses"] = 1 };
+        if (request.CountryCode is { } country)
+        {
+            tool["user_location"] = new JsonObject { ["type"] = "approximate", ["country"] = country };
+        }
+
+        var body = new JsonObject
+        {
+            ["model"] = request.ModelId,
+            ["max_tokens"] = request.MaxOutputTokens,
+            ["system"] = AiWebSearchRequest.Instructions,
+            ["messages"] = new JsonArray(new JsonObject { ["role"] = "user", ["content"] = request.Question }),
+            ["tools"] = new JsonArray(tool),
+        };
+        using var httpRequest = new HttpRequestMessage(HttpMethod.Post, "v1/messages") { Content = AiProviderHttp.JsonContent(body) };
+        AddHeaders(httpRequest, apiKey);
+        using var document = await AiProviderHttp.SendAsync(http, httpRequest, cancellationToken);
+        return ParseSearch(document.RootElement);
+    }
+
+    private static AiWebSearchAnswer ParseSearch(JsonElement root)
+    {
+        var text = new StringBuilder();
+        var sources = new List<AiWebSource>();
+        var failed = false;
+        foreach (var block in AiProviderHttp.Items(root, "content"))
+        {
+            var kind = AiProviderHttp.ReadString(block, "type");
+            if (kind == "web_search_tool_result")
+            {
+                // What the model wrote before its search is not the answer. An error comes as one object in place of the list of results.
+                text.Clear();
+                failed = block.TryGetProperty("content", out var results) && results.ValueKind == JsonValueKind.Object;
+            }
+            else if (kind == "text")
+            {
+                text.Append(AiProviderHttp.ReadString(block, "text"));
+                sources.AddRange(AiProviderHttp.Items(block, "citations")
+                    .Select(citation => new AiWebSource(AiProviderHttp.ReadString(citation, "title"), AiProviderHttp.ReadString(citation, "url"))));
+            }
+        }
+
+        return new AiWebSearchAnswer(text.ToString(), sources, UsageOf(root), failed);
+    }
+
+    private static AiUsage UsageOf(JsonElement root)
+    {
+        var usage = root.ValueKind == JsonValueKind.Object && root.TryGetProperty("usage", out var element) ? element : default;
+        return new AiUsage(AiProviderHttp.ReadLong(usage, "input_tokens"), AiProviderHttp.ReadLong(usage, "output_tokens"));
     }
 
     private static void AddHeaders(HttpRequestMessage request, string apiKey)
@@ -177,12 +240,8 @@ public sealed class AnthropicProviderAdapter(HttpClient http) : IAiProviderAdapt
             }
         }
 
-        var usage = root.TryGetProperty("usage", out var usageElement) ? usageElement : default;
-        var tokens = new AiUsage(
-            AiProviderHttp.ReadLong(usage, "input_tokens"),
-            AiProviderHttp.ReadLong(usage, "output_tokens"));
         // On its output limit the model may stop in the middle of a tool call: that call is incomplete and must not run.
         var truncated = AiProviderHttp.ReadString(root, "stop_reason") == "max_tokens";
-        return new AiChatResponse(parts, tokens, truncated);
+        return new AiChatResponse(parts, UsageOf(root), truncated);
     }
 }

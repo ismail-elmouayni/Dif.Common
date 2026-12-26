@@ -14,6 +14,9 @@ public sealed class ScriptedAiProviderAdapter(AiProviderId provider, ScriptedAiP
 
     public bool SupportsToolImages => true;
 
+    /// <summary>As the real adapters: Claude and OpenAI search, Gemini does not.</summary>
+    public bool SupportsWebSearch => provider.Equals(AiProviderId.Anthropic) || provider.Equals(AiProviderId.OpenAI);
+
     public Task<IReadOnlyList<string>> ListModelIdsAsync(string? apiKey, CancellationToken cancellationToken)
     {
         ThrowForKey(apiKey);
@@ -40,6 +43,12 @@ public sealed class ScriptedAiProviderAdapter(AiProviderId provider, ScriptedAiP
             ? new AiChatResponse([new AiToolCallPart("call_probe", "ping", """{"value":"ok"}""")], new AiUsage(8, 4))
             : new AiChatResponse([new AiTextPart("Simulated answer.")], new AiUsage(8, 4));
         return Task.FromResult(response);
+    }
+
+    public Task<AiWebSearchAnswer> SearchWebAsync(string? apiKey, AiWebSearchRequest request, CancellationToken cancellationToken)
+    {
+        ThrowForKey(apiKey);
+        return Task.FromResult(store.Search(provider, request));
     }
 
     private static void ThrowForKey(string? apiKey)

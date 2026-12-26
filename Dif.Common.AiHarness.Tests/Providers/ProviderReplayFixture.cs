@@ -57,6 +57,9 @@ public sealed class ProviderReplayScenario
                 256),
             CancellationToken.None);
 
+    public Task<AiWebSearchAnswer> SearchWebAsync(string question) =>
+        _adapter.SearchWebAsync(ProviderReplayFixture.ApiKey, new AiWebSearchRequest("model-under-test", question, 256, "FR"), CancellationToken.None);
+
     /// <summary>One completion that sends back the result of a tool call with one JPEG image.</summary>
     public Task<AiChatResponse> CompleteWithToolImageAsync() =>
         _adapter.CompleteAsync(
