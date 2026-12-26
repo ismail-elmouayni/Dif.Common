@@ -50,6 +50,18 @@ public sealed class AiChatFixture
             return Task.FromResult(Result.Ok<object>(new { count = 2 }));
         });
 
+    /// <summary>A read tool that returns this many small images with its result.</summary>
+    public static AiCapability ShowPhotos(int count) => new(
+        "show_photos",
+        "Shows the photos of an item",
+        AiSchema.ForObject(),
+        Reading,
+        AiEffectLevel.Read,
+        AiRequiredRight.Read,
+        _ => Task.FromResult(Result.Ok<object>(new AiToolContent(new { item = "a" }, [.. Enumerable.Repeat(Photo(), count)]))));
+
+    public static AiImage Photo() => AiImage.TryCreate([0xFF, 0xD8, 0xFF, 0xE0, 1, 2, 3])!;
+
     public static AiCapability WriteItem() => new(
         "write_item",
         "Writes an item",
@@ -73,6 +85,15 @@ public sealed class ScriptedChatAdapter(AiProviderId provider) : IAiProviderAdap
 
     public AiProviderErrorKind? Failure { get; set; }
 
+    public bool SupportsToolImages { get; set; } = true;
+
+    /// <summary>Simulates a model without vision: every request that carries an image is refused.</summary>
+    public bool RefusesImages { get; set; }
+
+    /// <summary>The tool results of one recorded request.</summary>
+    public IReadOnlyList<AiToolResultPart> ResultsOf(int request) =>
+        [.. Requests[request].Messages.SelectMany(message => message.Parts).OfType<AiToolResultPart>()];
+
     public int CompleteCalls => Requests.Count;
 
     public ScriptedChatAdapter Reply(AiChatResponse response)
@@ -90,6 +111,11 @@ public sealed class ScriptedChatAdapter(AiProviderId provider) : IAiProviderAdap
         if (Failure is { } kind)
         {
             throw new AiProviderException(kind);
+        }
+
+        if (RefusesImages && ResultsOf(Requests.Count - 1).Any(result => result.Images.Count > 0))
+        {
+            throw new AiProviderException(AiProviderErrorKind.Other);
         }
 
         return Task.FromResult(_replies.Count > 0 ? _replies.Dequeue() : Text("Done."));
@@ -257,6 +283,24 @@ public sealed class AiChatScenario
     public AiChatScenario WithWriteCapability()
     {
         _capabilities.Add(AiChatFixture.WriteItem());
+        return this;
+    }
+
+    public AiChatScenario WithPhotoCapability(int photos = 2)
+    {
+        _capabilities.Add(AiChatFixture.ShowPhotos(photos));
+        return this;
+    }
+
+    public AiChatScenario WithAdapterThatIgnoresImages()
+    {
+        _adapter.SupportsToolImages = false;
+        return this;
+    }
+
+    public AiChatScenario WithModelWithoutVision()
+    {
+        _adapter.RefusesImages = true;
         return this;
     }
 

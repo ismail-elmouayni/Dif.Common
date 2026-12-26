@@ -21,6 +21,8 @@ public sealed class GeminiProviderAdapter(HttpClient http) : IAiProviderAdapter
 
     public AiProviderId Provider => AiProviderId.Gemini;
 
+    public bool SupportsToolImages => true;
+
     public async Task<IReadOnlyList<string>> ListModelIdsAsync(string? apiKey, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(apiKey);
@@ -190,6 +192,19 @@ public sealed class GeminiProviderAdapter(HttpClient http) : IAiProviderAdapter
                         },
                     });
                     break;
+            }
+        }
+
+        // Images inside a functionResponse are read by the newest models only: they follow every response of the message, as parts of their own.
+        foreach (var result in message.Parts.OfType<AiToolResultPart>().Where(result => result.Images.Count > 0))
+        {
+            parts.Add(new JsonObject { ["text"] = $"Images returned by {result.Name}:" });
+            foreach (var image in result.Images)
+            {
+                parts.Add(new JsonObject
+                {
+                    ["inlineData"] = new JsonObject { ["mimeType"] = image.MediaType, ["data"] = image.ToBase64() },
+                });
             }
         }
 

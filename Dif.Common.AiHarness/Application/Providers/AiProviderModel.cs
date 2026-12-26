@@ -23,7 +23,11 @@ public sealed record AiTextPart(string Text) : AiPart;
 public sealed record AiToolCallPart(string Id, string Name, string ArgumentsJson, string? ProviderMetadata = null) : AiPart;
 
 /// <summary>The result of a tool call, already wrapped as untrusted data by the harness. <see cref="IsError"/> marks a refused or failed call.</summary>
-public sealed record AiToolResultPart(string ToolCallId, string Name, string ResultJson, bool IsError = false) : AiPart;
+public sealed record AiToolResultPart(string ToolCallId, string Name, string ResultJson, bool IsError = false) : AiPart
+{
+    /// <summary>The images shown with the result. Only an adapter that reports <see cref="IAiProviderAdapter.SupportsToolImages"/> receives any.</summary>
+    public IReadOnlyList<AiImage> Images { get; init; } = [];
+}
 
 /// <summary>A tool the model may call. <see cref="InputSchema"/> is a JSON Schema object; the tenant is never part of it.</summary>
 public sealed record AiToolDeclaration(string Name, string Description, JsonObject InputSchema);

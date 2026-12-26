@@ -16,8 +16,9 @@ public static class AiConversationHistory
     private const string _refused = "refused";
     private const string _failed = "failed";
 
-    public static IReadOnlyList<AiChatMessage> Build(IReadOnlyList<AiMessage> messages, int maxMessages)
+    public static IReadOnlyList<AiChatMessage> Build(IReadOnlyList<AiMessage> messages, int maxMessages, AiTurnImages? images = null)
     {
+        var turnImages = images ?? AiTurnImages.None;
         var relevant = messages
             .Where(message => message.Kind is AiMessageKind.User or AiMessageKind.Assistant or AiMessageKind.ToolCall or AiMessageKind.ToolResult)
             .ToList();
@@ -45,7 +46,7 @@ public static class AiConversationHistory
                     var resultName = message.ToolCallId is not null && callNames.TryGetValue(message.ToolCallId, out var known)
                         ? known
                         : ReadCapability(message.Content);
-                    Append(history, AiChatRole.User, new AiToolResultPart(message.ToolCallId ?? string.Empty, resultName, message.Content, IsError(message.Content)));
+                    Append(history, AiChatRole.User, turnImages.ToPart(message.ToolCallId ?? string.Empty, resultName, message.Content, ParseOrNull(message.Content), IsError(message.Content)));
                     break;
             }
         }
