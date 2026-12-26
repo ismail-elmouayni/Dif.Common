@@ -56,6 +56,22 @@ public sealed class ProviderReplayScenario
                 [new AiToolDeclaration("list_items", "Lists the items", new JsonObject { ["type"] = "object" })],
                 256),
             CancellationToken.None);
+
+    /// <summary>One completion that sends back the result of a tool call with one JPEG image.</summary>
+    public Task<AiChatResponse> CompleteWithToolImageAsync() =>
+        _adapter.CompleteAsync(
+            ProviderReplayFixture.ApiKey,
+            new AiChatRequest(
+                "model-under-test",
+                "You are a test assistant.",
+                [
+                    new AiChatMessage(AiChatRole.User, [new AiTextPart("Show me the photo")]),
+                    new AiChatMessage(AiChatRole.Assistant, [new AiToolCallPart("call-1", "show_photos", "{}")]),
+                    new AiChatMessage(AiChatRole.User, [new AiToolResultPart("call-1", "show_photos", """{"data":1}""") { Images = [AiImage.TryCreate([0xFF, 0xD8, 0xFF, 0xE0])!] }]),
+                ],
+                [new AiToolDeclaration("show_photos", "Shows the photos", new JsonObject { ["type"] = "object" })],
+                256),
+            CancellationToken.None);
 }
 
 /// <summary>A recorded HTTP request: the method, the path with its query, the headers and the body.</summary>

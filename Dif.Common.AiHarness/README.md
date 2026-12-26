@@ -97,6 +97,20 @@ Rules for a capability:
 - The registry is built once at startup and validated: unique names, valid schemas, and snapshot and verify functions for `Validate` and `Transmit`.
 - `AiRequiredRight` (`Read` or `Write`) is checked on every call against the rights of the caller on the tenant.
 
+### Showing images to the model
+
+A `Read` capability that has to show images returns an `AiToolContent`: the usual result object, and the images.
+
+```csharp
+call => Task.FromResult(Result.Ok<object>(new AiToolContent(new { itemId }, [AiImage.TryCreate(bytes)!])))
+```
+
+- `AiImage.TryCreate` reads the media type from the bytes and returns null when they are not a JPEG, PNG, GIF or WebP image. The host fetches the bytes, and checks the address before it opens it.
+- `Ai:Limits:MaxImagesPerTurn` (5) bounds the images of a turn, all calls together, and `Ai:Limits:MaxImageBytes` (3 500 000) the size of each one.
+- The images are visible during the turn of the call only. They are never stored or replayed: a later turn sees the result without them, with a notice that asks for a new call.
+- The Anthropic, OpenAI and Gemini adapters send them. A host adapter opts in with `SupportsToolImages` and reads `AiToolResultPart.Images`. With an adapter or a model that cannot read images, the turn goes on without them and the model is told so.
+- External MCP clients receive them as image content blocks.
+
 ## Storage
 
 The package defines six storage ports. The host implements them, usually with its own database, and registers each one with the scope the store needs. `IUnitOfWork` from `Dif.Common.UseCaseHandling` is also required.
@@ -273,7 +287,7 @@ The package ships French (default, neutral culture) and English.
 | `Ai:Provider:UseFake` (`UseSimulatedProviders`) | `false` | Runs the simulated provider. Refused in Production. |
 | `AiHarnessOptions.UntrustedDataSource` | `ai.harness` | Source name of the untrusted-data envelope of tool results. |
 | `AiHarnessOptions.DefaultCulture` | `fr` | Culture of server texts when the user's culture is unknown. |
-| `Ai:Limits`, `Ai:Models`, `Ai:Onboarding`, `Ai:Local`, `Ai:Providers` | package defaults | Limits, model catalog, onboarding, local engine and provider endpoints. |
+| `Ai:Limits`, `Ai:Models`, `Ai:Onboarding`, `Ai:Local`, `Ai:Providers` | package defaults | Limits, model catalog, onboarding, local engine and provider endpoints. `Ai:Limits:MaxImagesPerTurn` and `Ai:Limits:MaxImageBytes` bound the images of tool results. |
 
 ## Gotchas
 

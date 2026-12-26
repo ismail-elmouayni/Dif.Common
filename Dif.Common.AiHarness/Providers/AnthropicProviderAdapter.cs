@@ -19,6 +19,8 @@ public sealed class AnthropicProviderAdapter(HttpClient http) : IAiProviderAdapt
 
     public AiProviderId Provider => AiProviderId.Anthropic;
 
+    public bool SupportsToolImages => true;
+
     public async Task<IReadOnlyList<string>> ListModelIdsAsync(string? apiKey, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(apiKey);
@@ -111,7 +113,7 @@ public sealed class AnthropicProviderAdapter(HttpClient http) : IAiProviderAdapt
                     {
                         ["type"] = "tool_result",
                         ["tool_use_id"] = result.ToolCallId,
-                        ["content"] = result.ResultJson,
+                        ["content"] = ToResultContent(result),
                     };
                     if (result.IsError)
                     {
@@ -133,6 +135,27 @@ public sealed class AnthropicProviderAdapter(HttpClient http) : IAiProviderAdapt
             ["role"] = message.Role == AiChatRole.Assistant ? "assistant" : "user",
             ["content"] = content,
         };
+    }
+
+    /// <summary>The result text alone, or the text then its images as content blocks.</summary>
+    private static JsonNode ToResultContent(AiToolResultPart result)
+    {
+        if (result.Images.Count == 0)
+        {
+            return JsonValue.Create(result.ResultJson);
+        }
+
+        var blocks = new JsonArray(new JsonObject { ["type"] = "text", ["text"] = result.ResultJson });
+        foreach (var image in result.Images)
+        {
+            blocks.Add(new JsonObject
+            {
+                ["type"] = "image",
+                ["source"] = new JsonObject { ["type"] = "base64", ["media_type"] = image.MediaType, ["data"] = image.ToBase64() },
+            });
+        }
+
+        return blocks;
     }
 
     private static AiChatResponse ParseResponse(JsonElement root)

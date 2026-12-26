@@ -67,6 +67,7 @@ public sealed partial class SendAiMessageCommandHandler
             conversation.Provider.Value,
             permitted.Select(item => $"{item.Capability.Family.Name} / {item.Capability.Level} : {item.Decision}"));
 
+        var images = new AiTurnImages(adapter.SupportsToolImages, limits.MaxImagesPerTurn);
         while (true)
         {
             if (turn.IsCancellationRequested || clock.GetUtcNow() >= deadline)
@@ -87,7 +88,7 @@ public sealed partial class SendAiMessageCommandHandler
             var request = new AiChatRequest(
                 conversation.ModelId,
                 system,
-                AiConversationHistory.Build(conversation.Messages, limits.MaxHistoryMessages),
+                AiConversationHistory.Build(conversation.Messages, limits.MaxHistoryMessages, images),
                 tools,
                 limits.MaxOutputTokens);
             AiChatResponse response;
@@ -99,6 +100,12 @@ public sealed partial class SendAiMessageCommandHandler
             catch (OperationCanceledException) when (turn.IsCancellationRequested)
             {
                 return await StoppedOrTimedOutAsync(conversation, userId, cancellationToken);
+            }
+            catch (AiProviderException exception) when (exception.Kind == AiProviderErrorKind.Other && images.AnyShown)
+            {
+                // A model without vision refuses the whole request: the turn goes on once without the images, and the model is told it cannot see them.
+                images.MarkUnreadable();
+                continue;
             }
             catch (AiProviderException exception)
             {
@@ -140,6 +147,7 @@ public sealed partial class SendAiMessageCommandHandler
 
             foreach (var (call, result) in batch)
             {
+                images.Add(call.Id, result);
                 Track(appended, conversation.Append(Guid.NewGuid(), AiMessageKind.ToolResult, result.ResultJson, clock.GetUtcNow(), call.Id, result.Action?.Id));
                 if (result.Status == AiNames.ToolStatuses.Completed && registry.TryGet(call.Name, out var capability) && capability.Level == AiEffectLevel.Propose)
                 {

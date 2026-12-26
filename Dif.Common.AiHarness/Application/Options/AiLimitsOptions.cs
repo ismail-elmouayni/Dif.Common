@@ -16,4 +16,10 @@ public sealed class AiLimitsOptions
     public int MaxOutputTokens { get; set; } = 2048;
 
     public int MaxHistoryMessages { get; set; } = 40;
+
+    /// <summary>The images one turn may show to the model, all tool calls together. Images cost many tokens.</summary>
+    public int MaxImagesPerTurn { get; set; } = 5;
+
+    /// <summary>The largest image a tool may return. A tool result over this size, or over the image count, fails.</summary>
+    public int MaxImageBytes { get; set; } = 3_500_000;
 }

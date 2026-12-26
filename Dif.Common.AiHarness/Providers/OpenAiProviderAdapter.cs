@@ -15,6 +15,8 @@ public sealed class OpenAiProviderAdapter(HttpClient http) : IAiProviderAdapter
 {
     public AiProviderId Provider => AiProviderId.OpenAI;
 
+    public bool SupportsToolImages => true;
+
     public async Task<IReadOnlyList<string>> ListModelIdsAsync(string? apiKey, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(apiKey);
@@ -91,7 +93,7 @@ public sealed class OpenAiProviderAdapter(HttpClient http) : IAiProviderAdapter
                         {
                             ["type"] = "function_call_output",
                             ["call_id"] = result.ToolCallId,
-                            ["output"] = result.ResultJson,
+                            ["output"] = ToOutput(result),
                         };
                         break;
                 }
@@ -116,6 +118,27 @@ public sealed class OpenAiProviderAdapter(HttpClient http) : IAiProviderAdapter
                 yield return JsonNode.Parse(item.ToJsonString())!;
             }
         }
+    }
+
+    /// <summary>The result text alone, or the text then its images as input items.</summary>
+    private static JsonNode ToOutput(AiToolResultPart result)
+    {
+        if (result.Images.Count == 0)
+        {
+            return JsonValue.Create(result.ResultJson);
+        }
+
+        var items = new JsonArray(new JsonObject { ["type"] = "input_text", ["text"] = result.ResultJson });
+        foreach (var image in result.Images)
+        {
+            items.Add(new JsonObject
+            {
+                ["type"] = "input_image",
+                ["image_url"] = $"data:{image.MediaType};base64,{image.ToBase64()}",
+            });
+        }
+
+        return items;
     }
 
     private static AiChatResponse ParseResponse(JsonElement root)

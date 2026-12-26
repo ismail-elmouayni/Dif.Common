@@ -12,6 +12,8 @@ public sealed class ScriptedAiProviderAdapter(AiProviderId provider, ScriptedAiP
 {
     public AiProviderId Provider => provider;
 
+    public bool SupportsToolImages => true;
+
     public Task<IReadOnlyList<string>> ListModelIdsAsync(string? apiKey, CancellationToken cancellationToken)
     {
         ThrowForKey(apiKey);

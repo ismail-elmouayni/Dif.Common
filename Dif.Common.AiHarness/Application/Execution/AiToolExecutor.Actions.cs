@@ -96,12 +96,27 @@ public sealed partial class AiToolExecutor
             return CloseFailed(action, "execution_failed", SafeMessage(result));
         }
 
+        var content = result.Value as AiToolContent;
+        var images = content?.Images ?? [];
+        if (images.Count > limits.MaxImagesPerTurn || images.Any(image => image.Data.Length > limits.MaxImageBytes))
+        {
+            return CloseFailed(action, AiToolError.ResultTooLargeCode, $"A tool returns at most {limits.MaxImagesPerTurn} images of {limits.MaxImageBytes} bytes each.");
+        }
+
         action.Succeed($"{capability.Name}: result obtained", []);
         Audit(action);
-        var payload = JsonSerializer.SerializeToNode(result.Value, AiJson.Options);
+        var payload = JsonSerializer.SerializeToNode(content?.Value ?? result.Value, AiJson.Options);
         var oversized = AiUntrustedData.IsOversized(payload, resultMaxChars);
         var wrapped = AiUntrustedData.Wrap(untrustedDataSource, capability.Name, payload, resultMaxChars, max => AiToolError.ResultTooLarge(max).Message);
-        return new AiToolResult(oversized ? "failed" : "completed", wrapped, action);
+        if (oversized || images.Count == 0)
+        {
+            return new AiToolResult(oversized ? "failed" : "completed", wrapped, action);
+        }
+
+        // Only the count is stored: the images travel beside the envelope, for this turn.
+        var envelope = JsonNode.Parse(wrapped)!.AsObject();
+        envelope[AiToolContent.CountField] = images.Count;
+        return new AiToolResult("completed", envelope.ToJsonString(), action) { Images = images };
     }
 
     /// <summary>

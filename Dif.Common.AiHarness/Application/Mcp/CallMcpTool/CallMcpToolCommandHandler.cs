@@ -201,7 +201,7 @@ public sealed class CallMcpToolCommandHandler(
             case AiNames.ToolStatuses.Completed:
                 return Encoding.UTF8.GetByteCount(result.ResultJson) > options.Limits.MaxResultBytes
                     ? McpToolOutcome.Refused(Refusal(McpRefusalCodes.ResultTooLarge, result, identity.TenantId))
-                    : McpToolOutcome.Success(result.ResultJson);
+                    : McpToolOutcome.Success(result.ResultJson) with { Images = result.Images };
             case AiNames.ToolStatuses.AwaitingConfirmation:
                 return McpToolOutcome.Refused(Refusal("awaiting_confirmation", result, identity.TenantId, pendingActionId: result.Action?.Id));
             case AiNames.ToolStatuses.Refused:

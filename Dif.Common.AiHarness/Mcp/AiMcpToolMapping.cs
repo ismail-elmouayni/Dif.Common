@@ -44,7 +44,11 @@ public static class AiMcpToolMapping
     /// </summary>
     public static CallToolResult ToCallResult(McpToolOutcome outcome) => new()
     {
-        Content = [new TextContentBlock { Text = outcome.ResultJson ?? string.Empty }],
+        Content =
+        [
+            new TextContentBlock { Text = outcome.ResultJson ?? string.Empty },
+            .. outcome.Images.Select(image => ImageContentBlock.FromBytes(image.Data, image.MediaType)),
+        ],
         IsError = outcome.IsError,
     };
 }
