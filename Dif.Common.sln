@@ -62,6 +62,10 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Dif.Common.Auth.Web", "Dif.
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Dif.Common.Auth.Front.Tests", "Dif.Common.Auth.Front.Tests\Dif.Common.Auth.Front.Tests.csproj", "{F69A6C1C-24E5-4EAD-88FF-ED0F0C6EB9EB}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Dif.Common.TextResolution", "Dif.Common.TextResolution\Dif.Common.TextResolution.csproj", "{04FDA3AB-6453-48E4-B642-1ED0BD3066A0}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Dif.Common.TextResolution.Tests", "Dif.Common.TextResolution.Tests\Dif.Common.TextResolution.Tests.csproj", "{EA0D8EDD-1B0E-44DE-A69A-8F2DC293ADD9}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -152,6 +156,14 @@ Global
 		{F69A6C1C-24E5-4EAD-88FF-ED0F0C6EB9EB}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{F69A6C1C-24E5-4EAD-88FF-ED0F0C6EB9EB}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{F69A6C1C-24E5-4EAD-88FF-ED0F0C6EB9EB}.Release|Any CPU.Build.0 = Release|Any CPU
+		{04FDA3AB-6453-48E4-B642-1ED0BD3066A0}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{04FDA3AB-6453-48E4-B642-1ED0BD3066A0}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{04FDA3AB-6453-48E4-B642-1ED0BD3066A0}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{04FDA3AB-6453-48E4-B642-1ED0BD3066A0}.Release|Any CPU.Build.0 = Release|Any CPU
+		{EA0D8EDD-1B0E-44DE-A69A-8F2DC293ADD9}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{EA0D8EDD-1B0E-44DE-A69A-8F2DC293ADD9}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{EA0D8EDD-1B0E-44DE-A69A-8F2DC293ADD9}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{EA0D8EDD-1B0E-44DE-A69A-8F2DC293ADD9}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
